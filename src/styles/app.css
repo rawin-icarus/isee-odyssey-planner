@@ -317,3 +317,13 @@ code, kbd { background: #2a2c32; border-radius: 4px; padding: 0 5px; font-family
 /* no uses left: still recognisable */
 .portrait.used-up img { filter: grayscale(.7) brightness(.75); }
 .portrait.used-up .b-n.zero { background: var(--danger); color: #2a0d0d; }
+/* route map: enemy picture inside its diamond / triangle */
+.node.has-pic { width: 40px; height: 40px; }
+.node.has-pic .shape { width: 38px; height: 38px; }
+.node.has-pic .lab { top: 41px; }
+.node .foe-pic { position: absolute; inset: 0; width: 100%; height: 100%; border-radius: 0; object-fit: cover; background: #1f2024; }
+.node.elite .foe-pic { clip-path: polygon(50% 5%, 95% 50%, 50% 95%, 5% 50%); }
+.node.boss .foe-pic { clip-path: polygon(50% 10%, 95% 90%, 5% 90%); object-position: 50% 20%; }
+.node.has-pic svg { position: absolute; inset: 0; fill: none; }
+.node.has-pic.boss svg { fill: none; stroke: var(--boss); stroke-width: 1.6; }
+.node.has-pic.elite svg { fill: none; stroke: var(--elite); stroke-width: 1.6; }
