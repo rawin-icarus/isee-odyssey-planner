@@ -1,0 +1,126 @@
+import {
+  DndContext, DragOverlay, KeyboardSensor, PointerSensor, TouchSensor, useSensor, useSensors,
+  type DragEndEvent, type DragStartEvent,
+} from '@dnd-kit/core'
+import { useEffect, useMemo, useState } from 'react'
+import type { Stage } from '../../data/types'
+import { findProblems, type Problem } from '../../rules/problems'
+import { layoutOf } from '../../rules/roster'
+import { canPlace, planStatus, playedStages, type SlotRef } from '../../rules/stages'
+import Portrait from '../Portrait'
+import type { TabProps } from '../RosterTab'
+import { useToast } from '../Toast'
+import Pool from './Pool'
+import RouteMap from './RouteMap'
+import StageCard from './StageCard'
+import StatusStrip from './StatusStrip'
+import { POOL_DROP, parseSlotId, type DragData } from './dnd'
+
+type Selection = { charId: string; from?: SlotRef } | null
+
+const num = (id: string) => id.replace(/\D/g, '')
+
+function sections(stages: Stage[]): { title: string; stages: Stage[] }[] {
+  const firstRouted = stages.findIndex(s => s.routeGroup)
+  const bosses = stages.filter(s => s.type === 'boss')
+  const early = firstRouted === -1 ? stages.filter(s => s.type !== 'boss') : stages.slice(0, firstRouted)
+  const middle = stages.filter(s => !early.includes(s) && !bosses.includes(s))
+  const range = (list: Stage[]) => `${num(list[0].id)}–${num(list[list.length - 1].id)}`
+  const out: { title: string; stages: Stage[] }[] = []
+  if (early.length) out.push({ title: `Stages ${range(early)}`, stages: early })
+  if (middle.length) {
+    const group = middle.find(s => s.routeGroup)?.routeGroup
+    out.push({ title: `Stages ${range(middle)}${group ? ` · fork at ${group}, pick a route` : ''}`, stages: middle })
+  }
+  if (bosses.length) out.push({ title: `Boss stages ${range(bosses)}`, stages: bosses })
+  return out
+}
+
+export default function StagesTab(props: TabProps & { problems?: Problem[] }) {
+  const { period, catalog, plan, dispatch, owned } = props
+  const toast = useToast()
+  const [sel, setSel] = useState<Selection>(null)
+  const [dragging, setDragging] = useState<string | null>(null)
+  const layout = layoutOf(plan, period)
+  const played = useMemo(() => new Set(playedStages(layout.stages, plan.route).map(s => s.id)), [layout, plan.route])
+  const problems = useMemo(() => props.problems ?? findProblems(plan, period, catalog), [props.problems, plan, period, catalog])
+  const status = planStatus(plan, period)
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') setSel(null) }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [])
+
+  const tryPlace = (target: SlotRef, charId: string, from?: SlotRef) => {
+    if (from && from.stageId === target.stageId && from.slot === target.slot) return
+    const r = canPlace(plan, period, catalog, target, charId, from)
+    if (!r.ok) { toast(r.reason); return }
+    dispatch({ type: 'place', stageId: target.stageId, slot: target.slot, charId, from })
+  }
+
+  const tapPool = (id: string) => setSel(s => (s && !s.from && s.charId === id ? null : { charId: id }))
+  const tapSlot = (ref: SlotRef) => {
+    const occupant = plan.slots[ref.stageId]?.[ref.slot] ?? null
+    if (sel) {
+      if (sel.from && sel.from.stageId === ref.stageId && sel.from.slot === ref.slot) { setSel(null); return }
+      tryPlace(ref, sel.charId, sel.from)
+      setSel(null)
+      return
+    }
+    if (occupant) setSel({ charId: occupant, from: ref })
+  }
+  const clearSelected = () => {
+    if (sel?.from) dispatch({ type: 'clear', stageId: sel.from.stageId, slot: sel.from.slot })
+    setSel(null)
+  }
+
+  const sensors = useSensors(
+    useSensor(PointerSensor, { activationConstraint: { distance: 4 } }),
+    useSensor(TouchSensor, { activationConstraint: { delay: 150, tolerance: 5 } }),
+    useSensor(KeyboardSensor),
+  )
+  const onDragStart = (e: DragStartEvent) => { setSel(null); setDragging((e.active.data.current as DragData | undefined)?.charId ?? null) }
+  const onDragEnd = (e: DragEndEvent) => {
+    setDragging(null)
+    const data = e.active.data.current as DragData | undefined
+    if (!data || !e.over) return
+    if (e.over.id === POOL_DROP) {
+      if (data.from) dispatch({ type: 'clear', stageId: data.from.stageId, slot: data.from.slot })
+      return
+    }
+    const target = parseSlotId(String(e.over.id))
+    if (target) tryPlace(target, data.charId, data.from)
+  }
+
+  const go = (id: string) => document.getElementById(`stage-${id}`)?.scrollIntoView?.({ behavior: 'smooth', block: 'center' })
+  const showProblem = () => document.querySelector('.has-warning, .pool-item [aria-label*="·"] .b-w')
+    ?.closest('.slot, .pool-item')?.scrollIntoView?.({ behavior: 'smooth', block: 'center' })
+
+  return (
+    <DndContext sensors={sensors} onDragStart={onDragStart} onDragEnd={onDragEnd} onDragCancel={() => setDragging(null)}>
+      <div className="stages-tab">
+        <Pool period={period} catalog={catalog} plan={plan} owned={owned} problems={problems}
+          selectedId={sel?.charId ?? null} movingFromSlot={!!sel?.from} onTap={tapPool} onClearSelected={clearSelected} />
+        <div className="stages-main">
+          <RouteMap stages={layout.stages} played={played} onGo={go} />
+          <StatusStrip status={status} problemCount={problems.length} catalog={catalog} onShowProblem={showProblem} />
+          {sections(layout.stages).map(sec => (
+            <section key={sec.title}>
+              <h3 className="sec-title">{sec.title}</h3>
+              <div className="stage-grid">
+                {sec.stages.map(s => (
+                  <StageCard key={s.id} stage={s} played={played.has(s.id)} plan={plan} period={period} catalog={catalog} owned={owned}
+                    problems={problems} selected={sel?.from ?? null} onTapSlot={tapSlot} dispatch={dispatch} />
+                ))}
+              </div>
+            </section>
+          ))}
+        </div>
+      </div>
+      <DragOverlay dropAnimation={{ duration: 180, easing: 'cubic-bezier(.2,.8,.2,1)' }}>
+        {dragging ? <Portrait id={dragging} char={catalog.get(dragging)} size={48} className="drag-overlay" /> : null}
+      </DragOverlay>
+    </DndContext>
+  )
+}

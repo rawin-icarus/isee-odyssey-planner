@@ -4,6 +4,7 @@ import Footer from './Footer'
 import Header, { type TabId } from './Header'
 import MyCharacters from './MyCharacters'
 import RosterTab, { type TabProps } from './RosterTab'
+import StagesTab from './stages/StagesTab'
 import { ToastProvider } from './Toast'
 import { usePlanner } from './usePlanner'
 
@@ -20,7 +21,7 @@ function Planner() {
       <Header planner={planner} tab={tab} onTab={setTab} onMyCharacters={() => setMyChars(true)} />
       <main className="panel-area" role="tabpanel">
         {tab === 'roster' && <RosterTab {...tabProps} />}
-        {tab === 'stages' && <p className="muted">Stages</p>}
+        {tab === 'stages' && <StagesTab {...tabProps} problems={planner.problems} />}
         {tab === 'overview' && <p className="muted">Overview</p>}
       </main>
       <Footer />
