@@ -1,0 +1,39 @@
+import type { Catalog } from '../data/types'
+import type { OwnedMap } from '../plan/storage'
+
+export type ImportResult = { ok: true; owned: OwnedMap; unknownIds: string[] } | { ok: false; error: string }
+
+const NOT_JSON = "That isn't the HoYoLAB response. Copy everything from the avatar/info request's Response tab."
+const NO_LIST = 'No character list found. Make sure you copied the avatar/info request, not another one.'
+
+/** Parses the Battle Chronicle avatar/info response in the browser. Only id and rank (Eidolon) are read. */
+export function parseHoyolab(text: string, catalog: Catalog): ImportResult {
+  let json: unknown
+  try {
+    json = JSON.parse(text.trim())
+  } catch {
+    return { ok: false, error: NOT_JSON }
+  }
+  if (!json || typeof json !== 'object' || Array.isArray(json)) return { ok: false, error: NOT_JSON }
+  const { retcode, data } = json as { retcode?: unknown; data?: { avatar_list?: unknown } | null }
+  if (retcode !== 0) return { ok: false, error: `HoYoLAB returned an error (retcode ${String(retcode)}). Refresh Battle Chronicle while logged in and copy again.` }
+  const list = data?.avatar_list
+  if (!Array.isArray(list)) return { ok: false, error: NO_LIST }
+
+  const owned: OwnedMap = {}
+  const unknownIds: string[] = []
+  for (const a of list) {
+    if (!a || (typeof a.id !== 'number' && typeof a.id !== 'string')) continue
+    const id = String(a.id)
+    if (!catalog.has(id)) { unknownIds.push(id); continue }
+    owned[id] = Number.isInteger(a.rank) && a.rank >= 0 && a.rank <= 6 ? a.rank : null
+  }
+  return { ok: true, owned, unknownIds }
+}
+
+export function diffOwned(prev: OwnedMap, next: OwnedMap): { added: string[]; removed: string[] } {
+  return {
+    added: Object.keys(next).filter(id => !(id in prev)),
+    removed: Object.keys(prev).filter(id => !(id in next)),
+  }
+}

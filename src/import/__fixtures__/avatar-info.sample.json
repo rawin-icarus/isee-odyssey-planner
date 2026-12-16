@@ -1,0 +1,14 @@
+{
+  "retcode": 0,
+  "message": "OK",
+  "data": {
+    "avatar_list": [
+      { "id": 1310, "level": 80, "name": "Firefly", "element": "fire", "rarity": 5, "rank": 2, "base_type": 1, "equip": {}, "relics": [], "ornaments": [] },
+      { "id": 1005, "level": 70, "name": "Kafka", "element": "lightning", "rarity": 5, "rank": 0, "base_type": 5, "equip": {}, "relics": [], "ornaments": [] },
+      { "id": 99999, "level": 80, "name": "Someone New", "element": "ice", "rarity": 5, "rank": 1, "base_type": 4, "equip": {}, "relics": [], "ornaments": [] }
+    ],
+    "equip_wiki": {},
+    "relic_wiki": {},
+    "property_info": {}
+  }
+}
