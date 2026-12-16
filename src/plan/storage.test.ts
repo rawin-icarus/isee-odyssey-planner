@@ -28,9 +28,10 @@ test('round trip plan', () => {
   expect(loadPlan(fx.period)).toEqual(p)
 })
 test('stale stage ids dropped, new stages filled', () => {
-  const p = emptyPlan(fx.period) as { slots: Record<string, (string | null)[]> }
-  const stored = { ...p, slots: { ...p.slots, '13': ['kafka', null, null, null] } }
-  delete stored.slots['12']
+  const p = emptyPlan(fx.period)
+  const slots: Record<string, (string | null)[]> = { ...p.slots, '13': ['kafka', null, null, null] }
+  delete slots['12']
+  const stored = { ...p, slots }
   localStorage.setItem('iop.plan.v1.fx', JSON.stringify(stored))
   const loaded = loadPlan(fx.period)
   expect(loaded.slots['13']).toBeUndefined()
