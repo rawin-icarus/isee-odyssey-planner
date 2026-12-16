@@ -9,7 +9,7 @@ import Portrait from './Portrait'
 import type { TabProps } from './RosterTab'
 import { StageGlyph } from './stages/RouteMap'
 import { useToast } from './Toast'
-import { eidolonFor } from './eidolon'
+import { eidolonFor, showTrial } from './eidolon'
 
 export default function OverviewTab(props: TabProps & { problems?: Problem[] }) {
   const { period, catalog, plan, owned } = props
@@ -86,7 +86,7 @@ export default function OverviewTab(props: TabProps & { problems?: Problem[] }) 
     const warning = problemsFor(problems, id, stageId).map(p => p.message).join(' · ') || undefined
     return (
       <Portrait key={`${stageId}-${id}`} id={id} char={catalog.get(id)} size={stageId ? 48 : 32} warning={warning}
-        trial={period.trials.includes(id)} friend={plan.friend === id}
+        trial={showTrial(period, owned, id)} friend={plan.friend === id}
         fortune={period.fortune.includes(id)} fairwind={period.fairwind.includes(id)} eidolon={stageId ? eidolonFor(plan, owned, id) : undefined} />
     )
   }

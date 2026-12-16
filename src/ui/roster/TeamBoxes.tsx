@@ -3,7 +3,7 @@ import type { ReactNode } from 'react'
 import type { Catalog, Period } from '../../data/types'
 import type { Plan } from '../../plan/plan'
 import type { OwnedMap } from '../../plan/storage'
-import { eidolonFor } from '../eidolon'
+import { eidolonFor, showTrial } from '../eidolon'
 import Portrait from '../Portrait'
 import { spotId, type RosterDrag } from './dnd'
 
@@ -49,7 +49,7 @@ export default function TeamBoxes({ plan, period, catalog, owned, notOwned, sele
                 return (
                   <Spot key={s} team={t} spot={s} charId={id}><Portrait id={id} char={c} size={48} role="button" tabIndex={0} className="spot"
                     aria-label={`Team ${n} spot ${s + 1}: ${name}`}
-                    trial={period.trials.includes(id)} friend={plan.friend === id}
+                    trial={showTrial(period, owned, id)} friend={plan.friend === id}
                     fortune={period.fortune.includes(id)} fairwind={period.fairwind.includes(id)}
                     notOwned={notOwned(id)} eidolon={eidolonFor(plan, owned, id)}
                     onClick={() => onRemove(id)}

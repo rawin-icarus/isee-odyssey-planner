@@ -27,6 +27,7 @@ function GridDrop({ children }: { children: ReactNode }) {
 }
 import Filters, { applyFilter, noFilter } from './Filters'
 import Portrait, { portraitLabel } from './Portrait'
+import { showTrial } from './eidolon'
 import { useToast } from './Toast'
 
 
@@ -94,7 +95,7 @@ export default function RosterTab({ period, catalog, allCharacters, plan, dispat
         aria-label={portraitLabel(c.id, c, [reason, pressed ? 'in roster' : undefined, inTeam ? `in team ${inTeam.team + 1}` : undefined])}
         className={pressed ? 'picked' : undefined}
         dimmed={!elig.ok}
-        trial={period.trials.includes(c.id)}
+        trial={showTrial(period, owned, c.id)}
         fortune={period.fortune.includes(c.id)}
         fairwind={period.fairwind.includes(c.id)}
         eidolon={owned[c.id]}

@@ -7,7 +7,7 @@ import { problemsFor, type Problem } from '../../rules/problems'
 import type { SlotRef } from '../../rules/stages'
 import Portrait from '../Portrait'
 import { slotId, stageDropId, teamDragId, type DragData, type TeamDrag } from './dnd'
-import { eidolonFor } from '../eidolon'
+import { eidolonFor, showTrial } from '../eidolon'
 
 interface SlotProps {
   stage: Stage; index: number; charId: string | null; catalog: Catalog; period: Period; plan: Plan; owned: OwnedMap
@@ -34,7 +34,7 @@ function Slot({ stage, index, charId, catalog, period, plan, owned, problems, se
         {charId && (
           <Portrait id={charId} char={char} size={48} aria-hidden="true" role="presentation" warning={warning}
             notOwned={problemsFor(problems, charId).some(p => p.kind === 'notOwned')}
-            trial={period.trials.includes(charId)} friend={plan.friend === charId}
+            trial={showTrial(period, owned, charId)} friend={plan.friend === charId}
             fortune={period.fortune.includes(charId)} fairwind={period.fairwind.includes(charId)} eidolon={eidolonFor(plan, owned, charId)} />
         )}
       </div>
