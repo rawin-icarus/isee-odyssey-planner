@@ -74,3 +74,10 @@ The footer's "Send feedback" link opens a form. Each message is emailed to you (
 
 1. Copy `.dev.vars.example` to `.dev.vars`. It uses Cloudflare's always-pass test keys and "dry run", which prints the email in the terminal instead of sending it.
 2. Run `npm run build` once, then `npm run dev:api` (the Worker, port 8787) and `npm run dev` (the site) in two terminals.
+
+## 6. Short share links
+- "Copy share link" saves the plan in the D1 database `isee-share` (table `links`) and copies `/s/<code>`. A link lasts a year from its last copy; a daily cron (03:17 UTC) deletes expired ones. If saving fails, people get the full link instead.
+- Cap: at most `SHARE_DAILY_CAP` new links per rolling day (default 20000). Set it under Settings → Variables and Secrets to change it.
+- Look up a code: `npx wrangler d1 execute isee-share --remote --command "SELECT * FROM links WHERE code='abcd1234'"`
+- Delete one: `npx wrangler d1 execute isee-share --remote --command "DELETE FROM links WHERE code='abcd1234'"`
+- New table changes go in `migrations/`; apply with `npx wrangler d1 migrations apply isee-share --remote`.
