@@ -1,7 +1,8 @@
 import type { Catalog, Period } from '../data/types'
 import { canAddToRoster, canSetFriend, layoutOf } from '../rules/roster'
 import { canPlace, copyTeam, moveTeam, type SlotRef } from '../rules/stages'
-import { emptyTeams, packTeams, rosterFromTeams, teamShape, type Teams } from '../rules/teams'
+import { emptyTeams, firstEmpty, packTeams, rosterFromTeams, teamOf, teamShape, type SpotRef, type Teams } from '../rules/teams'
+import { OK, fail, type Result } from '../rules/result'
 
 export interface Plan {
   v: 1
@@ -77,7 +78,9 @@ export function normalizePlan(raw: unknown, period: Period): Plan | null {
 
 export type PlanAction =
   | { type: 'toggleRoster'; charId: string }
-  | { type: 'setFriend'; charId: string | null }
+  | { type: 'addToTeam'; charId: string; team?: number; spot?: number }
+  | { type: 'moveTeamSpot'; from: SpotRef; to: SpotRef }
+  | { type: 'setFriend'; charId: string | null; team?: number }
   | { type: 'setFriendEidolon'; eidolon: number | null }
   | { type: 'place'; stageId: string; slot: number; charId: string; from?: SlotRef }
   | { type: 'clear'; stageId: string; slot: number }
@@ -100,6 +103,30 @@ const setSlot = (slots: Plan['slots'], ref: SlotRef, id: string | null): Plan['s
 const dropEverywhere = (slots: Plan['slots'], id: string): Plan['slots'] =>
   Object.fromEntries(Object.entries(slots).map(([k, arr]) => [k, arr.map(x => (x === id ? null : x))]))
 
+/** New teams, with the roster re-derived from them. */
+const withTeams = (plan: Plan, teams: Teams): Plan => ({ ...plan, teams, roster: rosterFromTeams(teams, plan.friend) })
+
+const setSpot = (teams: Teams, at: SpotRef, id: string | null): Teams =>
+  teams.map((box, t) => (t === at.team ? box.map((x, i) => (i === at.spot ? id : x)) : box))
+
+/** Where a character would go: the given spot if empty, else the first empty spot of `team`, else of any team. */
+function spotFor(teams: Teams, team?: number, spot?: number): SpotRef | null {
+  if (team !== undefined) {
+    if (spot !== undefined && teams[team]?.[spot] === null) return { team, spot }
+    return firstEmpty(teams, team)
+  }
+  return firstEmpty(teams)
+}
+
+/** Can `charId` join a team (in `team` if given)? Gives the reason shown to the player when not. */
+export function canAddToTeam(plan: Plan, period: Period, catalog: Catalog, owned: Set<string>, charId: string, team?: number): Result {
+  if (teamOf(plan.teams, charId)) return fail('Already in a team')
+  const r = canAddToRoster(plan, period, charId, owned, catalog)
+  if (!r.ok) return r
+  if (!spotFor(plan.teams, team)) return fail(team !== undefined ? `Team ${team + 1} is full` : 'Every team is full')
+  return OK
+}
+
 /** Enforces the rules: an action that breaks them returns the same plan object. */
 export function planReducer(ctx: PlanCtx) {
   return (plan: Plan, action: PlanAction): Plan => {
@@ -107,19 +134,38 @@ export function planReducer(ctx: PlanCtx) {
     switch (action.type) {
       case 'toggleRoster': {
         if (plan.roster.includes(action.charId)) {
-          const slots = plan.friend === action.charId ? plan.slots : dropEverywhere(plan.slots, action.charId)
-          return { ...plan, roster: plan.roster.filter(id => id !== action.charId), slots }
+          const at = teamOf(plan.teams, action.charId)
+          const teams = at ? setSpot(plan.teams, at, null) : plan.teams
+          return { ...withTeams(plan, teams), slots: dropEverywhere(plan.slots, action.charId) }
         }
-        if (!canAddToRoster(plan, period, action.charId, owned, catalog).ok) return plan
-        return { ...plan, roster: [...plan.roster, action.charId] }
+        return planReducer(ctx)(plan, { type: 'addToTeam', charId: action.charId })
+      }
+      case 'addToTeam': {
+        if (!canAddToTeam(plan, period, catalog, owned, action.charId, action.team).ok) return plan
+        const at = spotFor(plan.teams, action.team, action.spot)!
+        return withTeams(plan, setSpot(plan.teams, at, action.charId))
+      }
+      case 'moveTeamSpot': {
+        const { from, to } = action
+        const moving = plan.teams[from.team]?.[from.spot]
+        if (!moving || plan.teams[to.team]?.[to.spot] === undefined || (from.team === to.team && from.spot === to.spot)) return plan
+        const occupant = plan.teams[to.team][to.spot]
+        return withTeams(plan, setSpot(setSpot(plan.teams, to, moving), from, occupant))
       }
       case 'setFriend': {
         const old = plan.friend
         const freed = (slots: Plan['slots']) => (old && old !== action.charId && !plan.roster.includes(old) ? dropEverywhere(slots, old) : slots)
-        if (action.charId === null) return { ...plan, friend: null, friendE: null, slots: freed(plan.slots) }
+        const oldSpot = old ? teamOf(plan.teams, old) : null
+        if (action.charId === null) {
+          const teams = oldSpot ? setSpot(plan.teams, oldSpot, null) : plan.teams
+          return { ...plan, friend: null, friendE: null, teams, slots: freed(plan.slots) }
+        }
         if (!canSetFriend(plan, period, action.charId, catalog).ok) return plan
         if (action.charId === plan.friend) return plan
-        return { ...plan, friend: action.charId, friendE: null, slots: freed(plan.slots) }
+        const id = action.charId
+        const at = oldSpot ?? spotFor(plan.teams, action.team) ?? firstEmpty(plan.teams)
+        const teams = at ? setSpot(plan.teams, at, id) : packTeams([id], teamShape(layoutOf(plan, period)), plan.teams)
+        return { ...plan, friend: id, friendE: null, teams, slots: freed(plan.slots) }
       }
       case 'setFriendEidolon': {
         const e = action.eidolon
