@@ -81,3 +81,24 @@ test('Eidolon can be set by hand for owned characters only', async () => {
   await user.selectOptions(screen.getByLabelText('Eidolon for Firefly'), '')
   expect(screen.queryByText('E4', { selector: '.b-e' })).toBeNull()
 })
+
+test('Clear all asks to confirm, then empties the list and remembers Eidolons', async () => {
+  localStorage.clear()
+  const { setOwned, user } = setup({ '1310': 2, '1005': 0 })
+  await user.click(screen.getByRole('button', { name: 'Clear all' }))
+  expect(setOwned).not.toHaveBeenCalled()
+  await user.click(screen.getByRole('button', { name: 'Yes, clear 2' }))
+  expect(setOwned).toHaveBeenCalledWith({})
+  expect(JSON.parse(localStorage.getItem('iop.eidolons.v1')!)).toMatchObject({ '1310': 2, '1005': 0 })
+})
+test('Clear all can be cancelled', async () => {
+  const { setOwned, user } = setup({ '1310': 2 })
+  await user.click(screen.getByRole('button', { name: 'Clear all' }))
+  await user.click(screen.getByRole('button', { name: 'Cancel' }))
+  expect(setOwned).not.toHaveBeenCalled()
+  expect(screen.getByRole('button', { name: 'Clear all' })).toBeInTheDocument()
+})
+test('Clear all is disabled when nothing is owned', () => {
+  setup({})
+  expect(screen.getByRole('button', { name: 'Clear all' })).toBeDisabled()
+})

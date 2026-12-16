@@ -36,6 +36,15 @@ export default function MyCharacters({ owned, setOwned, onClose, characters = al
     } else next[id] = memory[id] ?? null
     commit(next)
   }
+  const [confirmClear, setConfirmClear] = useState(false)
+  const clearAll = () => {
+    // Keep known Eidolons so ticking a character again (or re-importing) restores them.
+    const memory = { ...loadEidolonMemory() }
+    for (const [id, e] of Object.entries(latest.current)) if (e !== null) memory[id] = e
+    saveEidolonMemory(memory)
+    commit({})
+    setConfirmClear(false)
+  }
   const setEidolon = (id: string, value: string) => {
     const e = value === '' ? null : Number(value)
     commit({ ...latest.current, [id]: e })
@@ -48,7 +57,17 @@ export default function MyCharacters({ owned, setOwned, onClose, characters = al
         <div className="dialog-head">
           <h2 id="mychars-title">My characters</h2>
           <span className="muted">{count} owned · click to tick the characters you have</span>
-          <button type="button" className="btn primary" onClick={onClose}>Done</button>
+          <div className="dialog-actions">
+            {confirmClear ? (
+              <>
+                <button type="button" className="btn danger" onClick={clearAll}>Yes, clear {count}</button>
+                <button type="button" className="btn" onClick={() => setConfirmClear(false)}>Cancel</button>
+              </>
+            ) : (
+              <button type="button" className="btn" disabled={count === 0} onClick={() => setConfirmClear(true)}>Clear all</button>
+            )}
+            <button type="button" className="btn primary" onClick={onClose}>Done</button>
+          </div>
         </div>
         <ImportBox owned={owned} setOwned={setOwned} />
         <Filters value={filter} onChange={setFilter} />
