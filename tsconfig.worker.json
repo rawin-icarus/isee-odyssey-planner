@@ -17,5 +17,5 @@
     "erasableSyntaxOnly": true,
     "noFallthroughCasesInSwitch": true
   },
-  "include": ["worker", "src/feedback/payload.ts"]
+  "include": ["worker", "src/feedback/payload.ts", "src/plan/share.ts"]
 }

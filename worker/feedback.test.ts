@@ -31,7 +31,7 @@ function setup({ verify = true, resendStatus = 200, env = {} }: Setup = {}) {
   const deps: Deps = { fetch: fetchFn, now: () => new Date(`${DAY}T10:00:00Z`), id: () => 'abc', log }
   const fullEnv: Env = {
     FEEDBACK_KV: store.kv, FEEDBACK_ENABLED: 'true', FEEDBACK_DAILY_CAP: '20', FEEDBACK_TO: 'me@example.com',
-    RESEND_API_KEY: 'rk', TURNSTILE_SECRET: 'ts', ASSETS: { fetch: async () => new Response('') }, ...env,
+    RESEND_API_KEY: 'rk', TURNSTILE_SECRET: 'ts', ASSETS: { fetch: async () => new Response('') }, SHARE_DB: {} as Env['SHARE_DB'], ...env,
   }
   const resendCalls = () => calls.filter(c => c.url.includes('resend'))
   const send = (body: unknown, raw?: string, headers: Record<string, string> = {}) => handleFeedback(
