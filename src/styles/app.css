@@ -324,3 +324,10 @@ code, kbd { background: #2a2c32; border-radius: 4px; padding: 0 5px; font-family
 .node.pic-sq .foe-pic { width: 100%; height: 100%; border-radius: 0; object-fit: cover; }
 .node.pic-sq .lab { top: 48px; }
 .node.pic-sq:hover .shape { border-color: var(--gold-strong); }
+/* route map: normal waves match the 44 px rounded squares, gold border, bigger emblem */
+.node.normal { width: 44px; height: 44px; }
+.node.normal .shape { width: 44px; height: 44px; border-radius: 10px; border: 2px solid var(--gold); background: #1f2024; box-sizing: border-box; }
+.node.normal svg { display: none; }
+.node.normal img.emblem { width: 26px; height: 26px; }
+.node.normal .lab { top: 48px; }
+.node.normal:hover .shape { border-color: var(--gold-strong); }
