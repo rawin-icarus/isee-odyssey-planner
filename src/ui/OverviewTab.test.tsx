@@ -33,6 +33,12 @@ test('overview lists played stages only', () => {
   expect(screen.queryByRole('listitem', { name: 'Stage 7B' })).toBeNull()
 })
 
+test('overview header shows period and bans, not the roster faces', () => {
+  setupOverview()
+  expect(screen.queryByLabelText('Roster')).toBeNull()
+  expect(screen.getByText(/^Banned:/)).toBeInTheDocument()
+})
+
 test('copy link', async () => {
   const user = setupOverview()
   const writeText = vi.spyOn(navigator.clipboard, 'writeText').mockResolvedValue()

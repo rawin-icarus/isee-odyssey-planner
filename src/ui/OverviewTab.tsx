@@ -2,7 +2,7 @@ import { toBlob, toPng } from 'html-to-image'
 import { useMemo, useRef, useState } from 'react'
 import { shareUrl } from '../plan/share'
 import { findProblems, problemsFor, type Problem } from '../rules/problems'
-import { layoutOf, rosterMembers } from '../rules/roster'
+import { layoutOf } from '../rules/roster'
 import { playedStages } from '../rules/stages'
 import Portrait from './Portrait'
 import type { TabProps } from './RosterTab'
@@ -18,7 +18,6 @@ export default function OverviewTab(props: TabProps & { problems?: Problem[] }) 
   const layout = layoutOf(plan, period)
   const stages = playedStages(layout.stages, plan.route)
   const problems = useMemo(() => props.problems ?? findProblems(plan, period, catalog), [props.problems, plan, period, catalog])
-  const members = rosterMembers(plan)
 
   const exportPng = async () => {
     if (!ref.current) return
@@ -84,11 +83,8 @@ export default function OverviewTab(props: TabProps & { problems?: Problem[] }) 
       </div>
       <div ref={ref} className="overview card">
         <div className="ov-head">
-          <div>
-            <div className="ov-title">Isee's Odyssey · {period.name} <span className={`status ${period.status}`}>{period.status === 'live' ? 'LIVE' : 'PREVIEW'}</span></div>
-            <div className="ov-bans">Banned: {[...period.bannedElements, ...period.bannedPaths].join(', ') || 'none'}</div>
-          </div>
-          <div className="ov-roster" aria-label="Roster">{members.map(id => face(id))}</div>
+          <div className="ov-title">Isee's Odyssey · {period.name} <span className={`status ${period.status}`}>{period.status === 'live' ? 'LIVE' : 'PREVIEW'}</span></div>
+          <div className="ov-bans">Banned: {[...period.bannedElements, ...period.bannedPaths].join(', ') || 'none'}</div>
         </div>
         <ol className="ov-rows" aria-label="Stages in route order">
           {stages.map(s => (
