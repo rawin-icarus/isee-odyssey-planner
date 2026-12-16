@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Boss node options</title>
+<style>
+  :root { --bg:#111214; --panel:#18191c; --line:#26272c; --text:#e6e6eb; --mute:#8c8e96; --gold:#d9b66e; --elite:#8f7cf0; --boss:#e85d75; }
+  body { margin:0; padding:28px; background:var(--bg); color:var(--text); font:14px system-ui, sans-serif; }
+  h1 { font-size:18px; margin:0 0 18px; }
+  .opt { background:var(--panel); border:1px solid var(--line); border-radius:12px; padding:18px 22px 30px; margin-bottom:18px; }
+  .opt h2 { font-size:14px; margin:0 0 18px; color:var(--gold); font-weight:600; }
+  .opt h2 span { color:var(--mute); font-weight:400; margin-left:8px; }
+  .map { display:flex; align-items:center; }
+  .step { display:flex; align-items:center; }
+  .link { width:40px; height:2px; background:#4a4230; }
+  .node { position:relative; display:grid; place-items:center; }
+  .lab { position:absolute; left:50%; transform:translateX(-50%); font-size:11px; color:var(--mute); white-space:nowrap; }
+  img { display:block; }
+
+  /* normal + elite: as in the app today */
+  .normal { width:32px; height:32px; border:2px solid var(--gold); border-radius:50%; background:#1f2024; box-sizing:border-box; }
+  .normal img { width:16px; height:16px; opacity:.9; }
+  .normal .lab { top:38px; }
+  .elite { width:40px; height:40px; }
+  .elite img { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; clip-path:polygon(50% 5%,95% 50%,50% 95%,5% 50%); }
+  .elite svg { position:absolute; inset:0; width:100%; height:100%; fill:none; stroke:var(--elite); stroke-width:1.6; }
+  .elite .lab { top:44px; }
+
+  /* A: big circle + red ring + triangle badge */
+  .a { width:50px; height:50px; border-radius:50%; border:3px solid var(--boss); box-shadow:0 0 12px rgba(232,93,117,.35); background:#1f2024; box-sizing:border-box; }
+  .a img { width:100%; height:100%; border-radius:50%; object-fit:cover; }
+  .a .tri { position:absolute; bottom:-7px; left:50%; transform:translateX(-50%); width:16px; height:14px; }
+  .a .tri svg { width:100%; height:100%; fill:var(--boss); stroke:var(--bg); stroke-width:2; }
+  .a .lab { top:60px; }
+
+  /* B: bigger triangle, face lower */
+  .b { width:58px; height:58px; }
+  .b img { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; object-position:50% 15%; clip-path:polygon(50% 6%,96% 92%,4% 92%); transform:translateY(2px); }
+  .b svg { position:absolute; inset:0; width:100%; height:100%; fill:none; stroke:var(--boss); stroke-width:1.4; }
+  .b .lab { top:62px; }
+
+  /* C: rounded square, red border */
+  .c { width:46px; height:46px; border-radius:10px; border:2px solid var(--boss); background:#1f2024; box-sizing:border-box; overflow:hidden; }
+  .c img { width:100%; height:100%; object-fit:cover; }
+  .c .lab { top:54px; }
+
+  /* D: rounded squares, purple elite / red boss */
+  .d-e { width:40px; height:40px; border-radius:9px; border:2px solid var(--elite); background:#1f2024; box-sizing:border-box; overflow:hidden; }
+  .d-e img { width:100%; height:100%; object-fit:cover; }
+  .d-e .lab { top:46px; }
+  .d-b { width:48px; height:48px; border-radius:11px; border:2px solid var(--boss); box-shadow:0 0 10px rgba(232,93,117,.35); background:#1f2024; box-sizing:border-box; overflow:hidden; }
+  .d-b img { width:100%; height:100%; object-fit:cover; }
+  .d-b .lab { top:54px; }
+  .d-e, .d-b { overflow:visible; } .d-e img, .d-b img { border-radius:7px; }
+</style>
+</head>
+<body>
+<h1>Boss node options, shown with stages 8 to 12 as on the route map</h1>
+
+<div class="opt"><h2>D · Rounded squares for elites and bosses <span>Purple squares for elites, slightly bigger red squares with a soft glow for bosses. Every face is fully visible, and the colour tells the type.</span></h2><div class="map" data-kind="d"></div></div>
+<div class="opt"><h2>A · Big circle + red ring <span>(recommended) The whole face is visible, a red ▲ badge keeps the "boss" meaning, and the glow marks the finale.</span></h2><div class="map" data-kind="a"></div></div>
+<div class="opt"><h2>B · Bigger triangle <span>Closest to the announcement, but the slanted sides still cut into faces.</span></h2><div class="map" data-kind="b"></div></div>
+<div class="opt"><h2>C · Red rounded square <span>Clean and matches the stage card icons, but less boss-like.</span></h2><div class="map" data-kind="c"></div></div>
+<div class="opt"><h2>Today, for comparison</h2><div class="map" data-kind="now"></div></div>
+
+<script>
+  const E = '../public/enemies/', N = '../public/icons/normal-wave.png'
+  const diamond = '<svg viewBox="0 0 20 20"><path d="M10 1 19 10 10 19 1 10z"/></svg>'
+  const triPath = '<svg viewBox="0 0 20 20"><path d="M10 2 19 18H1z"/></svg>'
+  const stages = [['6','normal'],['8','elite','cocolia'],['9','elite','ichor-memosprite'],['10','boss','pom-pom'],['11','boss','abundant-ebon-deer'],['12','boss','dark-sam']]
+  function node(kind, [id, type, pic]) {
+    if (type === 'normal') return `<div class="node normal"><img src="${N}"><span class="lab">${id}</span></div>`
+    if (kind === 'd' && type === 'elite') return `<div class="node d-e"><img src="${E}${pic}.webp"><span class="lab">${id}</span></div>`
+    if (kind === 'd') return `<div class="node d-b"><img src="${E}${pic}.webp"><span class="lab">${id}</span></div>`
+    if (type === 'elite') return `<div class="node elite"><img src="${E}${pic}.webp">${diamond}<span class="lab">${id}</span></div>`
+    const img = `<img src="${E}${pic}.webp">`
+    if (kind === 'a') return `<div class="node a">${img}<span class="tri">${triPath}</span><span class="lab">${id}</span></div>`
+    if (kind === 'b') return `<div class="node b">${img}${triPath}<span class="lab">${id}</span></div>`
+    if (kind === 'c') return `<div class="node c">${img}<span class="lab">${id}</span></div>`
+    return `<div class="node elite" style="width:40px;height:40px"><img src="${E}${pic}.webp" style="clip-path:polygon(50% 10%,95% 90%,5% 90%);object-position:50% 20%">${triPath.replace('<svg', '<svg style="stroke:var(--boss)"')}<span class="lab">${id}</span></div>`
+  }
+  for (const m of document.querySelectorAll('.map'))
+    m.innerHTML = stages.map((s, i) => `<div class="step">${i ? '<span class="link"></span>' : ''}${node(m.dataset.kind, s)}</div>`).join('')
+</script>
+</body>
+</html>

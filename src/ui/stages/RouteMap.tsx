@@ -7,14 +7,13 @@ export function StageGlyph({ type }: { type: Stage['type'] }) {
 }
 
 function Node({ stage, played, onGo }: { stage: Stage; played: boolean; onGo: (id: string) => void }) {
-  // Enemy picture shown inside the stage's shape (diamond = elite, triangle = boss), like the in-game route.
+  // Enemy picture in a rounded square: purple border = elite, red = boss. Same size for both.
   const pic = stage.enemy?.icon
   return (
-    <button type="button" className={`node ${stage.type}${played ? '' : ' off'}${pic ? ' has-pic' : ''}`} aria-label={`Go to stage ${stage.id}`}
+    <button type="button" className={`node ${stage.type}${played ? '' : ' off'}${pic ? ' pic-sq' : ''}`} aria-label={`Go to stage ${stage.id}`}
       title={stage.enemy?.name ?? 'Normal wave'} onClick={() => onGo(stage.id)}>
       <span className="shape">
-        {pic && <img className="foe-pic" src={`/enemies/${pic}`} alt="" />}
-        <StageGlyph type={stage.type} />
+        {pic ? <img className="foe-pic" src={`/enemies/${pic}`} alt="" /> : <StageGlyph type={stage.type} />}
         {stage.type === 'normal' && !pic && <img className="emblem" src="/icons/normal-wave.png" alt="" />}
       </span>
       <span className="lab">{stage.id}</span>
