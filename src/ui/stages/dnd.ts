@@ -8,6 +8,9 @@ export type DragData = { charId: string; from?: SlotRef }
 /** Dragging a whole team by its handle. */
 export type TeamDrag = { team: string }
 export const teamDragId = (stageId: string) => `team:${stageId}`
+/** Dragging a whole team from the pool by its grip. */
+export type PoolTeamDrag = { poolTeam: number }
+export const poolTeamDragId = (team: number) => `pool-team:${team}`
 export const stageDropId = (stageId: string) => `stage-drop:${stageId}`
 
 /** The stage a drop landed on: a slot or the card itself. */

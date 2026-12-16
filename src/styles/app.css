@@ -391,3 +391,15 @@ code, kbd { background: #2a2c32; border-radius: 4px; padding: 0 5px; font-family
 .fb-note { font-size: 11.5px; color: var(--faint); margin: 0; }
 .fb-done { margin: 8px 0 4px; color: var(--gold-strong); }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+/* Team rows in the Stages pool */
+.team-rows { display: flex; flex-direction: column; gap: 6px; }
+.team-row { display: flex; align-items: center; gap: 8px; padding: 5px; border-radius: 9px; border: 1px solid transparent; transition: border-color .15s, background-color .15s; }
+.team-row.selected { border-color: var(--gold); background: rgba(217, 182, 110, .1); }
+.team-row .team-handle { flex: none; }
+.team-row .team-handle[aria-pressed=true] { border-color: var(--gold); }
+.team-row .team-handle[aria-pressed=true] svg { fill: var(--gold); }
+.team-handle.off { visibility: hidden; }
+.pool-empty { width: 48px; height: 48px; flex: none; border: 1px dashed #34363c; border-radius: 8px; }
+.pool-item.faded { opacity: .3; }
+.slot.gap { border: 2px solid var(--danger); }

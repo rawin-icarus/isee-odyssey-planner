@@ -190,3 +190,40 @@ test('filled stages show a team drag handle and no Copy to… button', () => {
   expect(within(card('2')).queryByRole('button', { name: /team to another stage/ })).toBeNull()
   expect(screen.queryByRole('button', { name: /Copy team/ })).toBeNull()
 })
+
+test('pool shows team rows', () => {
+  setup(fxPlan({ roster: ['kafka', 'ff'] }))
+  expect(within(pool().getByRole('group', { name: 'Team 1' })).getByRole('button', { name: /^kafka-name/ })).toBeInTheDocument()
+})
+test('tap a team, then tap a stage card, places it', async () => {
+  const user = setup(fxPlan({ roster: ['kafka', 'ff'] }))
+  await user.click(screen.getByRole('button', { name: 'Place team 1' }))
+  await user.click(selectStage('3'))
+  expect(screen.getByRole('button', { name: /^Stage 3 slot 1: kafka-name/ })).toBeInTheDocument()
+  expect(screen.getByText('Placed Team 1 on Stage 3')).toBeInTheDocument()
+})
+test('tap a team, then tap a filled slot, places the team instead of removing', async () => {
+  const user = setup(withSlots(fxPlan({ roster: ['kafka', 'ff', 'c01'] }), { '2': ['c01'] }))
+  await user.click(screen.getByRole('button', { name: 'Place team 1' }))
+  await user.click(slot('2', 0))
+  expect(screen.getByRole('button', { name: /^Stage 2 slot 1: kafka-name/ })).toBeInTheDocument()
+})
+test('used-up member leaves an outlined gap and is named', async () => {
+  const user = setup(withSlots(fxPlan({ roster: ['kafka', 'ff'] }), { '1': [null, 'ff'], '2': [null, 'ff'] }))
+  await user.click(screen.getByRole('button', { name: 'Place team 1' }))
+  await user.click(selectStage('4'))
+  expect(screen.getByRole('button', { name: 'Stage 4 slot 2, empty' }).closest('.slot')).toHaveClass('gap')
+  expect(screen.getByText('Placed Team 1 on Stage 4 · ff-name: No uses left')).toBeInTheDocument()
+})
+test('without a selected team, clicking a placed character still removes it', async () => {
+  const user = setup(withSlots(fxPlan({ roster: ['kafka'] }), { '1': ['kafka'] }))
+  await user.click(slot('1', 0))
+  expect(screen.getByRole('button', { name: 'Stage 1 slot 1, empty' })).toBeInTheDocument()
+})
+test('a placed team fills in with a stagger', async () => {
+  const user = setup(fxPlan({ roster: ['kafka', 'ff'] }))
+  await user.click(screen.getByRole('button', { name: 'Place team 1' }))
+  await user.click(selectStage('5'))
+  expect(slot('5', 1).closest('.slot')).toHaveClass('team-in')
+  expect((slot('5', 1).closest('.slot') as HTMLElement).style.getPropertyValue('--i')).toBe('1')
+})

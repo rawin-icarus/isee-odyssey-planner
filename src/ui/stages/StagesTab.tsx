@@ -6,7 +6,7 @@ import { useEffect, useMemo, useState } from 'react'
 import type { Stage } from '../../data/types'
 import { findProblems, type Problem } from '../../rules/problems'
 import { layoutOf } from '../../rules/roster'
-import { canPlace, dropTeam, planStatus, playedStages, type SlotRef } from '../../rules/stages'
+import { canPlace, dropTeam, placeTeamPartial, planStatus, playedStages, type SlotRef } from '../../rules/stages'
 import Portrait from '../Portrait'
 import type { TabProps } from '../RosterTab'
 import { useToast } from '../Toast'
@@ -14,7 +14,7 @@ import Pool from './Pool'
 import RouteMap from './RouteMap'
 import StageCard from './StageCard'
 import StatusStrip from './StatusStrip'
-import { POOL_DROP, parseSlotId, stageOfDrop, type DragData, type TeamDrag } from './dnd'
+import { POOL_DROP, parseSlotId, stageOfDrop, type DragData, type PoolTeamDrag, type TeamDrag } from './dnd'
 
 type Selection = { charId: string } | null
 
@@ -45,13 +45,18 @@ export default function StagesTab(props: TabProps & { problems?: Problem[] }) {
   // Stage picked by clicking its card: tapping a character then fills its next empty slot.
   const [active, setActive] = useState<string | null>(null)
   const [draggingTeam, setDraggingTeam] = useState<string | null>(null)
+  // Team row picked in the pool: tapping a stage then places the whole team there.
+  const [selTeam, setSelTeam] = useState<number | null>(null)
+  const [draggingPoolTeam, setDraggingPoolTeam] = useState<number | null>(null)
+  const [gaps, setGaps] = useState<{ stageId: string; slots: number[] } | null>(null)
+  const [justPlaced, setJustPlaced] = useState<string | null>(null)
   const layout = layoutOf(plan, period)
   const played = useMemo(() => new Set(playedStages(layout.stages, plan.route).map(s => s.id)), [layout, plan.route])
   const problems = useMemo(() => props.problems ?? findProblems(plan, period, catalog), [props.problems, plan, period, catalog])
   const status = planStatus(plan, period)
 
   useEffect(() => {
-    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') { setSel(null); setActive(null) } }
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') { setSel(null); setActive(null); setSelTeam(null) } }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
   }, [])
@@ -81,6 +86,24 @@ export default function StagesTab(props: TabProps & { problems?: Problem[] }) {
     toast(r.kind === 'move' ? `Moved stage ${from}'s team to stage ${to} (no uses left to copy)` : `Copied stage ${from}'s team to stage ${to}`)
   }
 
+  // Places a team box on a stage: who is used up is skipped, their slot outlined, and named in the toast.
+  const placeFromTeam = (team: number, stageId: string) => {
+    setSelTeam(null)
+    const box = plan.teams[team]
+    if (!box) return
+    const r = placeTeamPartial(plan, period, catalog, box, stageId)
+    if (!r.ok) { toast(r.reason); return }
+    dispatch({ type: 'placeTeam', team, stageId })
+    const skipped = r.skipped.map(x => `${catalog.get(x.charId)?.name ?? x.charId}: ${x.reason}`)
+    toast([`Placed Team ${team + 1} on Stage ${stageId}`, ...skipped].join(' · '))
+    const slots = r.skipped.map(x => box.indexOf(x.charId))
+    setGaps(slots.length ? { stageId, slots } : null)
+    setJustPlaced(stageId)
+    window.setTimeout(() => setGaps(g => (g?.stageId === stageId ? null : g)), 1400)
+    window.setTimeout(() => setJustPlaced(j => (j === stageId ? null : j)), 600)
+  }
+  const tapTeam = (team: number) => { setSel(null); setActive(null); setSelTeam(t => (t === team ? null : team)) }
+
   const emptySlots = (s: Stage) => Array.from({ length: s.slots }, (_, i) => i).filter(i => !plan.slots[s.id]?.[i])
   const fillActive = (stageId: string, charId: string) => {
     const stage = layout.stages.find(s => s.id === stageId)
@@ -94,6 +117,7 @@ export default function StagesTab(props: TabProps & { problems?: Problem[] }) {
     setActive(after.find(s => played.has(s.id) && emptySlots(s).length > 0)?.id ?? null)
   }
   const selectStage = (id: string) => {
+    if (selTeam !== null) { placeFromTeam(selTeam, id); return }
     setSel(null)
     const stage = layout.stages.find(s => s.id === id)
     // Clicking the route you aren't on switches to it (and selects it, ready to fill).
@@ -106,12 +130,14 @@ export default function StagesTab(props: TabProps & { problems?: Problem[] }) {
   }
 
   const tapPool = (id: string) => {
+    setSelTeam(null)
     if (active) { setSel(null); fillActive(active, id); return }
     setSel(s => (s?.charId === id ? null : { charId: id }))
   }
   // A picked character goes into the clicked slot; otherwise clicking a placed character takes it out.
   // (Moving between slots is done by dragging.)
   const tapSlot = (ref: SlotRef) => {
+    if (selTeam !== null) { placeFromTeam(selTeam, ref.stageId); return }
     if (sel) { tryPlace(ref, sel.charId); setSel(null); return }
     if (plan.slots[ref.stageId]?.[ref.slot]) dispatch({ type: 'clear', stageId: ref.stageId, slot: ref.slot })
   }
@@ -123,14 +149,21 @@ export default function StagesTab(props: TabProps & { problems?: Problem[] }) {
   )
   const onDragStart = (e: DragStartEvent) => {
     setSel(null)
-    const d = e.active.data.current as (DragData | TeamDrag | undefined)
+    const d = e.active.data.current as (DragData | TeamDrag | PoolTeamDrag | undefined)
+    if (d && 'poolTeam' in d) { setSelTeam(null); setDraggingPoolTeam(d.poolTeam); return }
     if (d && 'team' in d) { setDraggingTeam(d.team); return }
     setDragging(d?.charId ?? null)
   }
   const onDragEnd = (e: DragEndEvent) => {
     setDragging(null)
     setDraggingTeam(null)
-    const raw = e.active.data.current as (DragData | TeamDrag | undefined)
+    setDraggingPoolTeam(null)
+    const raw = e.active.data.current as (DragData | TeamDrag | PoolTeamDrag | undefined)
+    if (raw && 'poolTeam' in raw) {
+      const to = e.over ? stageOfDrop(String(e.over.id)) : null
+      if (to) placeFromTeam(raw.poolTeam, to)
+      return
+    }
     if (raw && 'team' in raw) {
       const to = e.over ? stageOfDrop(String(e.over.id)) : null
       if (to) doDropTeam(raw.team, to)
@@ -153,10 +186,10 @@ export default function StagesTab(props: TabProps & { problems?: Problem[] }) {
     ?.closest('.slot, .pool-item')?.scrollIntoView?.({ behavior, block: 'center' })
 
   return (
-    <DndContext sensors={sensors} onDragStart={onDragStart} onDragEnd={onDragEnd} onDragCancel={() => { setDragging(null); setDraggingTeam(null) }}>
+    <DndContext sensors={sensors} onDragStart={onDragStart} onDragEnd={onDragEnd} onDragCancel={() => { setDragging(null); setDraggingTeam(null); setDraggingPoolTeam(null) }}>
       <div className="stages-tab">
         <Pool period={period} catalog={catalog} plan={plan} owned={owned} problems={problems}
-          selectedId={sel?.charId ?? null} onTap={tapPool} />
+          selectedId={sel?.charId ?? null} onTap={tapPool} selectedTeam={selTeam} onTapTeam={tapTeam} />
         <div className="stages-main">
           <RouteMap stages={layout.stages} played={played} onGo={go} />
           <StatusStrip status={status} problemCount={problems.filter(p => p.kind !== 'notOwned').length}
@@ -169,7 +202,8 @@ export default function StagesTab(props: TabProps & { problems?: Problem[] }) {
                 {sec.stages.map(s => (
                   <StageCard key={s.id} stage={s} played={played.has(s.id)} plan={plan} period={period} catalog={catalog} owned={owned}
                     problems={problems} selected={null} rejected={rejected} onTapSlot={tapSlot} dispatch={dispatch}
-                    active={active === s.id} onSelectStage={selectStage} />
+                    active={active === s.id} onSelectStage={selectStage}
+                    gaps={gaps?.stageId === s.id ? gaps.slots : undefined} justPlaced={justPlaced === s.id} />
                 ))}
               </div>
             </section>
@@ -186,6 +220,10 @@ export default function StagesTab(props: TabProps & { problems?: Problem[] }) {
           : draggingTeam ? (
             <div className="team-overlay">
               {(plan.slots[draggingTeam] ?? []).filter((x): x is string => !!x).map(id => <Portrait key={id} id={id} char={catalog.get(id)} size={44} />)}
+            </div>
+          ) : draggingPoolTeam !== null ? (
+            <div className="team-overlay">
+              {(plan.teams[draggingPoolTeam] ?? []).filter((x): x is string => !!x).map(id => <Portrait key={id} id={id} char={catalog.get(id)} size={44} />)}
             </div>
           ) : null}
       </DragOverlay>
