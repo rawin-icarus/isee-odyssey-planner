@@ -16,7 +16,7 @@ import StageCard from './StageCard'
 import StatusStrip from './StatusStrip'
 import { POOL_DROP, parseSlotId, type DragData } from './dnd'
 
-type Selection = { charId: string; from?: SlotRef } | null
+type Selection = { charId: string } | null
 
 const num = (id: string) => id.replace(/\D/g, '')
 
@@ -83,22 +83,14 @@ export default function StagesTab(props: TabProps & { problems?: Problem[] }) {
   const selectStage = (id: string) => { setSel(null); setActive(a => (a === id ? null : id)) }
 
   const tapPool = (id: string) => {
-    if (active && !sel?.from) { setSel(null); fillActive(active, id); return }
-    setSel(s => (s && !s.from && s.charId === id ? null : { charId: id }))
+    if (active) { setSel(null); fillActive(active, id); return }
+    setSel(s => (s?.charId === id ? null : { charId: id }))
   }
+  // A picked character goes into the clicked slot; otherwise clicking a placed character takes it out.
+  // (Moving between slots is done by dragging.)
   const tapSlot = (ref: SlotRef) => {
-    const occupant = plan.slots[ref.stageId]?.[ref.slot] ?? null
-    if (sel) {
-      if (sel.from && sel.from.stageId === ref.stageId && sel.from.slot === ref.slot) { setSel(null); return }
-      tryPlace(ref, sel.charId, sel.from)
-      setSel(null)
-      return
-    }
-    if (occupant) setSel({ charId: occupant, from: ref })
-  }
-  const clearSelected = () => {
-    if (sel?.from) dispatch({ type: 'clear', stageId: sel.from.stageId, slot: sel.from.slot })
-    setSel(null)
+    if (sel) { tryPlace(ref, sel.charId); setSel(null); return }
+    if (plan.slots[ref.stageId]?.[ref.slot]) dispatch({ type: 'clear', stageId: ref.stageId, slot: ref.slot })
   }
 
   const sensors = useSensors(
@@ -128,7 +120,7 @@ export default function StagesTab(props: TabProps & { problems?: Problem[] }) {
     <DndContext sensors={sensors} onDragStart={onDragStart} onDragEnd={onDragEnd} onDragCancel={() => setDragging(null)}>
       <div className="stages-tab">
         <Pool period={period} catalog={catalog} plan={plan} owned={owned} problems={problems}
-          selectedId={sel?.charId ?? null} movingFromSlot={!!sel?.from} onTap={tapPool} onClearSelected={clearSelected} />
+          selectedId={sel?.charId ?? null} onTap={tapPool} />
         <div className="stages-main">
           <RouteMap stages={layout.stages} played={played} onGo={go} />
           <StatusStrip status={status} problemCount={problems.filter(p => p.kind !== 'notOwned').length}
@@ -139,7 +131,7 @@ export default function StagesTab(props: TabProps & { problems?: Problem[] }) {
               <div className="stage-grid">
                 {sec.stages.map(s => (
                   <StageCard key={s.id} stage={s} played={played.has(s.id)} plan={plan} period={period} catalog={catalog} owned={owned}
-                    problems={problems} selected={sel?.from ?? null} rejected={rejected} onTapSlot={tapSlot} dispatch={dispatch}
+                    problems={problems} selected={null} rejected={rejected} onTapSlot={tapSlot} dispatch={dispatch}
                     active={active === s.id} onSelectStage={selectStage} />
                 ))}
               </div>

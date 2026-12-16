@@ -38,11 +38,11 @@ function PoolItem({ id, char, period, plan, owned, problems, selected, onTap }: 
 
 interface Props {
   period: Period; catalog: Catalog; plan: Plan; owned: OwnedMap; problems: Problem[]
-  selectedId: string | null; movingFromSlot: boolean
-  onTap: (id: string) => void; onClearSelected: () => void
+  selectedId: string | null
+  onTap: (id: string) => void
 }
 
-export default function Pool({ period, catalog, plan, owned, problems, selectedId, movingFromSlot, onTap, onClearSelected }: Props) {
+export default function Pool({ period, catalog, plan, owned, problems, selectedId, onTap }: Props) {
   const [filter, setFilter] = useState(noFilter)
   const [open, setOpen] = useState(false)
   const { setNodeRef, isOver } = useDroppable({ id: POOL_DROP })
@@ -55,14 +55,12 @@ export default function Pool({ period, catalog, plan, owned, problems, selectedI
     <section ref={setNodeRef} aria-label="Roster pool" className={`pool card${open ? ' open' : ''}${isOver ? ' over' : ''}`}>
       <button type="button" className="drawer-handle" onClick={() => setOpen(o => !o)}>Roster {open ? '▼' : '▲'}</button>
       <div className="pool-body">
-        {movingFromSlot
-          ? <button type="button" className="btn remove-target" onClick={onClearSelected}>Remove from stage</button>
-          : <Filters value={filter} onChange={setFilter} placeholder="Search your roster…" />}
+        <Filters value={filter} onChange={setFilter} placeholder="Search your roster…" />
         {members.length === 0 && <p className="muted">Your roster is empty. Pick characters on the Roster tab first.</p>}
         <div className="pool-grid">
           {ids.map(id => (
             <PoolItem key={id} id={id} char={catalog.get(id)} period={period} plan={plan} owned={owned}
-              problems={problems} selected={selectedId === id && !movingFromSlot} onTap={onTap} />
+              problems={problems} selected={selectedId === id} onTap={onTap} />
           ))}
         </div>
         <div className="legend">

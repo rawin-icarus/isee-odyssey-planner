@@ -25,7 +25,7 @@ function Slot({ stage, index, charId, catalog, period, plan, owned, problems, se
   return (
     <div ref={dropRef} className={`slot${isOver ? ' over' : ''}${selected ? ' selected' : ''}${rejected ? ' reject' : ''}${warning ? ' has-warning' : ''}`}>
       <div ref={dragRef} {...(charId ? attributes : {})} {...(charId ? listeners : {})}
-        role="button" tabIndex={0} aria-label={label}
+        role="button" tabIndex={0} aria-label={label} title={charId ? `${name} · click to remove, drag to move` : undefined}
         className={`slot-inner${isDragging ? ' dragging' : ''}`}
         onClick={() => onTap(ref)}
         onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); onTap(ref) } }}>

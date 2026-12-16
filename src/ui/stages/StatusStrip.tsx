@@ -19,7 +19,7 @@ export default function StatusStrip({ status, problemCount, notOwnedCount = 0, c
         <button type="button" className="problems" onClick={onShowProblem}>⚠ {problemCount} {problemCount === 1 ? 'problem' : 'problems'}</button>
       )}
       {notOwnedCount > 0 && <span className="not-owned-count">{notOwnedCount} not owned by you</span>}
-      <span className="hint">Click a stage, then click characters to fill it. Or drag them onto slots.</span>
+      <span className="hint">Click a stage, then click characters to fill it. Click a placed character to remove it.</span>
     </div>
   )
 }

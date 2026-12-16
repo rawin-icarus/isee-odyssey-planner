@@ -17,6 +17,7 @@ const pool = () => within(screen.getByRole('region', { name: 'Roster pool' }))
 const poolPortrait = (id: string) => pool().getByRole('button', { name: new RegExp(`^${id}-name`) })
 const slot = (stage: string, i: number) => screen.getByRole('button', { name: new RegExp(`^Stage ${stage} slot ${i + 1}\\b`) })
 const card = (stage: string) => document.getElementById(`stage-${stage}`)!
+const selectStage = (stage: string) => screen.getByRole('button', { name: `Select stage ${stage}` })
 
 test('tap to place lowers uses', async () => {
   const user = setup()
@@ -25,18 +26,19 @@ test('tap to place lowers uses', async () => {
   expect(slot('1', 0)).toHaveAccessibleName(/kafka-name/)
   expect(poolPortrait('kafka').querySelector('.b-n')).toHaveTextContent('1')
 })
-test('tap a filled slot then another slot moves it', async () => {
+test('clicking a placed character takes it out of the stage', async () => {
   const user = setup(withSlots(fxPlan({ roster: ['kafka'] }), { '1': ['kafka'] }))
   await user.click(slot('1', 0))
-  await user.click(slot('3', 2))
   expect(slot('1', 0)).toHaveAccessibleName(/empty/)
-  expect(slot('3', 2)).toHaveAccessibleName(/kafka-name/)
+  expect(poolPortrait('kafka').querySelector('.b-n')).toHaveTextContent('2')
+  expect(screen.queryByRole('button', { name: 'Remove from stage' })).toBeNull()
 })
-test('tap a filled slot then the pool clears it', async () => {
-  const user = setup(withSlots(fxPlan({ roster: ['kafka'] }), { '1': ['kafka'] }))
+test('clicking a placed character removes it while a stage is selected too', async () => {
+  const user = setup(withSlots(fxPlan({ roster: ['kafka', 'ff'] }), { '1': ['kafka', 'ff'] }))
+  await user.click(selectStage('1'))
   await user.click(slot('1', 0))
-  await user.click(screen.getByRole('button', { name: 'Remove from stage' }))
   expect(slot('1', 0)).toHaveAccessibleName(/empty/)
+  expect(card('1')).toHaveClass('active')
 })
 test('no uses left is blocked with reason', async () => {
   const user = setup(withSlots(fxPlan({ roster: ['kafka'] }), { '1': ['kafka'], '2': ['kafka'] }))
@@ -100,7 +102,6 @@ test('rejected placement marks the target slot', async () => {
   expect(slot('3', 0).closest('.slot')).toHaveClass('reject')
 })
 
-const selectStage = (stage: string) => screen.getByRole('button', { name: `Select stage ${stage}` })
 
 test('select a stage, then each character tap fills its next empty slot', async () => {
   const user = setup()
