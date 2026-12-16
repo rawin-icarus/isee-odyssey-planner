@@ -26,3 +26,11 @@ test('reports missing rules, unknown ids, duplicate stages and lonely route grou
   expect(errs).toContain('difficulty 4: duplicate stage id 1')
   expect(errs).toContain('difficulty 4: route group 7 has only 1 stage')
 })
+
+const enemyFiles = new Set(Object.keys(import.meta.glob('../../public/enemies/*', { query: '?url' })).map(k => k.split('/').pop()))
+
+test.each(periods.map(p => [p.id, p] as const))('period %s: every enemy icon file exists in public/enemies', (_id, p) => {
+  for (const d of Object.values(p.difficulties))
+    for (const s of d.stages)
+      if (s.enemy?.icon) expect(enemyFiles.has(s.enemy.icon), `stage ${s.id}: ${s.enemy.icon}`).toBe(true)
+})

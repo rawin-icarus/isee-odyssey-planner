@@ -21,17 +21,17 @@
       "stages": [
         { "id": "1", "type": "normal", "slots": 4 },
         { "id": "2", "type": "normal", "slots": 4 },
-        { "id": "3", "type": "elite", "slots": 4, "enemy": { "name": "Argenti" } },
+        { "id": "3", "type": "elite", "slots": 4, "enemy": { "name": "Argenti", "icon": "argenti.webp" } },
         { "id": "4", "type": "normal", "slots": 4 },
-        { "id": "5", "type": "elite", "slots": 4, "enemy": { "name": "Memory Zone Meme" } },
+        { "id": "5", "type": "elite", "slots": 4, "enemy": { "name": "Memory Zone Meme", "icon": "memory-zone-meme.webp" } },
         { "id": "6", "type": "normal", "slots": 4 },
-        { "id": "7A", "type": "elite", "slots": 4, "routeGroup": "7", "enemy": { "name": "SAM" } },
-        { "id": "7B", "type": "elite", "slots": 4, "routeGroup": "7", "enemy": { "name": "Yabuli" } },
-        { "id": "8", "type": "elite", "slots": 4, "enemy": { "name": "Cocolia" } },
-        { "id": "9", "type": "elite", "slots": 4, "enemy": { "name": "Ichor Memosprite" } },
-        { "id": "10", "type": "boss", "slots": 4, "enemy": { "name": "Pom-Pom" } },
-        { "id": "11", "type": "boss", "slots": 4, "enemy": { "name": "Abundant Ebon Deer" } },
-        { "id": "12", "type": "boss", "slots": 4, "enemy": { "name": "Dark SAM" } }
+        { "id": "7A", "type": "elite", "slots": 4, "routeGroup": "7", "enemy": { "name": "SAM", "icon": "sam.webp" } },
+        { "id": "7B", "type": "elite", "slots": 4, "routeGroup": "7", "enemy": { "name": "Yabuli", "icon": "yabuli.webp" } },
+        { "id": "8", "type": "elite", "slots": 4, "enemy": { "name": "Cocolia", "icon": "cocolia.webp" } },
+        { "id": "9", "type": "elite", "slots": 4, "enemy": { "name": "Ichor Memosprite", "icon": "ichor-memosprite.webp" } },
+        { "id": "10", "type": "boss", "slots": 4, "enemy": { "name": "Pom-Pom", "icon": "pom-pom.webp" } },
+        { "id": "11", "type": "boss", "slots": 4, "enemy": { "name": "Abundant Ebon Deer", "icon": "abundant-ebon-deer.webp" } },
+        { "id": "12", "type": "boss", "slots": 4, "enemy": { "name": "Dark SAM", "icon": "dark-sam.webp" } }
       ]
     }
   }

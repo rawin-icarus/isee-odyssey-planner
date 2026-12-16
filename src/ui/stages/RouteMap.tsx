@@ -11,7 +11,7 @@ function Node({ stage, played, onGo }: { stage: Stage; played: boolean; onGo: (i
     <button type="button" className={`node ${stage.type}${played ? '' : ' off'}`} aria-label={`Go to stage ${stage.id}`}
       title={stage.enemy?.name ?? 'Normal wave'} onClick={() => onGo(stage.id)}>
       <span className="shape">
-        {stage.enemy?.icon ? <img src={`/enemies/${stage.enemy.icon}`} alt="" /> : <StageGlyph type={stage.type} />}
+        <StageGlyph type={stage.type} />
       </span>
       <span className="lab">{stage.id}</span>
     </button>
