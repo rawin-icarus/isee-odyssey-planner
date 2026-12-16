@@ -19,7 +19,7 @@ Players should be able to send bug reports and ideas without leaving the site or
 ## Non-goals and anti-goals
 - No accounts, no cookies, no tracking, and no personal data beyond what people type. No email field: replies go through the optional Discord name.
 - Never send visitors to an outside form page. No image puzzles.
-- No admin page and no stored message history.
+- No admin page. Messages are stored only on days over the cap (kept 30 days).
 
 ## Approaches considered
 - **A. A Worker route on the same site that sends through Resend (picked).** Turnstile, a hard daily cap and an off switch, with the cap and switch fully under the owner's control. Two signups. Most code.
@@ -35,7 +35,7 @@ Without its own domain, Cloudflare can't send the email itself. Resend's free pl
    - check fields and lengths → 400
    - `FEEDBACK_ENABLED` is not `"true"` → 503 "Feedback is paused"
    - Turnstile check with Cloudflare (siteverify) fails → 403
-   - daily count (KV, resets each UTC day) ≥ `FEEDBACK_DAILY_CAP` → 429 "Lots of feedback today, please try again tomorrow" (nothing stored)
+   - daily count (KV, resets each UTC day) ≥ `FEEDBACK_DAILY_CAP` → **keep it without email**: save the message in KV (`held:<date>:<id>`, kept 30 days and then deleted automatically). The visitor sees the normal "Thanks, sent". The owner (or Claude, through the Cloudflare connector) reads held messages later. Safety limit: past 200 held messages a day (a bot flood), refuse politely with 429 so the free KV write quota isn't used up.
    - otherwise email through the Resend API to `FEEDBACK_TO`. Subject: `[Feedback] Bug: first words…`. Body: the fields, plus the plan link if attached.
 3. The dialog shows a clear message for each outcome: sent, paused, try again tomorrow, check failed, network error.
 
