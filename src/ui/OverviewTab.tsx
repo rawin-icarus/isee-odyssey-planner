@@ -1,4 +1,4 @@
-import { toPng } from 'html-to-image'
+import { toBlob, toPng } from 'html-to-image'
 import { useMemo, useRef, useState } from 'react'
 import { shareUrl } from '../plan/share'
 import { findProblems, problemsFor, type Problem } from '../rules/problems'
@@ -24,13 +24,34 @@ export default function OverviewTab(props: TabProps & { problems?: Problem[] }) 
     if (!ref.current) return
     setBusy(true)
     try {
-      const url = await toPng(ref.current, { pixelRatio: 2, backgroundColor: '#111214', cacheBust: true })
+      const url = await toPng(ref.current, imageOptions)
       const a = document.createElement('a')
       a.href = url
       a.download = `isee-odyssey-${plan.periodId}.png`
       a.click()
     } catch {
       toast("Couldn't create the image. Try again.")
+    } finally {
+      setBusy(false)
+    }
+  }
+  const imageOptions = { pixelRatio: 2, backgroundColor: '#111214', cacheBust: true }
+  // Copy the picture straight to the clipboard, ready to paste into Discord.
+  const copyImage = async () => {
+    if (!ref.current) return
+    if (typeof ClipboardItem === 'undefined' || !navigator.clipboard?.write) {
+      toast("Your browser can't copy images. Use Save PNG instead.")
+      return
+    }
+    setBusy(true)
+    try {
+      const node = ref.current
+      // Pass the blob as a promise so Safari keeps the click's permission while the image renders.
+      const blob = toBlob(node, imageOptions).then(b => { if (!b) throw new Error('no image'); return b })
+      await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })])
+      toast('Image copied. Paste it into Discord with Ctrl+V.')
+    } catch {
+      toast("Couldn't copy the image. Try Save PNG instead.")
     } finally {
       setBusy(false)
     }
@@ -56,7 +77,8 @@ export default function OverviewTab(props: TabProps & { problems?: Problem[] }) 
   return (
     <div className="overview-tab">
       <div className="overview-actions">
-        <button type="button" className="btn primary" onClick={exportPng} disabled={busy}>{busy ? 'Creating…' : 'Export PNG'}</button>
+        <button type="button" className="btn primary" onClick={copyImage} disabled={busy}>{busy ? 'Creating…' : 'Copy image'}</button>
+        <button type="button" className="btn" onClick={exportPng} disabled={busy}>Save PNG</button>
         <button type="button" className="btn" onClick={copyLink}>Copy share link</button>
         <span className="muted">The link holds your whole plan. Nothing is stored on a server.</span>
       </div>
@@ -73,7 +95,8 @@ export default function OverviewTab(props: TabProps & { problems?: Problem[] }) 
             <li key={s.id} className={`ov-row ${s.type}`} aria-label={`Stage ${s.id}`}>
               <div className="ov-label"><b>{s.id}</b><span>{s.type}</span></div>
               <div className="ov-enemy">
-                <span className={`foe ${s.type}`}>{s.enemy?.icon ? <img src={`/enemies/${s.enemy.icon}`} alt="" /> : <StageGlyph type={s.type} />}</span>
+                <span className={`foe ${s.type}`}>{s.enemy?.icon ? <img src={`/enemies/${s.enemy.icon}`} alt="" />
+                  : s.type === 'normal' ? <img className="emblem" src="/icons/normal-wave.png" alt="" /> : <StageGlyph type={s.type} />}</span>
                 <span>{s.enemy?.name ?? 'Normal wave'}</span>
               </div>
               <div className="ov-team">

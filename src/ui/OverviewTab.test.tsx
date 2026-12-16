@@ -9,6 +9,11 @@ import { Harness, ownedOf } from '../test/harness'
 import App from './App'
 import OverviewTab from './OverviewTab'
 
+vi.mock('html-to-image', () => ({
+  toPng: vi.fn(async () => 'data:image/png;base64,AAAA'),
+  toBlob: vi.fn(async () => new Blob(['png'], { type: 'image/png' })),
+}))
+
 const p1 = periods.find(p => p.id === 'p1')!
 
 function setupOverview(initial = withSlots(fxPlan({ roster: fxIds(4) }), { '1': fxIds(4) })) {
@@ -77,4 +82,31 @@ test('shared plan with banned char', async () => {
   await userEvent.click(screen.getByRole('tab', { name: '2 · Stages' }))
   expect(screen.getByRole('button', { name: /^Stage 1 slot 1: Welt/ })).toHaveAccessibleName(/Imaginary is banned/)
   expect(screen.getByRole('button', { name: /^Stage 1 slot 1: Welt/ })).toHaveAccessibleName(/You don't own this character/)
+})
+
+test('normal-wave stages show the normal enemy emblem', () => {
+  setupOverview()
+  const row = screen.getByRole('listitem', { name: 'Stage 1' })
+  expect(row.querySelector('img.emblem')).toHaveAttribute('src', '/icons/normal-wave.png')
+})
+
+test('Copy image puts the PNG on the clipboard', async () => {
+  const user = setupOverview()
+  class FakeItem { data: Record<string, unknown>; constructor(data: Record<string, unknown>) { this.data = data } }
+  vi.stubGlobal('ClipboardItem', FakeItem)
+  const write = vi.fn().mockResolvedValue(undefined)
+  Object.defineProperty(navigator.clipboard, 'write', { value: write, configurable: true })
+  await user.click(screen.getByRole('button', { name: 'Copy image' }))
+  expect(await screen.findByText(/Image copied/, { selector: '.toast' })).toBeInTheDocument()
+  const item = write.mock.calls[0][0][0] as FakeItem
+  expect(Object.keys(item.data)).toEqual(['image/png'])
+  vi.unstubAllGlobals()
+})
+
+test('Copy image explains when the browser cannot copy images', async () => {
+  const user = setupOverview()
+  vi.stubGlobal('ClipboardItem', undefined)
+  await user.click(screen.getByRole('button', { name: 'Copy image' }))
+  expect(await screen.findByText(/can't copy images.*Save PNG/, { selector: '.toast' })).toBeInTheDocument()
+  vi.unstubAllGlobals()
 })
