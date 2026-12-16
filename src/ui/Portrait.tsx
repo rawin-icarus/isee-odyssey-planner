@@ -29,7 +29,7 @@ export default function Portrait(props: PortraitProps) {
     className, style, ...rest } = props
   const toast = useToast()
   const timer = useRef<number | undefined>(undefined)
-  const label = portraitLabel(id, char, [reason, warning, notOwned ? 'Not owned by you' : undefined])
+  const label = rest['aria-label'] ?? portraitLabel(id, char, [reason, warning, notOwned ? 'Not owned by you' : undefined])
   const cls = ['portrait', fortune && 'fortune', fairwind && 'fairwind', dimmed && 'dimmed', selected && 'selected',
     !char && 'unknown', className].filter(Boolean).join(' ')
 
