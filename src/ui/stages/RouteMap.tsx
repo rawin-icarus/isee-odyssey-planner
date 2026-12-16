@@ -12,6 +12,7 @@ function Node({ stage, played, onGo }: { stage: Stage; played: boolean; onGo: (i
       title={stage.enemy?.name ?? 'Normal wave'} onClick={() => onGo(stage.id)}>
       <span className="shape">
         <StageGlyph type={stage.type} />
+        {stage.type === 'normal' && <img className="emblem" src="/icons/normal-wave.png" alt="" />}
       </span>
       <span className="lab">{stage.id}</span>
     </button>

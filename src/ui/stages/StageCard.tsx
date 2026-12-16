@@ -62,7 +62,9 @@ export default function StageCard({ stage, played, plan, period, catalog, owned,
       <div className="chead">
         <button type="button" className="pick-stage" aria-pressed={active} aria-label={`Select stage ${stage.id}`}
           title="Select this stage, then click characters to fill it" onClick={() => onSelectStage?.(stage.id)}>
-          <span className={`foe ${stage.type}`}>{enemy?.icon ? <img src={`/enemies/${enemy.icon}`} alt="" /> : <StageTypeIcon type={stage.type} />}</span>
+          <span className={`foe ${stage.type}`}>{enemy?.icon ? <img src={`/enemies/${enemy.icon}`} alt="" />
+            : stage.type === 'normal' ? <img className="emblem" src="/icons/normal-wave.png" alt="" />
+            : <StageTypeIcon type={stage.type} />}</span>
           <span className="cname">
             <span className="sn">Stage {stage.id}</span>
             <span className="en">{enemy?.name ?? 'Normal wave'}</span>

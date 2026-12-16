@@ -13,6 +13,8 @@ export interface PortraitProps extends Omit<HTMLAttributes<HTMLDivElement>, 'id'
   fairwind?: boolean
   eidolon?: number | null
   dimmed?: boolean
+  /** No uses left: lighter dim than `dimmed` (banned), so the face stays recognisable. */
+  usedUp?: boolean
   reason?: string
   warning?: string
   notOwned?: boolean
@@ -25,12 +27,12 @@ export function portraitLabel(id: string, char: Character | undefined, extra: (s
 }
 
 export default function Portrait(props: PortraitProps) {
-  const { id, char, size = 44, usesLeft, trial, friend, fortune, fairwind, eidolon, dimmed, reason, warning, notOwned, selected,
+  const { id, char, size = 44, usesLeft, trial, friend, fortune, fairwind, eidolon, dimmed, usedUp, reason, warning, notOwned, selected,
     className, style, ...rest } = props
   const toast = useToast()
   const timer = useRef<number | undefined>(undefined)
   const label = rest['aria-label'] ?? portraitLabel(id, char, [reason, warning, notOwned ? 'Not owned by you' : undefined])
-  const cls = ['portrait', usesLeft !== undefined && 'has-uses', dimmed && 'dimmed', selected && 'selected',
+  const cls = ['portrait', usesLeft !== undefined && 'has-uses', dimmed && 'dimmed', usedUp && 'used-up', selected && 'selected',
     !char && 'unknown', className].filter(Boolean).join(' ')
 
   const startPress = (e: React.PointerEvent) => {

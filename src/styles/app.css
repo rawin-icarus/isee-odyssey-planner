@@ -310,3 +310,10 @@ code, kbd { background: #2a2c32; border-radius: 4px; padding: 0 5px; font-family
 .foe.boss svg path:first-child { fill: rgba(232, 93, 117, .25); }
 @media (prefers-reduced-motion: reduce) { .stage { transition: none; } }
 .foe svg { width: 22px; height: 22px; }
+/* game enemy emblem for normal waves (StarRailRes MonsterIcon) */
+.foe img.emblem { width: 26px; height: 26px; object-fit: contain; border-radius: 0; opacity: .85; }
+.node .shape { position: relative; }
+.node img.emblem { position: absolute; inset: 0; margin: auto; width: 16px; height: 16px; border-radius: 0; object-fit: contain; opacity: .9; }
+/* no uses left: still recognisable */
+.portrait.used-up img { filter: grayscale(.7) brightness(.75); }
+.portrait.used-up .b-n.zero { background: var(--danger); color: #2a0d0d; }

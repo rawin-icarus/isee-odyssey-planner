@@ -142,9 +142,17 @@ test('a rule break while a stage is selected is refused with the reason', async 
   expect(slot('1', 1)).toHaveAccessibleName(/empty/)
 })
 
-test('stage cards show a type icon', () => {
+test("normal waves show the game's enemy emblem on the card and the route map", () => {
   setup()
-  expect(card('1').querySelector('.foe svg[data-icon="normal"]')).not.toBeNull()
+  expect(card('1').querySelector('.foe img')).toHaveAttribute('src', '/icons/normal-wave.png')
+  expect(screen.getByRole('button', { name: 'Go to stage 1' }).querySelector('img')).toHaveAttribute('src', '/icons/normal-wave.png')
+})
+
+test('characters with no uses left stay recognisable (lighter dim than banned)', () => {
+  setup(withSlots(fxPlan({ roster: ['kafka'] }), { '1': ['kafka'], '2': ['kafka'] }))
+  const p = poolPortrait('kafka').querySelector('.portrait')!
+  expect(p).toHaveClass('used-up')
+  expect(p).not.toHaveClass('dimmed')
 })
 
 test('a character picked before selecting a stage does not block filling it', async () => {
