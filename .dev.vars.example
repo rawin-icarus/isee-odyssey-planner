@@ -1,0 +1,7 @@
+# Local dev settings for `npm run dev:api`. Copy to .dev.vars (git-ignored).
+FEEDBACK_ENABLED=true
+# Logs the email to the terminal instead of sending it.
+FEEDBACK_DRY_RUN=true
+FEEDBACK_TO=you@example.com
+# Cloudflare's always-pass Turnstile test secret.
+TURNSTILE_SECRET=1x0000000000000000000000000000000AA

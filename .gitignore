@@ -2,3 +2,5 @@
 node_modules
 dist
 *.local
+.dev.vars
+.wrangler/
