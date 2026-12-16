@@ -1,0 +1,791 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>Isee's Odyssey Planner – implementation plan</title>
+<style>
+:root{--gold:#a8822f}
+*{box-sizing:border-box}body{margin:0;background:#f7f6f2;color:#22231f;font:15px/1.6 "Segoe UI",Inter,system-ui,sans-serif}
+.wrap{display:grid;grid-template-columns:250px minmax(0,860px);gap:40px;max-width:1180px;margin:0 auto;padding:32px 24px 80px}
+nav{position:sticky;top:20px;align-self:start;font-size:13px;display:flex;flex-direction:column;gap:2px;max-height:calc(100vh - 40px);overflow:auto}
+nav b{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:#8a8778;margin-bottom:6px}
+nav a{color:#3d3e38;text-decoration:none;padding:4px 8px;border-radius:6px}nav a:hover{background:#ecebe4}
+nav a span{display:inline-block;width:20px;color:var(--gold);font-weight:600}
+main{background:#fff;border:1px solid #e6e4dc;border-radius:12px;padding:36px 44px}
+h1{font-size:26px;margin:0 0 12px}h2{font-size:19px;margin:36px 0 10px;padding-top:12px;border-top:1px solid #eeece5;color:#1a1b17}
+h3{font-size:17px;margin:34px 0 10px;padding:10px 14px;background:#faf6ea;border-left:3px solid var(--gold);border-radius:0 8px 8px 0;scroll-margin-top:16px}
+blockquote{margin:0 0 16px;padding:8px 14px;background:#f3f2ec;border-radius:8px;color:#5a5b52;font-size:13px}blockquote p{margin:0}
+code{font:12.5px/1.5 Consolas,"Cascadia Mono",monospace;background:#f2f1eb;padding:1px 5px;border-radius:4px}
+pre{background:#1f2024;color:#e6e7ea;padding:14px 16px;border-radius:8px;overflow:auto}pre code{background:none;padding:0;color:inherit}
+ul,ol{padding-left:22px}li{margin:3px 0}hr{border:none;border-top:1px solid #eeece5;margin:28px 0}
+strong{color:#14150f}a{color:var(--gold)}
+@media(max-width:900px){.wrap{grid-template-columns:1fr}nav{display:none}main{padding:22px}}
+</style></head><body><div class="wrap"><nav><b>Tasks</b><a href="#task-1-project-scaffold-style-tokens-git"><span>1</span> Project scaffold, style tokens, git</a><a href="#task-2-character-catalog-and-the-data-script"><span>2</span> Character catalog and the data script</a><a href="#task-3-period-1-data-and-period-selection"><span>3</span> Period 1 data and period selection</a><a href="#task-4-rules-eligibility-and-roster"><span>4</span> Rules: eligibility and roster</a><a href="#task-5-rules-route-uses-placement-status"><span>5</span> Rules: route, uses, placement, status</a><a href="#task-6-rules-problems-flag-never-delete"><span>6</span> Rules: problems (flag, never delete)</a><a href="#task-7-plan-reducer-and-storage"><span>7</span> Plan reducer and storage</a><a href="#task-8-share-link"><span>8</span> Share link</a><a href="#task-9-hoyolab-import-parser"><span>9</span> HoYoLAB import parser</a><a href="#task-10-app-shell-header-footer-portrait"><span>10</span> App shell, header, footer, portrait</a><a href="#task-11-my-characters-dialog-and-import-box"><span>11</span> My Characters dialog and import box</a><a href="#task-12-roster-tab"><span>12</span> Roster tab</a><a href="#task-13-stages-tab-route-map-cards-drag-and-drop-tap-to-place"><span>13</span> Stages tab (route map, cards, drag and drop, tap-to-place)</a><a href="#task-14-overview-tab-png-export-share-link-shared-plan-banner"><span>14</span> Overview tab, PNG export, share link, shared-plan banner</a><a href="#task-15-motion-and-drag-feel-apple-design-skill"><span>15</span> Motion and drag feel (apple-design skill)</a><a href="#task-16-docs-and-release-check"><span>16</span> Docs and release check</a></nav><main><h1>Isee&#39;s Odyssey Planner Implementation Plan</h1>
+<blockquote>
+<p><strong>For agentic workers:</strong> REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (<code>- [ ]</code>) syntax for tracking.</p>
+</blockquote>
+<p><strong>Goal:</strong> A free static website where HSR players plan an Isee&#39;s Odyssey Difficulty 4 run: pick 24 characters, assign teams to the 12 stages along the route, then share the plan as a link or a PNG. The period rules are enforced live.</p>
+<p><strong>Architecture:</strong> A Vite + React + TypeScript single-page app with no backend. The game rules are pure functions in <code>src/rules/</code>, driven entirely by JSON data (<code>src/data/characters.json</code>, <code>src/data/periods/*.json</code>), so a rule change on release day is a data edit. Plan state is a single reducer saved to localStorage. Share links compress the plan into the URL hash.</p>
+<p><strong>Tech Stack:</strong> Node 26, Vite, React 19, TypeScript (strict), @dnd-kit/core, lz-string, html-to-image, Vitest + jsdom + @testing-library/react + @testing-library/user-event, tsx (data script). Plain CSS with custom properties.</p>
+<p><strong>Spec:</strong> <code>docs/superpowers/specs/2026-12-16-isee-odyssey-planner-design.md</code>. Read §2 (rules), §5 (screens), §6 (data) and §7 (state) before any task.</p>
+<h2>Global Constraints</h2>
+<ul>
+<li>English only. Dark theme. Style: <strong>clean minimal base + HSR gold accents</strong>. Use the <code>.min</code> look from <code>design/style-options.html</code> (neutral grey, thin borders, no ornaments). Gold is only for the active tab, section headings, the route map and the Fortune/Fairwind glow. No serif titles, slanted tabs or diamond dividers.</li>
+<li>No backend, no accounts, no analytics, no ads. At runtime the app makes <strong>no network requests</strong>: icons are served from <code>public/</code>.</li>
+<li>Rules live in data. Bans, trials, Fortune, Fairwind, roster size, max uses, stage layout and the three rule flags (<code>trialsCountTowardRoster</code>, <code>friendCountsTowardRoster</code>, <code>friendObeysRules</code>) come from the period file. Never hard-code period values in code.</li>
+<li>Only Difficulty 4 ships enabled: <code>roster: 24</code>, <code>maxUses: 2</code>, 12 played stages, 4 slots each, fork at 7 (7A / 7B).</li>
+<li><strong>Flag, never delete.</strong> A saved or shared plan that breaks the current rules still loads, and its problems are shown. Only an explicit user action removes anything.</li>
+<li>Share links include period id, roster, friend, slots, route and notes (each note ≤ 60 characters). They <strong>never</strong> include the owned set.</li>
+<li>HoYoLAB import is parsed in the browser only. Only <code>{ [characterId]: eidolon }</code> is stored. The raw JSON is never stored or sent anywhere.</li>
+<li>Footer copy, exactly: <code>Unofficial fan tool. Not affiliated with HoYoverse. Game assets © HoYoverse.</code> Also a &quot;Made by ihsr&quot; link, a link to the source announcement (<a href="https://www.hoyolab.com/article/47788144">https://www.hoyolab.com/article/47788144</a>) and a link to the GitHub repo.</li>
+<li>PC first. Every screen must stay usable at 360 px wide.</li>
+<li>Character IDs are strings everywhere (<code>&quot;1310&quot;</code>). HoYoLAB&#39;s numeric IDs are converted with <code>String(id)</code>.</li>
+<li>Every commit message ends with <code>Co-Authored-By: Claude Opus 5.5 &lt;noreply@anthropic.com&gt;</code>.</li>
+</ul>
+<h2>Review Focus</h2>
+<ol>
+<li><strong>Plan made before a data change</strong> (a character is now banned, or an ID no longer exists in <code>characters.json</code>), opened from localStorage or a share link → it loads, affected portraits show a warning with the reason, and nothing is removed. <em>Tests: Task 6 <code>keeps banned and unknown</code>, Task 14 <code>shared plan with banned char</code>.</em></li>
+<li><strong>Corrupt localStorage or a mangled share hash</strong> (hand-edited, truncated by a chat app) → the app opens normally with the user&#39;s own plan (or an empty plan) and a one-line message. It never shows a white screen. <em>Tests: Task 7 <code>corrupt storage</code>, Task 8 <code>garbage hash</code>, Task 14 <code>broken link message</code>.</em></li>
+<li><strong>Wrong HoYoLAB paste</strong> (the <code>index</code> request instead of <code>avatar/info</code>, text cut off mid-JSON, an HTML error page, or <code>retcode: -100</code> when logged out) → a specific error message, and the owned set is unchanged. <em>Tests: Task 9 error cases, Task 11 <code>bad paste keeps owned</code>.</em></li>
+<li><strong>Switching the fork route after both 7A and 7B have teams</strong> → uses are recounted from the chosen route only. Anyone now over 2 uses is flagged, but nothing is blocked or cleared. <em>Tests: Task 5 <code>route switch recounts</code>, Task 6 <code>overUse after route switch</code>.</em></li>
+<li><strong>Removing a roster member who is already placed in stages, or changing the friend pick</strong> → their slots stay filled and are flagged &quot;Not in your roster&quot; until the user clears them. <em>Tests: Task 7 <code>remove keeps slots</code>, Task 6 <code>notInRoster</code>.</em></li>
+</ol>
+<hr>
+<h2>File Structure</h2>
+<pre><code>package.json, vite.config.ts, tsconfig*.json, index.html, .gitignore
+scripts/build-characters.ts            fetch StarRailRes → characters.json + icons
+public/icons/characters/&lt;id&gt;.png       copied by the script
+public/icons/elements/&lt;Element&gt;.png    copied by the script
+public/icons/paths/&lt;Path&gt;.png          copied by the script
+public/enemies/                        user-supplied enemy PNGs (empty + .gitkeep)
+src/
+  config.ts                            REPO_URL, CHANNEL_URL, SOURCE_URL
+  main.tsx
+  data/
+    types.ts                           Element, Path, Character, Stage, Period
+    characters.json                    generated (committed)
+    characters.manual.json             hand-added/overrides
+    catalog.ts (+ .test.ts)            mapCharacter, mergeCatalog, catalog
+    periods/p1.json
+    periods.ts (+ .test.ts)            periods, pickDefaultPeriod
+  rules/
+    result.ts                          Result type
+    eligibility.ts (+ .test.ts)
+    roster.ts (+ .test.ts)
+    stages.ts (+ .test.ts)
+    problems.ts (+ .test.ts)
+  plan/
+    plan.ts (+ .test.ts)               Plan type, emptyPlan, planReducer
+    storage.ts (+ .test.ts)            localStorage load/save
+    share.ts (+ .test.ts)              encodePlan, decodePlan
+  import/
+    hoyolab.ts (+ .test.ts)            parseHoyolab, diffOwned
+    __fixtures__/avatar-info.sample.json
+  test/fixtures.ts                     tiny fake catalog + period for rule tests
+  ui/
+    usePlanner.ts                      app state hook
+    App.tsx (+ .test.tsx), Header.tsx, Footer.tsx, Portrait.tsx (+ .test.tsx), Toast.tsx
+    MyCharacters.tsx (+ .test.tsx), ImportBox.tsx
+    RosterTab.tsx (+ .test.tsx)
+    stages/StagesTab.tsx (+ .test.tsx), Pool.tsx, RouteMap.tsx, StageCard.tsx, StatusStrip.tsx
+    OverviewTab.tsx (+ .test.tsx), SharedBanner.tsx
+  styles/tokens.css, app.css
+README.md, UPDATING.md
+</code></pre>
+<p>Rule tests use <code>src/test/fixtures.ts</code> (a fake catalog and period), <strong>not</strong> the real data, so they don&#39;t break when a period changes. Only <code>periods.test.ts</code> checks the real <code>p1.json</code>.</p>
+<hr>
+<h3 id="task-1-project-scaffold-style-tokens-git">Task 1: Project scaffold, style tokens, git</h3>
+<p><strong>Files:</strong></p>
+<ul>
+<li>Create: everything from <code>npm create vite@latest</code> (react-ts), <code>src/styles/tokens.css</code>, <code>src/styles/app.css</code>, <code>src/config.ts</code>, <code>src/ui/App.tsx</code>, <code>src/ui/App.test.tsx</code>, <code>.gitignore</code>, <code>public/enemies/.gitkeep</code></li>
+<li>Modify: <code>vite.config.ts</code> (Vitest: <code>environment: &#39;jsdom&#39;</code>, <code>setupFiles: [&#39;src/test/setup.ts&#39;]</code>, <code>globals: true</code>)</li>
+</ul>
+<p><strong>Interfaces:</strong></p>
+<ul>
+<li><p>Produces: <code>npm test</code> (= <code>vitest run</code>), <code>npm run dev</code>, <code>npm run build</code>. CSS tokens: <code>--bg #111214</code>, <code>--panel #18191c</code>, <code>--panel-2 #1f2024</code>, <code>--line #26272c</code>, <code>--text #e6e7ea</code>, <code>--mute #8b8d96</code>, <code>--faint #6c6e77</code>, <code>--gold #d9b66e</code>, <code>--gold-strong #ecd08e</code>, <code>--fortune #f0c75e</code>, <code>--fairwind #5fd3c2</code>, <code>--elite #9b8cf5</code>, <code>--boss #e06a78</code>, <code>--danger #e88b97</code>, <code>--ok #7fd3a0</code>, <code>--radius 10px</code>. <code>src/config.ts</code> exports <code>REPO_URL</code> (empty string until the deploy step), <code>CHANNEL_URL = &#39;https://www.youtube.com/@ihsr&#39;</code> (<strong>confirm with the user</strong>), <code>SOURCE_URL = &#39;https://www.hoyolab.com/article/47788144&#39;</code>.</p>
+</li>
+<li><p>☐ <strong>Step 1:</strong> The project folder isn&#39;t empty, so scaffold elsewhere and copy in. Run <code>npm create vite@latest vite-tmp -- --template react-ts</code> in the scratchpad, then copy its files into the repo root. Don&#39;t overwrite <code>CLAUDE.md</code>, <code>design/</code> or <code>docs/</code>. Delete the demo <code>App.css</code>, the assets and the counter code.</p>
+</li>
+<li><p>☐ <strong>Step 2:</strong> <code>npm i @dnd-kit/core @dnd-kit/utilities lz-string html-to-image</code> and <code>npm i -D vitest jsdom @testing-library/react @testing-library/jest-dom @testing-library/user-event tsx</code>. Create <code>src/test/setup.ts</code> importing <code>@testing-library/jest-dom/vitest</code>.</p>
+</li>
+<li><p>☐ <strong>Step 3: Write the failing test</strong> <code>src/ui/App.test.tsx</code>:</p>
+</li>
+</ul>
+<pre><code class="language-tsx">test(&#39;renders the app title&#39;, () =&gt; {
+  render(&lt;App /&gt;);
+  expect(screen.getByText(&quot;Isee&#39;s Odyssey Planner&quot;)).toBeInTheDocument();
+});
+</code></pre>
+<ul>
+<li>☐ <strong>Step 4:</strong> Run <code>npx vitest run src/ui/App.test.tsx</code>. Expected: FAIL (App not found).</li>
+<li>☐ <strong>Step 5:</strong> Write a minimal <code>App.tsx</code> rendering the title. Write <code>tokens.css</code> and <code>app.css</code> (body background <code>--bg</code>, system font stack <code>&quot;Segoe UI&quot;, Inter, system-ui, sans-serif</code>, 14 px). Import both CSS files in <code>main.tsx</code>.</li>
+<li>☐ <strong>Step 6:</strong> Run <code>npm test</code> and <code>npm run build</code>. Expected: PASS, build succeeds.</li>
+<li>☐ <strong>Step 7:</strong> <code>git init</code>, set <code>.gitignore</code> to <code>node_modules</code>, <code>dist</code> and <code>*.local</code>, then commit <code>chore: scaffold Vite React TS app with style tokens</code>.</li>
+</ul>
+<hr>
+<h3 id="task-2-character-catalog-and-the-data-script">Task 2: Character catalog and the data script</h3>
+<p><strong>Files:</strong></p>
+<ul>
+<li>Create: <code>src/data/types.ts</code>, <code>src/data/catalog.ts</code>, <code>src/data/catalog.test.ts</code>, <code>src/data/characters.manual.json</code> (<code>[]</code>), <code>scripts/build-characters.ts</code></li>
+<li>Generate: <code>src/data/characters.json</code>, <code>public/icons/**</code></li>
+<li>Modify: <code>package.json</code> (script <code>&quot;data:characters&quot;: &quot;tsx scripts/build-characters.ts&quot;</code>)</li>
+</ul>
+<p><strong>Interfaces:</strong></p>
+<ul>
+<li>Produces (<code>types.ts</code>):</li>
+</ul>
+<pre><code class="language-ts">export type Element = &#39;Physical&#39;|&#39;Fire&#39;|&#39;Ice&#39;|&#39;Lightning&#39;|&#39;Wind&#39;|&#39;Quantum&#39;|&#39;Imaginary&#39;;
+export type Path = &#39;Destruction&#39;|&#39;The Hunt&#39;|&#39;Erudition&#39;|&#39;Harmony&#39;|&#39;Nihility&#39;|&#39;Preservation&#39;|&#39;Abundance&#39;|&#39;Remembrance&#39;|&#39;Elation&#39;;
+export interface Character { id: string; name: string; rarity: 4|5; element: Element; path: Path; icon: string } // icon = `/icons/characters/${id}.png`
+export type StageType = &#39;normal&#39;|&#39;elite&#39;|&#39;boss&#39;;
+export interface Enemy { name: string; icon?: string; weaknesses?: Element[] }       // icon = filename in /enemies/
+export interface Stage { id: string; type: StageType; slots: number; routeGroup?: string; enemy?: Enemy }
+export interface DifficultyLayout { roster: number; maxUses: number; stages: Stage[] }
+export interface PeriodRules { trialsCountTowardRoster: boolean; friendCountsTowardRoster: boolean; friendObeysRules: boolean }
+export interface Period { id: string; name: string; status: &#39;preview&#39;|&#39;live&#39;; start: string|null; end: string|null;
+  bannedElements: Element[]; bannedPaths: Path[]; trials: string[]; fortune: string[]; fairwind: string[];
+  rules: PeriodRules; difficulties: Record&lt;string, DifficultyLayout&gt; }
+export type Catalog = Map&lt;string, Character&gt;;
+</code></pre>
+<ul>
+<li><p>Produces (<code>catalog.ts</code>): <code>mapCharacter(raw: RawSrrCharacter): Character</code>, <code>mergeCatalog(generated: Character[], manual: Character[]): Character[]</code> (manual wins by id, new ids appended, result sorted by name), <code>catalog: Catalog</code>, <code>allCharacters: Character[]</code>.</p>
+</li>
+<li><p>☐ <strong>Step 1: Write the failing tests</strong> <code>catalog.test.ts</code>:</p>
+</li>
+</ul>
+<pre><code class="language-ts">test(&#39;maps internal path and element names&#39;, () =&gt; {
+  const c = mapCharacter({ id: &#39;1310&#39;, name: &#39;Firefly&#39;, rarity: 5, path: &#39;Warrior&#39;, element: &#39;Fire&#39;, icon: &#39;icon/character/1310.png&#39; });
+  expect(c).toEqual({ id: &#39;1310&#39;, name: &#39;Firefly&#39;, rarity: 5, path: &#39;Destruction&#39;, element: &#39;Fire&#39;, icon: &#39;/icons/characters/1310.png&#39; });
+});
+test.each([[&#39;Rogue&#39;,&#39;The Hunt&#39;],[&#39;Mage&#39;,&#39;Erudition&#39;],[&#39;Shaman&#39;,&#39;Harmony&#39;],[&#39;Warlock&#39;,&#39;Nihility&#39;],[&#39;Knight&#39;,&#39;Preservation&#39;],[&#39;Priest&#39;,&#39;Abundance&#39;],[&#39;Memory&#39;,&#39;Remembrance&#39;],[&#39;Elation&#39;,&#39;Elation&#39;]])
+  (&#39;path %s → %s&#39;, (raw, path) =&gt; expect(mapCharacter({ ...base, path: raw }).path).toBe(path));
+test(&#39;Thunder element becomes Lightning&#39;, () =&gt; expect(mapCharacter({ ...base, element: &#39;Thunder&#39; }).element).toBe(&#39;Lightning&#39;));
+test(&#39;Trailblazer nickname gets path suffix&#39;, () =&gt;
+  expect(mapCharacter({ ...base, id: &#39;8001&#39;, name: &#39;{NICKNAME}&#39;, path: &#39;Warrior&#39; }).name).toBe(&#39;Trailblazer (Destruction)&#39;));
+test(&#39;manual entries override and extend&#39;, () =&gt; {
+  const out = mergeCatalog([firefly], [{ ...firefly, name: &#39;Firefly X&#39; }, newChar]);
+  expect(out.map(c =&gt; c.name)).toEqual([&#39;Firefly X&#39;, newChar.name].sort());
+});
+</code></pre>
+<ul>
+<li>☐ <strong>Step 2:</strong> Run <code>npx vitest run src/data/catalog.test.ts</code>. Expected: FAIL.</li>
+<li>☐ <strong>Step 3:</strong> Implement <code>mapCharacter</code> and <code>mergeCatalog</code>. An unknown raw path or element throws <code>Error(&#39;Unknown path: X&#39;)</code>, so the script fails loudly. <code>catalog.ts</code> imports both JSON files and builds <code>catalog</code>.</li>
+<li>☐ <strong>Step 4:</strong> Run the tests. Expected: PASS.</li>
+<li>☐ <strong>Step 5:</strong> Write <code>scripts/build-characters.ts</code>:<ul>
+<li>Fetch <code>https://raw.githubusercontent.com/Mar-7th/StarRailRes/master/index_new/en/characters.json</code> (an object keyed by id) and map every entry.</li>
+<li>Write <code>src/data/characters.json</code>, sorted by id and pretty-printed.</li>
+<li>Download each <code>icon</code> to <code>public/icons/characters/&lt;id&gt;.png</code>, skipping files that already exist, 8 at a time.</li>
+<li>Download the 7 element icons (<code>icon/element/&lt;SrrName&gt;.png</code>, saved as <code>&lt;Element&gt;.png</code>) and the 9 path icons (<code>icon/path/&lt;SrrName&gt;.png</code>, saved as <code>&lt;Path&gt;.png</code>).</li>
+<li>Print <code>N characters, M new icons</code>.</li>
+</ul>
+</li>
+<li>☐ <strong>Step 6:</strong> Run <code>npm run data:characters</code>. Expected: it prints more than 70 characters, <code>public/icons/characters/1310.png</code> exists, and <code>characters.json</code> has <code>&quot;path&quot;: &quot;Destruction&quot;</code> for 1310.</li>
+<li>☐ <strong>Step 7:</strong> Commit <code>feat: character catalog and StarRailRes data script</code> (include the JSON and icons).</li>
+</ul>
+<hr>
+<h3 id="task-3-period-1-data-and-period-selection">Task 3: Period 1 data and period selection</h3>
+<p><strong>Files:</strong></p>
+<ul>
+<li>Create: <code>src/data/periods/p1.json</code>, <code>src/data/periods.ts</code>, <code>src/data/periods.test.ts</code></li>
+</ul>
+<p><strong>Interfaces:</strong></p>
+<ul>
+<li>Consumes: <code>Period</code>, <code>catalog</code> (Task 2).</li>
+<li>Produces: <code>periods: Period[]</code> (loaded with <code>import.meta.glob(&#39;./periods/*.json&#39;, { eager: true })</code>), <code>pickDefaultPeriod(list: Period[], today: string /* YYYY-MM-DD */): Period</code>.</li>
+</ul>
+<p><code>p1.json</code> values, from spec §6. Look up each name in <code>characters.json</code> to get its id. If a name is missing (newer than StarRailRes), add it to <code>characters.manual.json</code> with its element and path, and save its icon to <code>public/icons/characters/&lt;id&gt;.png</code>.</p>
+<ul>
+<li><code>id: &quot;p1&quot;</code>, <code>name: &quot;Period 1&quot;</code>, <code>status: &quot;preview&quot;</code>, <code>start: null</code>, <code>end: null</code></li>
+<li><code>bannedElements: [&quot;Imaginary&quot;]</code>, <code>bannedPaths: [&quot;The Hunt&quot;]</code></li>
+<li><code>trials</code>: Phainon, Saber, Lingsha, Robin</li>
+<li><code>fortune</code>: Himeko • Nova, Castorice, The Herta, Lingsha, Yunli, Jingliu, Jing Yuan, Bronya, Bailu, Hanya</li>
+<li><code>fairwind</code>: Silver Wolf LV.999, Ashveil, Boothill, Rappa</li>
+<li><code>rules</code>: all three <code>true</code></li>
+<li><code>difficulties[&quot;4&quot;]</code>: <code>roster: 24</code>, <code>maxUses: 2</code>, stages in this order, each <code>slots: 4</code>:
+<code>1 normal</code> · <code>2 normal</code> · <code>3 elite Argenti</code> · <code>4 normal</code> · <code>5 elite Memory Zone Meme</code> · <code>6 normal</code> · <code>7A elite SAM routeGroup &quot;7&quot;</code> · <code>7B elite Yabuli routeGroup &quot;7&quot;</code> · <code>8 elite Cocolia</code> · <code>9 elite Ichor Memosprite</code> · <code>10 boss Pom-Pom</code> · <code>11 boss Abundant Ebon Deer</code> · <code>12 boss Dark SAM</code>. Normal stages have no <code>enemy</code>. No <code>icon</code> and no <code>weaknesses</code> anywhere (never guess them).</li>
+</ul>
+<p><code>pickDefaultPeriod</code> order: (1) a period with <code>start ≤ today ≤ end</code>; (2) otherwise the dated period with the earliest <code>start &gt; today</code>; (3) otherwise the last period in the list whose dates are <code>null</code> (a preview); (4) otherwise the last period in the list.</p>
+<ul>
+<li>☐ <strong>Step 1: Write the failing tests:</strong></li>
+</ul>
+<pre><code class="language-ts">test(&#39;every character id in p1 exists in the catalog&#39;, () =&gt; {
+  const p = periods.find(p =&gt; p.id === &#39;p1&#39;)!;
+  for (const id of [...p.trials, ...p.fortune, ...p.fairwind]) expect(catalog.has(id), id).toBe(true);
+});
+test(&#39;p1 D4 layout: 13 stages, 12 played on either route, 4 slots each&#39;, () =&gt; {
+  const d = periods.find(p =&gt; p.id === &#39;p1&#39;)!.difficulties[&#39;4&#39;];
+  expect(d.stages).toHaveLength(13);
+  expect(d.stages.filter(s =&gt; !s.routeGroup)).toHaveLength(11);
+  expect(d.stages.every(s =&gt; s.slots === 4)).toBe(true);
+  expect(d.stages.filter(s =&gt; s.type === &#39;boss&#39;).map(s =&gt; s.id)).toEqual([&#39;10&#39;,&#39;11&#39;,&#39;12&#39;]);
+});
+test(&#39;picks the period covering today&#39;, ...);          // dated a(2027-02-01..03-15), b(03-16..04-30), today 2027-03-20 → b
+test(&#39;picks the next upcoming when none covers today&#39;, ...); // today 2027-01-01 → a
+test(&#39;falls back to the undated preview&#39;, ...);        // only p1 (nulls) + a past dated period, today 2028-01-01 → p1
+</code></pre>
+<ul>
+<li>☐ <strong>Step 2:</strong> Run <code>npx vitest run src/data/periods.test.ts</code>. Expected: FAIL.</li>
+<li>☐ <strong>Step 3:</strong> Write <code>p1.json</code> and <code>periods.ts</code>.</li>
+<li>☐ <strong>Step 4:</strong> Run the tests. Expected: PASS.</li>
+<li>☐ <strong>Step 5:</strong> Commit <code>feat: period 1 data and default period selection</code>.</li>
+</ul>
+<hr>
+<h3 id="task-4-rules-eligibility-and-roster">Task 4: Rules: eligibility and roster</h3>
+<p><strong>Files:</strong></p>
+<ul>
+<li>Create: <code>src/rules/result.ts</code>, <code>src/rules/eligibility.ts</code>, <code>src/rules/roster.ts</code>, <code>src/test/fixtures.ts</code>, <code>src/rules/eligibility.test.ts</code>, <code>src/rules/roster.test.ts</code></li>
+</ul>
+<p><strong>Interfaces:</strong></p>
+<ul>
+<li>Produces:</li>
+</ul>
+<pre><code class="language-ts">export type Result = { ok: true } | { ok: false; reason: string };              // result.ts
+layoutOf(plan: Plan, period: Period): DifficultyLayout                        // roster.ts; period.difficulties[plan.difficulty]
+eligibility(charId: string, period: Period, catalog: Catalog): Result
+rosterPool(owned: Set&lt;string&gt;, period: Period): string[]                      // owned ∪ trials, no duplicates
+rosterMembers(plan: Plan): string[]                                           // plan.roster + friend (if set)
+rosterCount(plan: Plan, period: Period): number
+canAddToRoster(plan: Plan, period: Period, charId: string, owned: Set&lt;string&gt;, catalog: Catalog): Result
+canSetFriend(plan: Plan, period: Period, charId: string, catalog: Catalog): Result
+</code></pre>
+<ul>
+<li><code>Plan</code> is defined in Task 7. This task depends only on its fields <code>roster: string[]</code>, <code>friend: string | null</code> and <code>difficulty: string</code>. Define <code>Plan</code> in <code>src/plan/plan.ts</code> now (type only) so the imports are stable.</li>
+<li>Exact reason strings: <code>&quot;Imaginary is banned&quot;</code> / <code>&quot;The Hunt is banned&quot;</code> (built as <code>`${element} is banned`</code> / <code>`${path} is banned`</code>; element is checked first), <code>&quot;Unknown character&quot;</code>, <code>&quot;Not owned&quot;</code>, <code>&quot;Roster full (24/24)&quot;</code> (built from the layout&#39;s <code>roster</code>), <code>&quot;Already your friend pick&quot;</code>, <code>&quot;Already in your roster&quot;</code>.</li>
+<li>Rules: trials and Fairwind are always eligible. <code>rosterCount</code> = <code>roster.length</code> − (trials in the roster if <code>!trialsCountTowardRoster</code>) + (1 if a friend is set and <code>friendCountsTowardRoster</code>). <code>canSetFriend</code> checks eligibility only when <code>friendObeysRules</code>, and checks that the roster isn&#39;t full only when <code>friendCountsTowardRoster</code> and no friend is set yet.</li>
+</ul>
+<p><code>fixtures.ts</code> provides <code>fx.catalog</code> and <code>fx.period</code>:</p>
+<ul>
+<li><p>Characters: <code>kafka</code> (Lightning, Nihility), <code>danheng</code> (Imaginary, Destruction), <code>topaz</code> (Fire, The Hunt), <code>sw999</code> (Imaginary, Elation, Fairwind), <code>robin</code> (Physical, Harmony, trial), <code>ff</code> (Fire, Destruction, Fortune).</p>
+</li>
+<li><p>30 filler characters <code>c01</code>–<code>c30</code> (Ice, Harmony).</p>
+</li>
+<li><p>Period: bans Imaginary and The Hunt, D4 with <code>roster: 24</code>, <code>maxUses: 2</code>, stages <code>1</code>–<code>6</code>, <code>7A</code>/<code>7B</code> (routeGroup <code>7</code>), <code>8</code>–<code>12</code>, each with 4 slots. All rule flags <code>true</code>.</p>
+</li>
+<li><p>☐ <strong>Step 1: Write the failing tests:</strong></p>
+</li>
+</ul>
+<pre><code class="language-ts">test(&#39;banned element&#39;, () =&gt; expect(eligibility(&#39;danheng&#39;, fx.period, fx.catalog)).toEqual({ ok: false, reason: &#39;Imaginary is banned&#39; }));
+test(&#39;banned path&#39;, () =&gt; expect(eligibility(&#39;topaz&#39;, fx.period, fx.catalog)).toEqual({ ok: false, reason: &#39;The Hunt is banned&#39; }));
+test(&#39;fairwind ignores ban&#39;, () =&gt; expect(eligibility(&#39;sw999&#39;, fx.period, fx.catalog).ok).toBe(true));
+test(&#39;unknown id&#39;, () =&gt; expect(eligibility(&#39;nope&#39;, fx.period, fx.catalog)).toEqual({ ok: false, reason: &#39;Unknown character&#39; }));
+test(&#39;owned trial counts once in pool&#39;, () =&gt; expect(rosterPool(new Set([&#39;robin&#39;,&#39;kafka&#39;]), fx.period).filter(id =&gt; id === &#39;robin&#39;)).toHaveLength(1));
+test(&#39;25th pick rejected&#39;, () =&gt; {
+  const plan = { ...emptyPlanFixture, roster: fxIds(24) };
+  expect(canAddToRoster(plan, fx.period, &#39;kafka&#39;, owned, fx.catalog)).toEqual({ ok: false, reason: &#39;Roster full (24/24)&#39; });
+});
+test(&#39;friend counts toward roster&#39;, () =&gt; expect(rosterCount({ ...emptyPlanFixture, roster: fxIds(23), friend: &#39;kafka&#39; }, fx.period)).toBe(24));
+test(&#39;banned friend rejected, fairwind friend ok&#39;, () =&gt; {
+  expect(canSetFriend(emptyPlanFixture, fx.period, &#39;topaz&#39;, fx.catalog)).toEqual({ ok: false, reason: &#39;The Hunt is banned&#39; });
+  expect(canSetFriend(emptyPlanFixture, fx.period, &#39;sw999&#39;, fx.catalog).ok).toBe(true);
+});
+test(&#39;unowned non-trial rejected&#39;, () =&gt; expect(canAddToRoster(emptyPlanFixture, fx.period, &#39;ff&#39;, new Set(), fx.catalog)).toEqual({ ok: false, reason: &#39;Not owned&#39; }));
+test(&#39;friend already in roster rejected&#39;, ...);  // roster [&#39;kafka&#39;], canSetFriend kafka → &#39;Already in your roster&#39;
+</code></pre>
+<ul>
+<li>☐ <strong>Step 2:</strong> Run <code>npx vitest run src/rules</code>. Expected: FAIL.</li>
+<li>☐ <strong>Step 3:</strong> Implement the functions above.</li>
+<li>☐ <strong>Step 4:</strong> Run the tests. Expected: PASS.</li>
+<li>☐ <strong>Step 5:</strong> Commit <code>feat: eligibility and roster rules</code>.</li>
+</ul>
+<hr>
+<h3 id="task-5-rules-route-uses-placement-status">Task 5: Rules: route, uses, placement, status</h3>
+<p><strong>Files:</strong></p>
+<ul>
+<li>Create: <code>src/rules/stages.ts</code>, <code>src/rules/stages.test.ts</code></li>
+</ul>
+<p><strong>Interfaces:</strong></p>
+<ul>
+<li>Consumes: <code>Plan</code> fields <code>slots: Record&lt;string, (string|null)[]&gt;</code> and <code>route: Record&lt;string, string&gt;</code> (routeGroup → chosen stage id), plus Task 4&#39;s functions (including <code>layoutOf</code>).</li>
+<li>Produces:</li>
+</ul>
+<pre><code class="language-ts">playedStages(stages: Stage[], route: Record&lt;string,string&gt;): Stage[]   // missing route choice → first stage of that group
+isPlayed(stageId: string, plan: Plan, period: Period): boolean
+useCount(plan: Plan, period: Period, charId: string): number           // appearances in played stages only
+usesLeft(plan: Plan, period: Period, charId: string): number           // maxUses − useCount (can go negative)
+canPlace(plan: Plan, period: Period, catalog: Catalog, target: { stageId: string; slot: number }, charId: string, from?: { stageId: string; slot: number }): Result
+planStatus(plan: Plan, period: Period): { filled: number; total: number; emptySlots: number; unused: string[] }
+</code></pre>
+<ul>
+<li><p><code>canPlace</code> reasons, checked in this order: <code>&quot;Not in your roster&quot;</code> (not in <code>rosterMembers</code>), eligibility reason, <code>&quot;Already in this stage&quot;</code> (the same id in another slot of the target stage, ignoring <code>from</code> when it&#39;s in that stage), <code>&quot;No uses left&quot;</code> (only when the target is played: <code>usesLeft</code>, plus 1 if <code>from</code> is a played slot, must be ≥ 1 after excluding any id already in the target slot). An unplayed route stage is a draft: skip the uses check.</p>
+</li>
+<li><p><code>planStatus</code>: <code>total</code> = number of played stages. <code>filled</code> = played stages with every slot set. <code>emptySlots</code> = empty slots in played stages. <code>unused</code> = roster members with <code>useCount === 0</code>, in roster order.</p>
+</li>
+<li><p>☐ <strong>Step 1: Write the failing tests</strong> (on <code>fx.period</code>):</p>
+</li>
+</ul>
+<pre><code class="language-ts">test(&#39;route picks one fork stage&#39;, () =&gt; expect(playedStages(stages, { &#39;7&#39;: &#39;7B&#39; }).map(s =&gt; s.id)).toEqual([&#39;1&#39;,&#39;2&#39;,&#39;3&#39;,&#39;4&#39;,&#39;5&#39;,&#39;6&#39;,&#39;7B&#39;,&#39;8&#39;,&#39;9&#39;,&#39;10&#39;,&#39;11&#39;,&#39;12&#39;]));
+test(&#39;default route is first of group&#39;, () =&gt; expect(playedStages(stages, {}).some(s =&gt; s.id === &#39;7A&#39;)).toBe(true));
+test(&#39;unchosen route does not use a slot&#39;, () =&gt; {        // kafka in 1, 2 and 7B; route 7A
+  expect(usesLeft(plan, fx.period, &#39;kafka&#39;)).toBe(0);
+});
+test(&#39;route switch recounts&#39;, () =&gt; {                    // same plan, route 7B → kafka in 1, 2, 7B
+  expect(usesLeft({ ...plan, route: { &#39;7&#39;: &#39;7B&#39; } }, fx.period, &#39;kafka&#39;)).toBe(-1);
+});
+test(&#39;no uses left&#39;, () =&gt; expect(canPlace(planKafkaTwice, fx.period, fx.catalog, { stageId: &#39;3&#39;, slot: 0 }, &#39;kafka&#39;)).toEqual({ ok: false, reason: &#39;No uses left&#39; }));
+test(&#39;moving between played stages frees a use&#39;, () =&gt;
+  expect(canPlace(planKafkaTwice, fx.period, fx.catalog, { stageId: &#39;3&#39;, slot: 0 }, &#39;kafka&#39;, { stageId: &#39;1&#39;, slot: 0 }).ok).toBe(true));
+test(&#39;same char twice in a stage&#39;, () =&gt; expect(canPlace(planKafkaIn1, fx.period, fx.catalog, { stageId: &#39;1&#39;, slot: 1 }, &#39;kafka&#39;)).toEqual({ ok: false, reason: &#39;Already in this stage&#39; }));
+test(&#39;draft route ignores uses&#39;, () =&gt; expect(canPlace(planKafkaTwice, fx.period, fx.catalog, { stageId: &#39;7B&#39;, slot: 0 }, &#39;kafka&#39;).ok).toBe(true));
+test(&#39;not in roster&#39;, () =&gt; expect(canPlace(emptyPlanFixture, fx.period, fx.catalog, { stageId: &#39;1&#39;, slot: 0 }, &#39;kafka&#39;)).toEqual({ ok: false, reason: &#39;Not in your roster&#39; }));
+test(&#39;status counts&#39;, () =&gt; expect(planStatus(planOneFullStage, fx.period)).toEqual({ filled: 1, total: 12, emptySlots: 44, unused: [&#39;c05&#39;] }));
+</code></pre>
+<ul>
+<li>☐ <strong>Step 2:</strong> Run <code>npx vitest run src/rules/stages.test.ts</code>. Expected: FAIL.</li>
+<li>☐ <strong>Step 3:</strong> Implement the functions.</li>
+<li>☐ <strong>Step 4:</strong> Run the tests. Expected: PASS.</li>
+<li>☐ <strong>Step 5:</strong> Commit <code>feat: route, uses and placement rules</code>.</li>
+</ul>
+<hr>
+<h3 id="task-6-rules-problems-flag-never-delete">Task 6: Rules: problems (flag, never delete)</h3>
+<p><strong>Files:</strong></p>
+<ul>
+<li>Create: <code>src/rules/problems.ts</code>, <code>src/rules/problems.test.ts</code></li>
+</ul>
+<p><strong>Interfaces:</strong></p>
+<ul>
+<li>Produces:</li>
+</ul>
+<pre><code class="language-ts">export type ProblemKind = &#39;unknown&#39;|&#39;banned&#39;|&#39;overUse&#39;|&#39;notInRoster&#39;|&#39;rosterOver&#39;|&#39;notOwned&#39;;
+export interface Problem { kind: ProblemKind; charId?: string; stageId?: string; message: string }
+findProblems(plan: Plan, period: Period, catalog: Catalog, owned?: Set&lt;string&gt;): Problem[]
+problemsFor(problems: Problem[], charId: string, stageId?: string): Problem[]   // for portrait warnings
+</code></pre>
+<ul>
+<li><p>Messages: <code>unknown</code> → <code>&quot;Character not in data (id X)&quot;</code>. <code>banned</code> → the eligibility reason. <code>overUse</code> → <code>&quot;Used N times (max M)&quot;</code>, one per character (not per slot). <code>notInRoster</code> → <code>&quot;Not in your roster&quot;</code>, one per slot. <code>rosterOver</code> → <code>&quot;Roster has N (max M)&quot;</code>. <code>notOwned</code> (only when <code>owned</code> is passed; skip trials and the friend) → <code>&quot;You don&#39;t own this character&quot;</code>.</p>
+</li>
+<li><p>Unknown IDs never throw anywhere in the app. The UI renders them as a grey &quot;?&quot; portrait.</p>
+</li>
+<li><p>☐ <strong>Step 1: Write the failing tests:</strong></p>
+</li>
+</ul>
+<pre><code class="language-ts">test(&#39;keeps banned and unknown&#39;, () =&gt; {
+  const plan = { ...base, roster: [&#39;danheng&#39;,&#39;ghost&#39;], slots: { ...base.slots, &#39;1&#39;: [&#39;danheng&#39;,&#39;ghost&#39;,null,null] } };
+  const before = structuredClone(plan);
+  const kinds = findProblems(plan, fx.period, fx.catalog).map(p =&gt; p.kind);
+  expect(kinds).toEqual(expect.arrayContaining([&#39;banned&#39;,&#39;unknown&#39;]));
+  expect(plan).toEqual(before);                                      // pure: nothing removed
+});
+test(&#39;overUse after route switch&#39;, ...);   // kafka in 1, 2, 7B, route 7B → one overUse &quot;Used 3 times (max 2)&quot;
+test(&#39;notInRoster&#39;, ...);                  // slot holds kafka, roster lacks kafka → notInRoster with stageId &#39;1&#39;
+test(&#39;rosterOver&#39;, ...);                   // 25 roster ids → &quot;Roster has 25 (max 24)&quot;
+test(&#39;notOwned only for viewer&#39;, ...);     // owned Set without kafka → notOwned; trial robin and the friend are never flagged
+</code></pre>
+<ul>
+<li>☐ <strong>Step 2:</strong> Run <code>npx vitest run src/rules/problems.test.ts</code>. Expected: FAIL.</li>
+<li>☐ <strong>Step 3:</strong> Implement the functions.</li>
+<li>☐ <strong>Step 4:</strong> Run the tests. Expected: PASS.</li>
+<li>☐ <strong>Step 5:</strong> Commit <code>feat: plan problem detection</code>.</li>
+</ul>
+<hr>
+<h3 id="task-7-plan-reducer-and-storage">Task 7: Plan reducer and storage</h3>
+<p><strong>Files:</strong></p>
+<ul>
+<li>Modify: <code>src/plan/plan.ts</code></li>
+<li>Create: <code>src/plan/plan.test.ts</code>, <code>src/plan/storage.ts</code>, <code>src/plan/storage.test.ts</code></li>
+</ul>
+<p><strong>Interfaces:</strong></p>
+<ul>
+<li>Produces:</li>
+</ul>
+<pre><code class="language-ts">export interface Plan { v: 1; periodId: string; difficulty: string; roster: string[]; friend: string|null;
+  slots: Record&lt;string, (string|null)[]&gt;; route: Record&lt;string,string&gt;; notes: Record&lt;string,string&gt; }
+export const NOTE_MAX = 60;
+emptyPlan(period: Period, difficulty = &#39;4&#39;): Plan          // every stage gets `slots` nulls; route = first stage per group
+export type PlanAction =
+  | { type: &#39;toggleRoster&#39;; charId: string } | { type: &#39;setFriend&#39;; charId: string|null }
+  | { type: &#39;place&#39;; stageId: string; slot: number; charId: string; from?: { stageId: string; slot: number } }
+  | { type: &#39;clear&#39;; stageId: string; slot: number } | { type: &#39;setRoute&#39;; group: string; stageId: string }
+  | { type: &#39;setNote&#39;; stageId: string; text: string } | { type: &#39;replace&#39;; plan: Plan };
+export interface PlanCtx { period: Period; catalog: Catalog; owned: Set&lt;string&gt; }
+planReducer(ctx: PlanCtx): (plan: Plan, action: PlanAction) =&gt; Plan
+// storage.ts
+export type OwnedMap = Record&lt;string, number|null&gt;;       // id → eidolon (null = unknown)
+loadOwned(): OwnedMap | null                               // null = never set (first visit)
+saveOwned(o: OwnedMap): void
+loadPlan(period: Period): Plan                             // falls back to emptyPlan
+savePlan(plan: Plan): void
+ownedSet(o: OwnedMap): Set&lt;string&gt;
+</code></pre>
+<ul>
+<li><p>The reducer enforces the rules. <code>toggleRoster</code> (add) uses <code>canAddToRoster</code>, <code>setFriend</code> uses <code>canSetFriend</code>, <code>place</code> uses <code>canPlace</code>. An invalid action returns the <strong>same object</strong>, so the UI checks the rule first to get the reason. A <code>place</code> with <code>from</code> clears the source slot. <code>toggleRoster</code> (remove) and changing <code>setFriend</code> leave the slots untouched (Review Focus 5). <code>setNote</code> trims to <code>NOTE_MAX</code>.</p>
+</li>
+<li><p>Storage keys: <code>iop.owned.v1</code> and <code>iop.plan.v1.&lt;periodId&gt;</code>. When loading a plan, missing stage arrays are filled with nulls and stage ids that no longer exist are dropped. Corrupt JSON, the wrong <code>v</code> or a non-object returns the fallback and never throws.</p>
+</li>
+<li><p>☐ <strong>Step 1: Write the failing tests:</strong></p>
+</li>
+</ul>
+<pre><code class="language-ts">test(&#39;place then move clears source&#39;, ...);                 // place kafka at 1/0, place kafka at 3/2 from 1/0 → 1/0 null, 3/2 kafka
+test(&#39;invalid place returns same plan&#39;, () =&gt; { const r = reduce(plan, { type: &#39;place&#39;, stageId: &#39;1&#39;, slot: 1, charId: &#39;kafka&#39; }); expect(r).toBe(plan); }); // kafka already in 1
+test(&#39;remove keeps slots&#39;, () =&gt; {                          // kafka in roster and in stage 1; toggleRoster kafka
+  const r = reduce(plan, { type: &#39;toggleRoster&#39;, charId: &#39;kafka&#39; });
+  expect(r.roster).not.toContain(&#39;kafka&#39;); expect(r.slots[&#39;1&#39;][0]).toBe(&#39;kafka&#39;);
+});
+test(&#39;note capped at 60&#39;, () =&gt; expect(reduce(plan, { type: &#39;setNote&#39;, stageId: &#39;1&#39;, text: &#39;x&#39;.repeat(80) }).notes[&#39;1&#39;]).toHaveLength(60));
+test(&#39;corrupt storage&#39;, () =&gt; { localStorage.setItem(&#39;iop.plan.v1.p1&#39;, &#39;{not json&#39;); expect(loadPlan(fx.period)).toEqual(emptyPlan(fx.period)); });
+test(&#39;first visit owned is null&#39;, () =&gt; expect(loadOwned()).toBeNull());
+test(&#39;round trip owned&#39;, ...);                              // save { &#39;1310&#39;: 2, kafka: null } → load equal
+test(&#39;stale stage ids dropped, new stages filled&#39;, ...);    // stored plan has stage &#39;13&#39; and lacks &#39;12&#39;
+</code></pre>
+<ul>
+<li>☐ <strong>Step 2:</strong> Run <code>npx vitest run src/plan</code>. Expected: FAIL.</li>
+<li>☐ <strong>Step 3:</strong> Implement the reducer and storage.</li>
+<li>☐ <strong>Step 4:</strong> Run the tests. Expected: PASS.</li>
+<li>☐ <strong>Step 5:</strong> Commit <code>feat: plan reducer and local storage</code>.</li>
+</ul>
+<hr>
+<h3 id="task-8-share-link">Task 8: Share link</h3>
+<p><strong>Files:</strong></p>
+<ul>
+<li>Create: <code>src/plan/share.ts</code>, <code>src/plan/share.test.ts</code></li>
+</ul>
+<p><strong>Interfaces:</strong></p>
+<ul>
+<li><p>Produces: <code>encodePlan(plan: Plan): string</code> (the part after <code>#plan=</code>), <code>decodePlan(encoded: string): Plan | null</code>, <code>shareUrl(plan: Plan, base: string): string</code>, <code>readShareHash(hash: string): Plan | null</code> (handles <code>#plan=...</code>; returns <code>null</code> for any other hash).</p>
+</li>
+<li><p>Format: <code>lz-string.compressToEncodedURIComponent(JSON.stringify(compact))</code> with <code>compact = { v: 1, p: periodId, d: difficulty, r: roster, f: friend, s: slots, rt: route, n: notes }</code>. Empty slots are <code>&quot;&quot;</code> rather than <code>null</code> (keep <code>null</code> in <code>Plan</code>). Notes are trimmed to <code>NOTE_MAX</code> when encoding. Decoding checks the shape (arrays of strings, <code>v === 1</code>) and returns <code>null</code> on any mismatch.</p>
+</li>
+<li><p>☐ <strong>Step 1: Write the failing tests:</strong></p>
+</li>
+</ul>
+<pre><code class="language-ts">test(&#39;round trip&#39;, () =&gt; expect(decodePlan(encodePlan(fullPlan))).toEqual(fullPlan));
+test(&#39;notes trimmed on encode&#39;, () =&gt; expect(decodePlan(encodePlan(planWith80CharNote))!.notes[&#39;1&#39;]).toHaveLength(60));
+test(&#39;garbage hash&#39;, () =&gt; { expect(decodePlan(&#39;%%%&#39;)).toBeNull(); expect(decodePlan(encodePlan(fullPlan).slice(0, 40))).toBeNull(); });
+test(&#39;wrong version&#39;, ...);                          // compact with v: 2 → null
+test(&#39;full plan link stays short&#39;, () =&gt; expect(shareUrl(fullPlan, &#39;https://x.pages.dev/&#39;).length).toBeLessThan(2000));
+test(&#39;owned set never included&#39;, () =&gt; expect(JSON.stringify(decodePlanRaw(encodePlan(fullPlan)))).not.toMatch(/owned/));
+</code></pre>
+<ul>
+<li>☐ <strong>Step 2:</strong> Run <code>npx vitest run src/plan/share.test.ts</code>. Expected: FAIL.</li>
+<li>☐ <strong>Step 3:</strong> Implement the functions.</li>
+<li>☐ <strong>Step 4:</strong> Run the tests. Expected: PASS.</li>
+<li>☐ <strong>Step 5:</strong> Commit <code>feat: compressed share links</code>.</li>
+</ul>
+<hr>
+<h3 id="task-9-hoyolab-import-parser">Task 9: HoYoLAB import parser</h3>
+<p><strong>Files:</strong></p>
+<ul>
+<li>Create: <code>src/import/hoyolab.ts</code>, <code>src/import/hoyolab.test.ts</code>, <code>src/import/__fixtures__/avatar-info.sample.json</code></li>
+</ul>
+<p><strong>Interfaces:</strong></p>
+<ul>
+<li>Consumes: <code>Catalog</code>, <code>OwnedMap</code>.</li>
+<li>Produces:</li>
+</ul>
+<pre><code class="language-ts">export type ImportResult = { ok: true; owned: OwnedMap; unknownIds: string[] } | { ok: false; error: string };
+parseHoyolab(text: string, catalog: Catalog): ImportResult
+diffOwned(prev: OwnedMap, next: OwnedMap): { added: string[]; removed: string[] }
+</code></pre>
+<ul>
+<li><p>Reads <code>data.avatar_list[].id</code> → <code>String(id)</code> and <code>.rank</code> → eidolon (an integer 0–6, otherwise <code>null</code>). Ignores every other field. IDs not in the catalog go into <code>unknownIds</code> and are left out of <code>owned</code>. Surrounding whitespace is trimmed before parsing.</p>
+</li>
+<li><p>Exact error strings:</p>
+<ul>
+<li>not JSON: <code>&quot;That isn&#39;t the HoYoLAB response. Copy everything from the avatar/info request&#39;s Response tab.&quot;</code></li>
+<li><code>retcode !== 0</code>: <code>`HoYoLAB returned an error (retcode ${retcode}). Refresh Battle Chronicle while logged in and copy again.`</code></li>
+<li>no <code>data.avatar_list</code> array: <code>&quot;No character list found. Make sure you copied the avatar/info request, not another one.&quot;</code></li>
+</ul>
+</li>
+<li><p>The fixture is <strong>synthetic</strong> (no real account data). It has <code>retcode: 0</code>, a <code>data</code> with <code>avatar_list</code> holding 3 entries (ids 1310 rank 2, 1005 rank 0, 99999 rank 1), each with a decoy <code>level</code>, <code>relics: []</code> and <code>equip: {}</code>, plus a decoy <code>property_info: {}</code>.</p>
+</li>
+<li><p>☐ <strong>Step 1: Write the failing tests:</strong></p>
+</li>
+</ul>
+<pre><code class="language-ts">test(&#39;reads owned and eidolon&#39;, () =&gt; {
+  const r = parseHoyolab(sample, catalogWith([&#39;1310&#39;,&#39;1005&#39;]));
+  expect(r).toEqual({ ok: true, owned: { &#39;1310&#39;: 2, &#39;1005&#39;: 0 }, unknownIds: [&#39;99999&#39;] });
+});
+test(&#39;cut-off text&#39;, () =&gt; expect(parseHoyolab(sample.slice(0, 200), cat)).toMatchObject({ ok: false, error: expect.stringContaining(&quot;isn&#39;t the HoYoLAB response&quot;) }));
+test(&#39;html error page&#39;, () =&gt; expect(parseHoyolab(&#39;&lt;!DOCTYPE html&gt;&lt;html&gt;&#39;, cat).ok).toBe(false));
+test(&#39;logged out&#39;, () =&gt; expect(parseHoyolab(&#39;{&quot;retcode&quot;:-100,&quot;message&quot;:&quot;Please login&quot;,&quot;data&quot;:null}&#39;, cat))
+  .toEqual({ ok: false, error: &#39;HoYoLAB returned an error (retcode -100). Refresh Battle Chronicle while logged in and copy again.&#39; }));
+test(&#39;wrong request (index)&#39;, () =&gt; expect(parseHoyolab(&#39;{&quot;retcode&quot;:0,&quot;data&quot;:{&quot;stats&quot;:{},&quot;avatar_list&quot;:null}}&#39;, cat))
+  .toEqual({ ok: false, error: &#39;No character list found. Make sure you copied the avatar/info request, not another one.&#39; }));
+test(&#39;diff&#39;, () =&gt; expect(diffOwned({ a: 0, b: 1 }, { b: 2, c: null })).toEqual({ added: [&#39;c&#39;], removed: [&#39;a&#39;] }));
+</code></pre>
+<ul>
+<li>☐ <strong>Step 2:</strong> Run <code>npx vitest run src/import</code>. Expected: FAIL.</li>
+<li>☐ <strong>Step 3:</strong> Implement the functions.</li>
+<li>☐ <strong>Step 4:</strong> Run the tests. Expected: PASS.</li>
+<li>☐ <strong>Step 5:</strong> Commit <code>feat: HoYoLAB avatar/info import parser</code>.</li>
+</ul>
+<hr>
+<h3 id="task-10-app-shell-header-footer-portrait">Task 10: App shell, header, footer, portrait</h3>
+<p><strong>Files:</strong></p>
+<ul>
+<li>Create: <code>src/ui/usePlanner.ts</code>, <code>src/ui/Header.tsx</code>, <code>src/ui/Footer.tsx</code>, <code>src/ui/Portrait.tsx</code>, <code>src/ui/Portrait.test.tsx</code>, <code>src/ui/Toast.tsx</code></li>
+<li>Modify: <code>src/ui/App.tsx</code>, <code>src/ui/App.test.tsx</code>, <code>src/styles/app.css</code></li>
+</ul>
+<p><strong>Interfaces:</strong></p>
+<ul>
+<li>Consumes: everything from Tasks 2–9.</li>
+<li>Produces:</li>
+</ul>
+<pre><code class="language-ts">usePlanner(): {
+  period: Period; setPeriodId(id: string): void; periods: Period[];
+  owned: OwnedMap | null; setOwned(o: OwnedMap): void;
+  plan: Plan; dispatch(a: PlanAction): void;            // persists the own plan on every change (not while viewing a shared one)
+  viewing: &#39;own&#39; | &#39;shared&#39;; saveShared(): void; leaveShared(): void;
+  problems: Problem[]; toast(msg: string): void;
+}
+Portrait(props: { char: Character | undefined; id: string; size?: 44 | 48; usesLeft?: number; trial?: boolean; friend?: boolean;
+  fortune?: boolean; fairwind?: boolean; eidolon?: number | null; dimmed?: boolean; reason?: string; warning?: string; notOwned?: boolean; selected?: boolean })
+</code></pre>
+<ul>
+<li><p>Portrait conventions (spec §5): Fortune = <code>--fortune</code> border with a soft glow, Fairwind = <code>--fairwind</code> border with a glow, a &quot;T&quot; badge for trials, an &quot;F&quot; badge for the friend, uses left in a bottom-right corner badge, &quot;E2&quot; bottom-left when the eidolon is known, greyscale when <code>dimmed</code>, a red &quot;!&quot; top-right when there&#39;s a <code>warning</code>. Its <code>title</code> and <code>aria-label</code> are <code>&quot;&lt;Name&gt; · &lt;Element&gt; · &lt;Path&gt;&quot;</code> plus <code>&quot; · &lt;reason or warning&gt;&quot;</code>. An unknown char shows a grey &quot;?&quot; tile labelled <code>&quot;Unknown character (id X)&quot;</code>. On touch devices a long-press (500 ms) shows the same label in a toast, because <code>title</code> tooltips don&#39;t appear on phones.</p>
+</li>
+<li><p>Header: logo text, tabs <code>1 · Roster {count}/{max}</code>, <code>2 · Stages</code>, <code>3 · Overview</code> (active tab in <code>--gold</code>), period <code>&lt;select&gt;</code>, status chip <code>PREVIEW</code> or <code>LIVE</code>, banned chips (element icon + name, path name), and a &quot;My characters&quot; button.</p>
+</li>
+<li><p>Footer: the exact copy from Global Constraints, plus links from <code>config.ts</code>. The repo link is hidden while <code>REPO_URL</code> is empty.</p>
+</li>
+<li><p>On first visit (<code>loadOwned() === null</code>), My Characters (Task 11) opens automatically.</p>
+</li>
+<li><p>☐ <strong>Step 1: Write the failing tests:</strong></p>
+</li>
+</ul>
+<pre><code class="language-tsx">test(&#39;portrait label and badges&#39;, () =&gt; {
+  render(&lt;Portrait id=&quot;ff&quot; char={fx.catalog.get(&#39;ff&#39;)} usesLeft={1} fortune eidolon={2} /&gt;);
+  const el = screen.getByLabelText(&#39;ff-name · Fire · Destruction&#39;);
+  expect(el).toHaveClass(&#39;fortune&#39;); expect(screen.getByText(&#39;1&#39;)).toBeInTheDocument(); expect(screen.getByText(&#39;E2&#39;)).toBeInTheDocument();
+});
+test(&#39;unknown portrait&#39;, () =&gt; { render(&lt;Portrait id=&quot;ghost&quot; char={undefined} /&gt;); expect(screen.getByLabelText(&#39;Unknown character (id ghost)&#39;)).toBeInTheDocument(); });
+test(&#39;header shows bans and roster count&#39;, () =&gt; {        // App with p1 data, empty storage
+  render(&lt;App /&gt;);
+  expect(screen.getByText(&#39;1 · Roster 0/24&#39;)).toBeInTheDocument();
+  expect(screen.getByText(&#39;Imaginary&#39;)).toBeInTheDocument(); expect(screen.getByText(&#39;The Hunt&#39;)).toBeInTheDocument();
+  expect(screen.getByText(/Unofficial fan tool\. Not affiliated with HoYoverse\./)).toBeInTheDocument();
+});
+</code></pre>
+<ul>
+<li>☐ <strong>Step 2:</strong> Run <code>npx vitest run src/ui</code>. Expected: FAIL.</li>
+<li>☐ <strong>Step 3:</strong> Implement the hook, the components and the styles (from <code>.min</code> in <code>design/style-options.html</code>, with the gold accents only where Global Constraints allows).</li>
+<li>☐ <strong>Step 4:</strong> Run the tests. Expected: PASS. Then run <code>npm run dev</code> and check the header and footer in the browser pane at 1280 px and 375 px.</li>
+<li>☐ <strong>Step 5:</strong> Commit <code>feat: app shell, header, footer, portrait</code>.</li>
+</ul>
+<hr>
+<h3 id="task-11-my-characters-dialog-and-import-box">Task 11: My Characters dialog and import box</h3>
+<p><strong>Files:</strong></p>
+<ul>
+<li>Create: <code>src/ui/MyCharacters.tsx</code>, <code>src/ui/ImportBox.tsx</code>, <code>src/ui/MyCharacters.test.tsx</code></li>
+</ul>
+<p><strong>Interfaces:</strong></p>
+<ul>
+<li><p>Consumes: <code>owned</code>, <code>setOwned</code>, <code>parseHoyolab</code>, <code>diffOwned</code>, <code>allCharacters</code>.</p>
+</li>
+<li><p>Produces: <code>&lt;MyCharacters open onClose /&gt;</code> (a <code>&lt;dialog&gt;</code>, reopened from the header button).</p>
+</li>
+<li><p>Grid of <code>allCharacters</code> with Element and Path filter chips (icons from <code>public/icons</code>) and a name search. Clicking toggles owned, keeping any known eidolon. The header line reads <code>&quot;{n} owned&quot;</code>.</p>
+</li>
+<li><p><code>ImportBox</code>:</p>
+<ul>
+<li>A <code>&lt;textarea&gt;</code> with the placeholder <code>&quot;Paste the avatar/info response here, or drop a .json file&quot;</code>. It is also a drop target, and there is a &quot;Choose file&quot; button that reads the file with <code>File.text()</code>.</li>
+<li>The help text lists the 5 steps from spec §3: open Battle Chronicle → F12 → Network → filter <code>avatar/info</code> → refresh → click the request → Response → copy all (or right-click → Save as .json).</li>
+<li>On success, show the confirm text <code>&quot;Replace your owned list? +{added} added, −{removed} removed.&quot;</code>, followed by <code>&quot; {k} not recognised (newer than our data).&quot;</code> when <code>k &gt; 0</code>, with <strong>Replace</strong> / <strong>Cancel</strong> buttons.</li>
+<li>On error, show the error string and leave owned unchanged.</li>
+</ul>
+</li>
+<li><p>☐ <strong>Step 1: Write the failing tests:</strong></p>
+</li>
+</ul>
+<pre><code class="language-tsx">test(&#39;click toggles owned&#39;, async () =&gt; { ...click portrait &#39;Firefly&#39;... expect(setOwned).toHaveBeenCalledWith({ &#39;1310&#39;: null }); });
+test(&#39;paste shows diff then replaces&#39;, async () =&gt; {      // owned { &#39;1005&#39;: 0 }, paste fixture (1310 r2, 1005 r0, 99999)
+  await user.click(textarea); await user.paste(sample);
+  expect(screen.getByText(&#39;Replace your owned list? +1 added, −0 removed. 1 not recognised (newer than our data).&#39;)).toBeInTheDocument();
+  await user.click(screen.getByRole(&#39;button&#39;, { name: &#39;Replace&#39; }));
+  expect(setOwned).toHaveBeenCalledWith({ &#39;1310&#39;: 2, &#39;1005&#39;: 0 });
+});
+test(&#39;bad paste keeps owned&#39;, async () =&gt; { await user.paste(&#39;{&quot;retcode&quot;:-100}&#39;); expect(screen.getByText(/retcode -100/)).toBeInTheDocument(); expect(setOwned).not.toHaveBeenCalled(); });
+test(&#39;dropped file is read&#39;, ...);                        // fireEvent.drop with a File holding the sample → same confirm text
+</code></pre>
+<ul>
+<li>☐ <strong>Step 2:</strong> Run <code>npx vitest run src/ui/MyCharacters.test.tsx</code>. Expected: FAIL.</li>
+<li>☐ <strong>Step 3:</strong> Implement the dialog and the import box.</li>
+<li>☐ <strong>Step 4:</strong> Run the tests. Expected: PASS. Manual check: paste a real 1.7 MB response copied from Battle Chronicle in Brave. The UI must not freeze for more than about 1 s, and the counts must look right.</li>
+<li>☐ <strong>Step 5:</strong> Commit <code>feat: My Characters dialog with HoYoLAB import</code>.</li>
+</ul>
+<hr>
+<h3 id="task-12-roster-tab">Task 12: Roster tab</h3>
+<p><strong>Files:</strong></p>
+<ul>
+<li>Create: <code>src/ui/RosterTab.tsx</code>, <code>src/ui/RosterTab.test.tsx</code></li>
+</ul>
+<p><strong>Interfaces:</strong></p>
+<ul>
+<li><p>Consumes: <code>rosterPool</code>, <code>rosterCount</code>, <code>canAddToRoster</code>, <code>canSetFriend</code>, <code>eligibility</code>, <code>dispatch</code>.</p>
+</li>
+<li><p>Sections: <strong>Trials</strong> (always shown), <strong>Your characters</strong> (the owned pool minus trials, sorted by rarity then name), <strong>Friend</strong> (one slot that opens a picker of <code>allCharacters</code> with search).</p>
+</li>
+<li><p>Each portrait is selected (in the roster) or not. Ineligible portraits are dimmed with the reason shown under the grid when hovered or tapped. A blocked click shows the reason in a toast.</p>
+</li>
+<li><p>A counter <code>&quot;{count}/{max}&quot;</code> sits at the top, plus a &quot;Clear roster&quot; button (with a confirm) that clears the roster and friend but keeps the slots (they get flagged).</p>
+</li>
+<li><p>☐ <strong>Step 1: Write the failing tests:</strong></p>
+</li>
+</ul>
+<pre><code class="language-tsx">test(&#39;banned shows reason&#39;, ...);                 // fx-style data: owned danheng → dimmed, aria-label contains &#39;Imaginary is banned&#39;
+test(&#39;full roster blocks 25th&#39;, ...);             // 24 in roster, click another → toast &#39;Roster full (24/24)&#39;, count stays 24/24
+test(&#39;friend picker rejects banned&#39;, ...);        // pick topaz as friend → toast &#39;The Hunt is banned&#39;; pick sw999 → F badge shown
+test(&#39;trial owned appears once&#39;, ...);            // owned includes robin → one robin portrait (in Trials)
+</code></pre>
+<ul>
+<li>☐ <strong>Step 2:</strong> Run <code>npx vitest run src/ui/RosterTab.test.tsx</code>. Expected: FAIL.</li>
+<li>☐ <strong>Step 3:</strong> Implement the tab.</li>
+<li>☐ <strong>Step 4:</strong> Run the tests. Expected: PASS.</li>
+<li>☐ <strong>Step 5:</strong> Commit <code>feat: roster tab</code>.</li>
+</ul>
+<hr>
+<h3 id="task-13-stages-tab-route-map-cards-drag-and-drop-tap-to-place">Task 13: Stages tab (route map, cards, drag and drop, tap-to-place)</h3>
+<p><strong>Files:</strong></p>
+<ul>
+<li>Create: <code>src/ui/stages/StagesTab.tsx</code>, <code>Pool.tsx</code>, <code>RouteMap.tsx</code>, <code>StageCard.tsx</code>, <code>StatusStrip.tsx</code>, <code>src/ui/stages/StagesTab.test.tsx</code></li>
+</ul>
+<p><strong>Interfaces:</strong></p>
+<ul>
+<li><p>Consumes: <code>canPlace</code>, <code>usesLeft</code>, <code>playedStages</code>, <code>isPlayed</code>, <code>planStatus</code>, <code>problemsFor</code>, <code>dispatch</code>.</p>
+</li>
+<li><p><strong>Drag and drop (dnd-kit):</strong></p>
+<ul>
+<li>Draggable ids are <code>pool:&lt;charId&gt;</code> and <code>slot:&lt;stageId&gt;:&lt;i&gt;</code>. Droppable ids are <code>slot:&lt;stageId&gt;:&lt;i&gt;</code> and <code>pool</code> (dropping on the pool clears the slot).</li>
+<li>Sensors: <code>PointerSensor({ activationConstraint: { distance: 4 } })</code>, <code>TouchSensor({ activationConstraint: { delay: 150, tolerance: 5 } })</code>, <code>KeyboardSensor</code>.</li>
+<li><code>onDragEnd</code> checks <code>canPlace</code> first and dispatches <code>place</code> (with <code>from</code> when dragged from a slot), or <code>clear</code> when dropped on the pool. A rejected drop shows the reason in a toast.</li>
+<li>Dropping onto a filled slot replaces its occupant. Moving from a slot to a filled slot swaps the two, if both placements are valid.</li>
+</ul>
+</li>
+<li><p><strong>Tap-to-place:</strong></p>
+<ul>
+<li>Tapping a pool portrait selects it (gold ring). Tapping a slot places the selected character.</li>
+<li>Tapping a filled slot with nothing selected selects that slot&#39;s character to move. Tapping the pool then clears that slot.</li>
+<li><code>Escape</code> or tapping the selected character again cancels.</li>
+</ul>
+</li>
+<li><p><strong>Pool:</strong> roster members only (roster + friend), with filter chips and the uses-left badge. Characters with 0 uses are dimmed but can still be dragged (so the drop shows why it&#39;s blocked).</p>
+</li>
+<li><p><strong>RouteMap:</strong> nodes in route order with the fork drawn as two stacked nodes. Shapes are a circle (normal), a diamond (elite) and a triangle (boss), with the enemy icon from <code>/enemies/&lt;icon&gt;</code> or a generic glyph per type. The unchosen route node is dimmed. Clicking a node scrolls to <code>#stage-&lt;id&gt;</code>.</p>
+</li>
+<li><p><strong>StageCard:</strong></p>
+<ul>
+<li>The enemy block shows the icon (or a fallback), &quot;Stage {id}&quot;, the enemy name (or &quot;Normal wave&quot; when there&#39;s no enemy), a type tag, and weakness icons (the row is hidden when there are none).</li>
+<li>Then the slots and a note <code>&lt;input maxLength={60}&gt;</code>.</li>
+<li>On route stages there&#39;s a toggle <code>&quot;Use this route&quot;</code>; the unchosen route card is shown at <code>opacity .4</code> with the label <code>&quot;Other route (draft)&quot;</code>.</li>
+</ul>
+</li>
+<li><p><strong>StatusStrip:</strong> <code>&quot;Stages filled {filled}/{total}&quot;</code>, <code>&quot;Empty slots {emptySlots}&quot;</code>, <code>&quot;Unused roster {n}&quot;</code> (names shown on hover), and a problem count that scrolls to the first warning.</p>
+</li>
+<li><p><strong>Sections:</strong> &quot;Stages 1–6&quot;, &quot;Stages 7–9 · fork at 7, pick a route&quot;, &quot;Boss stages 10–12&quot;. Two cards per row on PC.</p>
+</li>
+<li><p><strong>Mobile (≤ 768 px):</strong> one card per row, and the pool becomes a bottom drawer with a <code>&quot;Roster ▲&quot;</code> handle.</p>
+</li>
+<li><p>☐ <strong>Step 1: Write the failing tests</strong> (testing-library, tap flow; dnd-kit drags are checked by hand):</p>
+</li>
+</ul>
+<pre><code class="language-tsx">test(&#39;tap to place lowers uses&#39;, async () =&gt; {
+  await user.click(poolPortrait(&#39;kafka&#39;)); await user.click(slot(&#39;1&#39;, 0));
+  expect(slotPortrait(&#39;1&#39;, 0)).toHaveAccessibleName(/kafka/); expect(poolBadge(&#39;kafka&#39;)).toHaveTextContent(&#39;1&#39;);
+});
+test(&#39;no uses left is blocked with reason&#39;, ...);   // kafka in 1 and 2, tap kafka then slot 3/0 → toast &#39;No uses left&#39;, slot empty
+test(&#39;same char twice blocked&#39;, ...);               // → toast &#39;Already in this stage&#39;
+test(&#39;route switch dims and recounts&#39;, ...);        // kafka in 1, 2, 7B; click &#39;Use this route&#39; on 7B → 7A card dimmed, kafka badge shows -1 and a &#39;!&#39; warning
+test(&#39;status strip&#39;, ...);                          // one full stage → &#39;Stages filled 1/12&#39;
+test(&#39;missing enemy data falls back&#39;, ...);         // stage 1 shows &#39;Normal wave&#39;, no weakness row; stage 3 shows &#39;Argenti&#39;
+</code></pre>
+<ul>
+<li>☐ <strong>Step 2:</strong> Run <code>npx vitest run src/ui/stages</code>. Expected: FAIL.</li>
+<li>☐ <strong>Step 3:</strong> Implement the tab and its components.</li>
+<li>☐ <strong>Step 4:</strong> Run the tests. Expected: PASS.</li>
+<li>☐ <strong>Step 5: Manual check in the browser pane</strong> at 1280 px and 375 px:<ul>
+<li>drag pool → slot</li>
+<li>drag slot → slot (move and swap)</li>
+<li>drag slot → pool (clear)</li>
+<li>drag a 0-use character (rejected with a toast)</li>
+<li>touch drag in the mobile emulation</li>
+<li>keyboard drag (Space, arrows, Space)</li>
+<li>the drawer opens and closes</li>
+</ul>
+</li>
+<li>☐ <strong>Step 6:</strong> Commit <code>feat: stages tab with route map, drag and drop, tap-to-place</code>.</li>
+</ul>
+<hr>
+<h3 id="task-14-overview-tab-png-export-share-link-shared-plan-banner">Task 14: Overview tab, PNG export, share link, shared-plan banner</h3>
+<p><strong>Files:</strong></p>
+<ul>
+<li>Create: <code>src/ui/OverviewTab.tsx</code>, <code>src/ui/SharedBanner.tsx</code>, <code>src/ui/OverviewTab.test.tsx</code></li>
+<li>Modify: <code>src/ui/usePlanner.ts</code> (read <code>location.hash</code> once on load)</li>
+</ul>
+<p><strong>Interfaces:</strong></p>
+<ul>
+<li><p>Consumes: <code>playedStages</code>, <code>encodePlan</code>, <code>shareUrl</code>, <code>readShareHash</code>, <code>findProblems</code> (with <code>owned</code> while viewing).</p>
+</li>
+<li><p><strong>Overview:</strong></p>
+<ul>
+<li>A header with the period name and status, the bans, and a roster strip (the 24 small portraits).</li>
+<li>Then one row per played stage in route order: a label block (stage number + type colour: normal <code>--mute</code>, elite <code>--elite</code>, boss <code>--boss</code>), the enemy icon and name, 4 portraits and the note.</li>
+<li>Buttons: <strong>Export PNG</strong> (<code>toPng(node, { pixelRatio: 2, backgroundColor: &#39;#111214&#39; })</code>, downloads <code>isee-odyssey-&lt;periodId&gt;.png</code>) and <strong>Copy share link</strong> (<code>navigator.clipboard.writeText(shareUrl(plan, location.origin + location.pathname))</code>, then the toast <code>&quot;Link copied&quot;</code>).</li>
+</ul>
+</li>
+<li><p><strong>Shared links:</strong></p>
+<ul>
+<li>On load, a valid <code>#plan=</code> switches the app to <code>viewing: &#39;shared&#39;</code>: the link&#39;s plan is shown and not saved.</li>
+<li>The banner reads <code>&quot;Viewing a shared plan&quot;</code>, with <strong>Save as my plan</strong> (confirm <code>&quot;Replace your plan for {period}?&quot;</code> when your own plan has any roster) and <strong>Back to my plan</strong>. Both clear the hash.</li>
+<li>If the plan&#39;s <code>periodId</code> is unknown, show the toast <code>&quot;This plan is for a period this site doesn&#39;t have.&quot;</code> and open your own plan.</li>
+<li>An invalid <code>#plan=</code> shows the toast <code>&quot;This share link is broken or from a newer version.&quot;</code> and opens your own plan.</li>
+<li>Characters the viewer doesn&#39;t own get the <code>notOwned</code> marker.</li>
+</ul>
+</li>
+<li><p>☐ <strong>Step 1: Write the failing tests:</strong></p>
+</li>
+</ul>
+<pre><code class="language-tsx">test(&#39;overview lists played stages only&#39;, ...);     // route 7A → 12 rows, a row for &#39;7A&#39;, none for &#39;7B&#39;
+test(&#39;shared plan banner and save&#39;, async () =&gt; {
+  location.hash = &#39;#plan=&#39; + encodePlan(fullPlan); render(&lt;App /&gt;);
+  expect(screen.getByText(&#39;Viewing a shared plan&#39;)).toBeInTheDocument();
+  await user.click(screen.getByRole(&#39;button&#39;, { name: &#39;Save as my plan&#39; }));
+  expect(loadPlan(p1)).toEqual(fullPlan); expect(location.hash).toBe(&#39;&#39;);
+});
+test(&#39;broken link message&#39;, ...);                   // &#39;#plan=zzz&#39; → toast text, own plan shown
+test(&#39;shared plan with banned char&#39;, ...);          // shared plan has an Imaginary non-Fairwind char in stage 1 → portrait has &#39;!&#39; warning, plan not altered
+test(&#39;copy link&#39;, ...);                             // mock clipboard → called with a URL containing &#39;#plan=&#39; and toast &#39;Link copied&#39;
+</code></pre>
+<ul>
+<li>☐ <strong>Step 2:</strong> Run <code>npx vitest run src/ui/OverviewTab.test.tsx</code>. Expected: FAIL.</li>
+<li>☐ <strong>Step 3:</strong> Implement the tab, the banner and the hash handling.</li>
+<li>☐ <strong>Step 4:</strong> Run the tests. Expected: PASS. Manual check: export a PNG and open it (portraits, enemy names and notes must be visible). Paste a copied link into a new tab: the banner should show.</li>
+<li>☐ <strong>Step 5:</strong> Commit <code>feat: overview, PNG export, share links</code>.</li>
+</ul>
+<hr>
+<h3 id="task-15-motion-and-drag-feel-apple-design-skill">Task 15: Motion and drag feel (apple-design skill)</h3>
+<p><strong>Files:</strong></p>
+<ul>
+<li><p>Modify: <code>src/styles/app.css</code>, <code>src/ui/stages/StagesTab.tsx</code>, <code>Pool.tsx</code>, <code>StageCard.tsx</code>, <code>src/ui/Toast.tsx</code>, <code>src/ui/Header.tsx</code></p>
+</li>
+<li><p>☐ <strong>Step 1:</strong> Read <code>https://github.com/emilkowalski/skills</code> (the <code>apple-design</code> skill&#39;s SKILL.md and its files) <strong>before installing</strong>. Tell the user what it contains and install it only with their OK (<code>npx skills add https://github.com/emilkowalski/skills --skill apple-design -a claude-code</code>). Use it for motion only, not for the visual style.</p>
+</li>
+<li><p>☐ <strong>Step 2:</strong> Apply the skill&#39;s guidance to:</p>
+<ul>
+<li>the dnd-kit <code>DragOverlay</code>: the lifted portrait scales and casts a shadow, and the source slot shows a ghost</li>
+<li>the drop animation</li>
+<li>slot hover and invalid-target feedback (a short shake, plus the toast)</li>
+<li>tab content transitions, the toast enter and exit, and the drawer slide</li>
+</ul>
+<p>Keep durations ≤ 200 ms for direct manipulation. Everything must turn off under <code>@media (prefers-reduced-motion: reduce)</code>.</p>
+</li>
+<li><p>☐ <strong>Step 3:</strong> Run <code>npm test</code>. Expected: all PASS (motion must not break the tests). Manual check in the browser pane at desktop and mobile size, with reduced motion both on and off.</p>
+</li>
+<li><p>☐ <strong>Step 4:</strong> Commit <code>feat: motion polish for drag and drop and transitions</code>.</p>
+</li>
+</ul>
+<hr>
+<h3 id="task-16-docs-and-release-check">Task 16: Docs and release check</h3>
+<p><strong>Files:</strong></p>
+<ul>
+<li>Create: <code>README.md</code> (what it is, <code>npm i</code>, <code>npm run dev</code>, <code>npm test</code>, <code>npm run build</code>, data sources and credits, the disclaimer), <code>UPDATING.md</code></li>
+</ul>
+<p><code>UPDATING.md</code> covers, in plain steps:</p>
+<ol>
+<li>A new period: copy <code>p1.json</code> → <code>p2.json</code>, change the id, name, dates, status, bans, trials, Fortune, Fairwind and enemies, then run <code>npm test</code> (it catches unknown character ids).</li>
+<li>A new character: run <code>npm run data:characters</code>. If it&#39;s still missing, add it to <code>characters.manual.json</code> and save its icon to <code>public/icons/characters/&lt;id&gt;.png</code>.</li>
+<li>Enemy icons: put PNGs in <code>public/enemies/</code> and set <code>enemy.icon</code> to the filename. Fill <code>weaknesses</code> only after confirming them in-game.</li>
+<li>Switch <code>status</code> to <code>&quot;live&quot;</code> once the rules are confirmed in-game.</li>
+<li>A push to GitHub redeploys the site.</li>
+</ol>
+<ul>
+<li>☐ <strong>Step 1:</strong> Write both docs.</li>
+<li>☐ <strong>Step 2:</strong> Run <code>npm test</code> and <code>npm run build</code>. Expected: all PASS, and the build has no TypeScript errors. Run <code>npx vite preview</code> and click through every tab once at 1280 px and 360 px.</li>
+<li>☐ <strong>Step 3:</strong> Commit <code>docs: README and UPDATING guide</code>.</li>
+</ul>
+<p>Deployment (GitHub → Cloudflare Pages) is <strong>not</strong> part of this plan. It&#39;s step 5 in <code>CLAUDE.md</code>: explain it first, and the user does every signup.</p>
+</main></div></body></html>
