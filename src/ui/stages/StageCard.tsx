@@ -73,8 +73,7 @@ export default function StageCard({ stage, played, plan, period, catalog, owned,
         {stage.routeGroup && (played
           ? <span className="route on">Route ✓</span>
           : <>
-              <span className="route">Other route (draft)</span>
-              <button type="button" className="btn small" onClick={() => dispatch({ type: 'setRoute', group: stage.routeGroup!, stageId: stage.id })}>Use this route</button>
+              <span className="route">Other route · click to switch</span>
             </>)}
         <span className={`tag ${stage.type}`}>{stage.type}</span>
         {enemy?.weaknesses && enemy.weaknesses.length > 0 && (

@@ -80,7 +80,17 @@ export default function StagesTab(props: TabProps & { problems?: Problem[] }) {
     const after = layout.stages.slice(layout.stages.indexOf(stage) + 1)
     setActive(after.find(s => played.has(s.id) && emptySlots(s).length > 0)?.id ?? null)
   }
-  const selectStage = (id: string) => { setSel(null); setActive(a => (a === id ? null : id)) }
+  const selectStage = (id: string) => {
+    setSel(null)
+    const stage = layout.stages.find(s => s.id === id)
+    // Clicking the route you aren't on switches to it (and selects it, ready to fill).
+    if (stage?.routeGroup && !played.has(id)) {
+      dispatch({ type: 'setRoute', group: stage.routeGroup, stageId: id })
+      setActive(id)
+      return
+    }
+    setActive(a => (a === id ? null : id))
+  }
 
   const tapPool = (id: string) => {
     if (active) { setSel(null); fillActive(active, id); return }

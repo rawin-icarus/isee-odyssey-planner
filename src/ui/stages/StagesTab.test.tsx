@@ -56,7 +56,7 @@ test('same char twice blocked', async () => {
 test('route switch dims and recounts', async () => {
   const user = setup(withSlots(fxPlan({ roster: ['kafka'] }), { '1': ['kafka'], '2': ['kafka'], '7B': ['kafka'] }))
   expect(card('7B')).toHaveClass('off')
-  await user.click(within(card('7B')).getByRole('button', { name: 'Use this route' }))
+  await user.click(selectStage('7B'))
   expect(card('7A')).toHaveClass('off')
   expect(card('7B')).not.toHaveClass('off')
   expect(poolPortrait('kafka').querySelector('.b-n')).toHaveTextContent('-1')
@@ -161,4 +161,13 @@ test('a character picked before selecting a stage does not block filling it', as
   await user.click(selectStage('1'))
   await user.click(poolPortrait('kafka'))
   expect(slot('1', 0)).toHaveAccessibleName(/kafka-name/)
+})
+
+test('clicking anywhere on the other route card switches to it and selects it', async () => {
+  const user = setup()
+  await user.click(card('7B').querySelector('.slots')!)
+  expect(card('7B')).not.toHaveClass('off')
+  expect(card('7A')).toHaveClass('off')
+  expect(card('7B')).toHaveClass('active')
+  expect(within(card('7B')).queryByRole('button', { name: 'Use this route' })).toBeNull()
 })
