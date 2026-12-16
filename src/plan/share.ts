@@ -3,7 +3,7 @@ import type { Period } from '../data/types'
 import { NOTE_MAX, normalizePlan, type Plan } from './plan'
 
 interface Compact {
-  v: 1; p: string; d: string; r: string[]; f: string | null
+  v: 1; p: string; d: string; r: string[]; f: string | null; fe?: number
   s: Record<string, string[]>; rt: Record<string, string>; n: Record<string, string>
 }
 
@@ -13,6 +13,7 @@ export function encodePlan(plan: Plan): string {
     v: 1, p: plan.periodId, d: plan.difficulty, r: plan.roster, f: plan.friend,
     s: Object.fromEntries(Object.entries(plan.slots).map(([k, arr]) => [k, arr.map(id => id ?? '')])),
     rt: plan.route,
+    ...(plan.friend && plan.friendE != null ? { fe: plan.friendE } : {}),
     n: Object.fromEntries(Object.entries(plan.notes).filter(([, t]) => t).map(([k, t]) => [k, t.slice(0, NOTE_MAX)])),
   }
   return LZString.compressToEncodedURIComponent(JSON.stringify(compact))
@@ -30,7 +31,7 @@ function unpack(encoded: string): Compact | null {
 }
 
 const toRaw = (c: Compact) => ({
-  v: c.v, periodId: c.p, difficulty: c.d, roster: c.r, friend: c.f ?? null,
+  v: c.v, periodId: c.p, difficulty: c.d, roster: c.r, friend: c.f ?? null, friendE: c.fe ?? null,
   slots: c.s && typeof c.s === 'object'
     ? Object.fromEntries(Object.entries(c.s).map(([k, arr]) => [k, Array.isArray(arr) ? arr.map(id => id || null) : arr]))
     : c.s,

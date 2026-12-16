@@ -8,6 +8,7 @@ import Filters, { applyFilter, noFilter } from './Filters'
 import Portrait, { portraitLabel } from './Portrait'
 import { useToast } from './Toast'
 
+
 export interface TabProps {
   period: Period; catalog: Catalog; allCharacters: Character[]
   plan: Plan; dispatch: (a: PlanAction) => void; owned: OwnedMap; ownedIds: Set<string>
@@ -90,7 +91,16 @@ export default function RosterTab({ period, catalog, allCharacters, plan, dispat
           <h3 className="sec-title">Friend</h3>
           <div className="tile-row">
             {plan.friend && (
-              <Portrait id={plan.friend} char={friend} size={48} friend fortune={period.fortune.includes(plan.friend)} fairwind={period.fairwind.includes(plan.friend)} />
+              <>
+                <Portrait id={plan.friend} char={friend} size={48} friend fortune={period.fortune.includes(plan.friend)} fairwind={period.fairwind.includes(plan.friend)}
+                  eidolon={plan.friendE ?? undefined} />
+                <select className="e-pick friend-e" aria-label={`Eidolon for friend ${friend?.name ?? plan.friend}`} value={plan.friendE ?? ''}
+                  title="Your friend's Eidolon for this character"
+                  onChange={e => dispatch({ type: 'setFriendEidolon', eidolon: e.target.value === '' ? null : Number(e.target.value) })}>
+                  <option value="">E?</option>
+                  {[0, 1, 2, 3, 4, 5, 6].map(n => <option key={n} value={n}>E{n}</option>)}
+                </select>
+              </>
             )}
             <button type="button" className="btn" aria-label="Pick a friend character" onClick={() => setPicking(p => !p)}>
               {plan.friend ? 'Change' : '+ Pick friend'}

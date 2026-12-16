@@ -48,3 +48,8 @@ test('readShareHash', () => {
 test('readShareHash reports an unknown period', () => {
   expect(readShareHash('#plan=' + encodePlan({ ...full, periodId: 'p99' }), periods)).toEqual({ status: 'unknownPeriod' })
 })
+test('friend Eidolon survives a share link, and old links without it still load', () => {
+  const p = { ...fxPlan({ friend: 'kafka' }), friendE: 6 }
+  expect(decodePlan(encodePlan(p), periods)?.friendE).toBe(6)
+  expect(decodePlan(encodePlan(fxPlan({ friend: 'kafka' })), periods)?.friendE ?? null).toBeNull()
+})

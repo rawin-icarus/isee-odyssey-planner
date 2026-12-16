@@ -9,6 +9,7 @@ import { usesLeft } from '../../rules/stages'
 import Filters, { applyFilter, noFilter } from '../Filters'
 import Portrait, { portraitLabel } from '../Portrait'
 import { POOL_DROP, poolDragId, type DragData } from './dnd'
+import { eidolonFor } from '../eidolon'
 
 interface ItemProps {
   id: string; char: Character | undefined; period: Period; plan: Plan; owned: OwnedMap
@@ -31,7 +32,7 @@ function PoolItem({ id, char, period, plan, owned, problems, selected, onTap }: 
         usesLeft={left} usedUp={left <= 0} selected={selected} warning={warning}
         notOwned={problemsFor(problems, id).some(p => p.kind === 'notOwned')}
         trial={period.trials.includes(id)} friend={plan.friend === id}
-        fortune={period.fortune.includes(id)} fairwind={period.fairwind.includes(id)} eidolon={owned[id]} />
+        fortune={period.fortune.includes(id)} fairwind={period.fairwind.includes(id)} eidolon={eidolonFor(plan, owned, id)} />
     </div>
   )
 }

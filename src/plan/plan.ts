@@ -8,6 +8,8 @@ export interface Plan {
   difficulty: string
   roster: string[]
   friend: string | null
+  /** Friend pick's Eidolon (0–6), if set. Optional so older saved plans still load. */
+  friendE?: number | null
   slots: Record<string, (string | null)[]>
   route: Record<string, string>
   notes: Record<string, string>
@@ -46,12 +48,15 @@ export function normalizePlan(raw: unknown, period: Period): Plan | null {
     const n = raw.notes[s.id]
     if (typeof n === 'string' && n) base.notes[s.id] = n.slice(0, NOTE_MAX)
   }
-  return { ...base, roster: [...new Set(raw.roster)], friend: raw.friend }
+  const fe = raw.friendE
+  const friendE = raw.friend && Number.isInteger(fe) && (fe as number) >= 0 && (fe as number) <= 6 ? (fe as number) : null
+  return { ...base, roster: [...new Set(raw.roster)], friend: raw.friend, ...(friendE !== null ? { friendE } : {}) }
 }
 
 export type PlanAction =
   | { type: 'toggleRoster'; charId: string }
   | { type: 'setFriend'; charId: string | null }
+  | { type: 'setFriendEidolon'; eidolon: number | null }
   | { type: 'place'; stageId: string; slot: number; charId: string; from?: SlotRef }
   | { type: 'clear'; stageId: string; slot: number }
   | { type: 'setRoute'; group: string; stageId: string }
@@ -88,9 +93,15 @@ export function planReducer(ctx: PlanCtx) {
       case 'setFriend': {
         const old = plan.friend
         const freed = (slots: Plan['slots']) => (old && old !== action.charId && !plan.roster.includes(old) ? dropEverywhere(slots, old) : slots)
-        if (action.charId === null) return { ...plan, friend: null, slots: freed(plan.slots) }
+        if (action.charId === null) return { ...plan, friend: null, friendE: null, slots: freed(plan.slots) }
         if (!canSetFriend(plan, period, action.charId, catalog).ok) return plan
-        return { ...plan, friend: action.charId, slots: freed(plan.slots) }
+        if (action.charId === plan.friend) return plan
+        return { ...plan, friend: action.charId, friendE: null, slots: freed(plan.slots) }
+      }
+      case 'setFriendEidolon': {
+        const e = action.eidolon
+        if (!plan.friend || (e !== null && !(Number.isInteger(e) && e >= 0 && e <= 6))) return plan
+        return { ...plan, friendE: e }
       }
       case 'place': {
         const target = { stageId: action.stageId, slot: action.slot }

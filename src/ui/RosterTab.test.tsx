@@ -61,3 +61,8 @@ test('legend explains the markers', () => {
   for (const t of ['In your roster', 'Fortune (buffed)', 'Fairwind (ignores ban)', 'Trial character', 'Friend pick', 'Eidolon', 'Banned this period'])
     expect(legend).toHaveTextContent(t)
 })
+test('friend pick gets an Eidolon picker that shows on the portrait', async () => {
+  const user = setup([], fxPlan({ friend: 'kafka' }))
+  await user.selectOptions(screen.getByRole('combobox', { name: 'Eidolon for friend kafka-name' }), 'E3')
+  expect(screen.getByText('E3', { selector: '.b-e' })).toBeInTheDocument()
+})
