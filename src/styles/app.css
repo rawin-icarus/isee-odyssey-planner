@@ -58,7 +58,7 @@ a { color: var(--gold); }
 .portrait .q { color: var(--mute); font-weight: 700; }
 .portrait .b { position: absolute; font-size: 9.5px; line-height: 14px; min-width: 14px; padding: 0 3px; text-align: center; font-weight: 700; border-radius: 4px; pointer-events: none; }
 .b-t { left: -5px; top: -5px; background: #7c6cf0; color: #fff; }
-.b-f { left: -5px; top: 10px; background: #3f8cf0; color: #fff; }
+.b-f { left: -5px; top: -5px; background: #3f8cf0; color: #fff; }
 .b-n { right: -5px; bottom: -5px; background: var(--text); color: #111; }
 .b-n.zero { background: #4a4c54; color: #c9cbd2; }
 .b-e { left: -5px; bottom: -5px; background: #111214; color: var(--gold-strong); border: 1px solid #3a3c43; }
@@ -349,3 +349,5 @@ code, kbd { background: #2a2c32; border-radius: 4px; padding: 0 5px; font-family
 .team-handle:active { cursor: grabbing; }
 .stage.team-over { border-color: var(--gold); box-shadow: 0 0 0 1px var(--gold), 0 0 14px rgba(217, 182, 110, .25); }
 .team-overlay { display: flex; gap: 4px; padding: 6px; border-radius: 10px; background: var(--panel); border: 1px solid var(--gold); box-shadow: 0 10px 28px rgba(0,0,0,.55); }
+/* F sits in the same corner as T; only if a portrait has both does F drop below */
+.b-t ~ .b-f { top: 12px; }
