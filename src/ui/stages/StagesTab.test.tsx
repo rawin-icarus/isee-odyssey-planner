@@ -81,3 +81,14 @@ test('missing enemy data falls back', () => {
   expect(within(card('3')).getByText('Argenti')).toBeInTheDocument()
   expect(card('3').querySelectorAll('.wk img')).toHaveLength(1)
 })
+
+test('not-owned is counted apart from problems', () => {
+  render(
+    <Harness owned={{}} initial={withSlots(fxPlan({ roster: ['kafka'] }), { '1': ['kafka'] })}>
+      {api => <StagesTab period={fx.period} catalog={fx.catalog} allCharacters={fx.chars} {...api}
+        problems={[{ kind: 'notOwned', charId: 'kafka', message: "You don't own this character" }]} />}
+    </Harness>,
+  )
+  expect(screen.getByText('1 not owned by you')).toBeInTheDocument()
+  expect(screen.queryByText(/problem/)).toBeNull()
+})

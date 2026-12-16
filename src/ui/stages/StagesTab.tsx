@@ -104,7 +104,8 @@ export default function StagesTab(props: TabProps & { problems?: Problem[] }) {
           selectedId={sel?.charId ?? null} movingFromSlot={!!sel?.from} onTap={tapPool} onClearSelected={clearSelected} />
         <div className="stages-main">
           <RouteMap stages={layout.stages} played={played} onGo={go} />
-          <StatusStrip status={status} problemCount={problems.length} catalog={catalog} onShowProblem={showProblem} />
+          <StatusStrip status={status} problemCount={problems.filter(p => p.kind !== 'notOwned').length}
+            notOwnedCount={problems.filter(p => p.kind === 'notOwned').length} catalog={catalog} onShowProblem={showProblem} />
           {sections(layout.stages).map(sec => (
             <section key={sec.title}>
               <h3 className="sec-title">{sec.title}</h3>

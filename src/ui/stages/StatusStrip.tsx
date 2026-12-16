@@ -3,11 +3,12 @@ import type { Catalog } from '../../data/types'
 interface Props {
   status: { filled: number; total: number; emptySlots: number; unused: string[] }
   problemCount: number
+  notOwnedCount?: number
   catalog: Catalog
   onShowProblem: () => void
 }
 
-export default function StatusStrip({ status, problemCount, catalog, onShowProblem }: Props) {
+export default function StatusStrip({ status, problemCount, notOwnedCount = 0, catalog, onShowProblem }: Props) {
   const unusedNames = status.unused.map(id => catalog.get(id)?.name ?? id).join(', ')
   return (
     <div className="status-strip card">
@@ -17,6 +18,7 @@ export default function StatusStrip({ status, problemCount, catalog, onShowProbl
       {problemCount > 0 && (
         <button type="button" className="problems" onClick={onShowProblem}>⚠ {problemCount} {problemCount === 1 ? 'problem' : 'problems'}</button>
       )}
+      {notOwnedCount > 0 && <span className="not-owned-count">{notOwnedCount} not owned by you</span>}
       <span className="hint">Drag a portrait onto a slot, or tap it then tap a slot</span>
     </div>
   )

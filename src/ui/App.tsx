@@ -3,7 +3,9 @@ import { allCharacters } from '../data/catalog'
 import Footer from './Footer'
 import Header, { type TabId } from './Header'
 import MyCharacters from './MyCharacters'
+import OverviewTab from './OverviewTab'
 import RosterTab, { type TabProps } from './RosterTab'
+import SharedBanner from './SharedBanner'
 import StagesTab from './stages/StagesTab'
 import { ToastProvider } from './Toast'
 import { usePlanner } from './usePlanner'
@@ -19,10 +21,14 @@ function Planner() {
   return (
     <div className="app">
       <Header planner={planner} tab={tab} onTab={setTab} onMyCharacters={() => setMyChars(true)} />
+      {planner.viewing === 'shared' && (
+        <SharedBanner periodName={planner.period.name} ownHasRoster={planner.ownPlan.roster.length > 0}
+          onSave={planner.saveShared} onLeave={planner.leaveShared} />
+      )}
       <main className="panel-area" role="tabpanel">
         {tab === 'roster' && <RosterTab {...tabProps} />}
         {tab === 'stages' && <StagesTab {...tabProps} problems={planner.problems} />}
-        {tab === 'overview' && <p className="muted">Overview</p>}
+        {tab === 'overview' && <OverviewTab {...tabProps} problems={planner.problems} />}
       </main>
       <Footer />
       {myChars && <MyCharacters owned={planner.owned} setOwned={planner.setOwned} onClose={() => setMyChars(false)} />}
