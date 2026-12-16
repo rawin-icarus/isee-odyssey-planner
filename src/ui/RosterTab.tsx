@@ -1,9 +1,11 @@
 import { useMemo, useState } from 'react'
 import type { Catalog, Character, Period } from '../data/types'
-import type { Plan, PlanAction } from '../plan/plan'
+import { canAddToTeam, type Plan, type PlanAction } from '../plan/plan'
 import type { OwnedMap } from '../plan/storage'
 import { eligibility } from '../rules/eligibility'
-import { canAddToRoster, canSetFriend, layoutOf, rosterCount } from '../rules/roster'
+import { canSetFriend, layoutOf, rosterCount } from '../rules/roster'
+import { teamOf } from '../rules/teams'
+import TeamBoxes from './roster/TeamBoxes'
 import Filters, { applyFilter, noFilter } from './Filters'
 import Portrait, { portraitLabel } from './Portrait'
 import { useToast } from './Toast'
@@ -22,6 +24,8 @@ export default function RosterTab({ period, catalog, allCharacters, plan, dispat
   const [filter, setFilter] = useState(noFilter)
   const [picking, setPicking] = useState(false)
   const [friendFilter, setFriendFilter] = useState(noFilter)
+  // Team box picked by tapping its header: tapped characters go into it.
+  const [selTeam, setSelTeam] = useState<number | null>(null)
   const max = layoutOf(plan, period).roster
   const count = rosterCount(plan, period)
 
@@ -34,34 +38,48 @@ export default function RosterTab({ period, catalog, allCharacters, plan, dispat
   // In the roster but neither a trial nor owned (a saved shared plan, a re-import, removed data): show them so they can be taken out.
   const strays = plan.roster.filter(id => !period.trials.includes(id) && !ownedIds.has(id))
 
+  const remove = (id: string) => dispatch(plan.friend === id ? { type: 'setFriend', charId: null } : { type: 'toggleRoster', charId: id })
+  // When the selected box is about to fill up, hand the selection to the next box with room.
+  const afterAdd = () => {
+    if (selTeam === null) return
+    const box = plan.teams[selTeam]
+    if (box.filter(x => !x).length > 1) return
+    const order = [...plan.teams.keys()].filter(t => t !== selTeam)
+    const next = [...order.filter(t => t > selTeam), ...order.filter(t => t < selTeam)].find(t => plan.teams[t].includes(null))
+    setSelTeam(next ?? null)
+  }
   const toggle = (id: string) => {
-    if (!plan.roster.includes(id)) {
-      const r = canAddToRoster(plan, period, id, ownedIds, catalog)
-      if (!r.ok) { toast(r.reason); return }
-    }
-    dispatch({ type: 'toggleRoster', charId: id })
+    if (plan.roster.includes(id) || plan.friend === id) { remove(id); return }
+    const team = selTeam ?? undefined
+    const r = canAddToTeam(plan, period, catalog, ownedIds, id, team)
+    if (!r.ok) { toast(r.reason); return }
+    dispatch({ type: 'addToTeam', charId: id, team })
+    afterAdd()
   }
   const pickFriend = (id: string) => {
     const r = canSetFriend(plan, period, id, catalog)
     if (!r.ok) { toast(r.reason); return }
-    dispatch({ type: 'setFriend', charId: id })
+    dispatch({ type: 'setFriend', charId: id, team: selTeam ?? undefined })
+    if (!plan.friend) afterAdd()
     setPicking(false)
   }
 
   const tile = (c: Character, onClick: () => void, pressed: boolean) => {
     const elig = eligibility(c.id, period, catalog)
     const reason = elig.ok ? undefined : elig.reason
+    const inTeam = teamOf(plan.teams, c.id)
     return (
       <Portrait
         key={c.id} id={c.id} char={c} size={48}
         role="button" tabIndex={0} aria-pressed={pressed}
-        aria-label={portraitLabel(c.id, c, [reason, pressed ? 'in roster' : undefined])}
+        aria-label={portraitLabel(c.id, c, [reason, pressed ? 'in roster' : undefined, inTeam ? `in team ${inTeam.team + 1}` : undefined])}
         className={pressed ? 'picked' : undefined}
         dimmed={!elig.ok}
         trial={period.trials.includes(c.id)}
         fortune={period.fortune.includes(c.id)}
         fairwind={period.fairwind.includes(c.id)}
         eidolon={owned[c.id]}
+        team={inTeam ? inTeam.team + 1 : undefined}
         onClick={onClick}
         onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onClick() } }}
       />
@@ -74,13 +92,17 @@ export default function RosterTab({ period, catalog, allCharacters, plan, dispat
     <div className="roster-tab">
       <div className="roster-bar card">
         <span className={`counter${count >= max ? ' full' : ''}`}>{count}/{max}</span>
-        <span className="muted">Click to add or remove. Trials and your friend pick count toward the {max}.</span>
+        <span className="muted">Tap a team, then tap characters to fill it. Tap again to remove. Trials and your friend count toward the {max}.</span>
         <button type="button" className="btn ghost" disabled={count === 0}
           onClick={() => { if (confirm('Clear your roster and friend pick? They will also be taken out of every stage.')) { plan.roster.forEach(id => dispatch({ type: 'toggleRoster', charId: id })); dispatch({ type: 'setFriend', charId: null }) } }}>
           Clear roster
         </button>
         {onNext && <button type="button" className={`btn ${count >= max ? 'primary' : ''}`} onClick={onNext}>Next: Stages →</button>}
       </div>
+
+      <TeamBoxes plan={plan} period={period} catalog={catalog} owned={owned}
+        notOwned={id => id !== plan.friend && !period.trials.includes(id) && !ownedIds.has(id)}
+        selected={selTeam} onSelect={setSelTeam} onRemove={remove} />
 
       <div className="roster-top">
         <section>

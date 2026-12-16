@@ -37,7 +37,7 @@ test('friend picker rejects banned', async () => {
   await user.click(screen.getByRole('button', { name: /^topaz-name/ }))
   expect(await screen.findByText('The Hunt is banned', { selector: '.toast' })).toBeInTheDocument()
   await user.click(screen.getByRole('button', { name: /^sw999-name/ }))
-  expect(screen.getByText('F', { selector: '.b-f' })).toBeInTheDocument()
+  expect(screen.getAllByText('F', { selector: '.b-f' }).length).toBeGreaterThan(0)
   expect(screen.getByText('1/24')).toBeInTheDocument()
 })
 test('trial owned appears once', () => {
@@ -48,7 +48,7 @@ test('trial owned appears once', () => {
 test('roster members you do not own are shown, marked and removable', async () => {
   const user = setup(['danheng'], fxPlan({ roster: ['kafka', 'gone999'] }))
   const kafka = screen.getByRole('button', { name: /^kafka-name.*Not owned by you/ })
-  expect(screen.getByRole('button', { name: /Unknown character \(id gone999\)/ })).toBeInTheDocument()
+  expect(screen.getByRole('button', { name: /^Unknown character \(id gone999\)/ })).toBeInTheDocument()
   expect(screen.getByText('2/24')).toBeInTheDocument()
   await user.click(kafka)
   expect(screen.getByText('1/24')).toBeInTheDocument()
@@ -64,5 +64,47 @@ test('legend explains the markers', () => {
 test('friend pick gets an Eidolon picker that shows on the portrait', async () => {
   const user = setup([], fxPlan({ friend: 'kafka' }))
   await user.selectOptions(screen.getByRole('combobox', { name: 'Eidolon for friend kafka-name' }), 'E3')
-  expect(screen.getByText('E3', { selector: '.b-e' })).toBeInTheDocument()
+  expect(screen.getAllByText('E3', { selector: '.b-e' }).length).toBeGreaterThan(0)
+})
+
+test('tapping a character fills Team 1 and shows the team badge', async () => {
+  const user = setup(['kafka'])
+  await user.click(screen.getByRole('button', { name: /^kafka-name/ }))
+  expect(screen.getByRole('button', { name: 'Team 1 spot 1: kafka-name' })).toBeInTheDocument()
+  expect(screen.getByRole('button', { name: /^kafka-name/ })).toHaveAccessibleName(/in team 1/)
+})
+test('selected team gets filled, then selection moves on', async () => {
+  const user = setup(fxIds(5))
+  await user.click(screen.getByRole('button', { name: 'Select team 3' }))
+  for (const id of fxIds(5)) await user.click(screen.getByRole('button', { name: new RegExp(`^${id}-name`) }))
+  expect(screen.getByRole('button', { name: 'Team 3 spot 4: c04-name' })).toBeInTheDocument()
+  expect(screen.getByRole('button', { name: 'Team 4 spot 1: c05-name' })).toBeInTheDocument()
+  expect(screen.getByRole('button', { name: 'Select team 4' })).toHaveAttribute('aria-pressed', 'true')
+})
+test('tapping a spot removes the character from the roster', async () => {
+  const user = setup(['kafka'], fxPlan({ roster: ['kafka'] }))
+  await user.click(screen.getByRole('button', { name: 'Team 1 spot 1: kafka-name' }))
+  expect(screen.getByRole('button', { name: 'Team 1 spot 1, empty' })).toBeInTheDocument()
+  expect(screen.getByText('0/24')).toBeInTheDocument()
+})
+test('tapping the friend in a team removes the friend', async () => {
+  const user = setup([], fxPlan({ friend: 'kafka' }))
+  await user.click(screen.getByRole('button', { name: 'Team 1 spot 1: kafka-name' }))
+  expect(screen.getByRole('button', { name: 'Team 1 spot 1, empty' })).toBeInTheDocument()
+  expect(screen.getByRole('button', { name: 'Pick a friend character' })).toHaveTextContent('+ Pick friend')
+})
+test('friend goes into the selected team', async () => {
+  const user = setup([])
+  await user.click(screen.getByRole('button', { name: 'Select team 2' }))
+  await user.click(screen.getByRole('button', { name: 'Pick a friend character' }))
+  await user.click(screen.getByRole('button', { name: /^kafka-name/ }))
+  expect(screen.getByRole('button', { name: 'Team 2 spot 1: kafka-name' })).toBeInTheDocument()
+})
+test('a full selected team names itself', async () => {
+  const teams = Array.from({ length: 6 }, () => [null, null, null, null] as (string | null)[])
+  teams[0] = fxIds(4)
+  const user = setup([...fxIds(5)], fxPlan({ teams, roster: fxIds(4) }))
+  await user.click(screen.getByRole('button', { name: 'Select team 1' }))
+  await user.click(screen.getByRole('button', { name: /^c05-name/ }))
+  expect(screen.getByText('Team 1 is full')).toBeInTheDocument()
 })

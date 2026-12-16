@@ -64,6 +64,7 @@ a { color: var(--gold); }
 .b-e { left: -5px; bottom: -5px; background: #111214; color: var(--gold-strong); border: 1px solid #3a3c43; }
 .b-w { right: -5px; top: -5px; background: var(--danger); color: #2a0d0d; }
 .b-o { right: 12px; top: -5px; background: #4a4c54; color: #fff; }
+.b-team { left: 50%; bottom: -7px; transform: translateX(-50%); background: #111214; color: var(--gold); border: 1px solid var(--gold); }
 
 /* ---------- toasts ---------- */
 .toasts { position: fixed; left: 50%; bottom: 20px; transform: translateX(-50%); display: flex; flex-direction: column; gap: 6px; align-items: center; z-index: 50; pointer-events: none; }
@@ -119,6 +120,17 @@ code, kbd { background: #2a2c32; border-radius: 4px; padding: 0 5px; font-family
 .roster-bar .btn { margin-left: auto; }
 .counter { font-size: 20px; font-weight: 700; color: var(--gold-strong); font-variant-numeric: tabular-nums; }
 .counter.full { color: var(--ok); }
+/* Team boxes (Roster tab) */
+.team-boxes { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin-bottom: 18px; }
+@media (max-width: 900px) { .team-boxes { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.team-box { padding: 10px 12px; transition: border-color .15s, box-shadow .15s; }
+.team-box.selected { border-color: var(--gold); box-shadow: 0 0 0 1px var(--gold), 0 0 14px rgba(217, 182, 110, .2); }
+.team-head { all: unset; cursor: pointer; display: flex; justify-content: space-between; width: 100%; font-size: 12px; margin-bottom: 8px; }
+.team-box.selected .team-head { color: var(--gold); }
+.team-head:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; border-radius: 4px; }
+.team-box .spots { display: flex; gap: 10px; flex-wrap: wrap; }
+.team-box .spot { cursor: pointer; }
+.spot.empty { width: 48px; height: 48px; border: 1px dashed #44464f; border-radius: 8px; }
 .roster-top { display: flex; gap: 32px; flex-wrap: wrap; }
 .tile-row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
 .tile-grid { display: grid; grid-template-columns: repeat(auto-fill, 48px); gap: 12px; }

@@ -19,6 +19,8 @@ export interface PortraitProps extends Omit<HTMLAttributes<HTMLDivElement>, 'id'
   warning?: string
   notOwned?: boolean
   selected?: boolean
+  /** Team box number (1-based) the character is in, shown as a small badge. */
+  team?: number
 }
 
 export function portraitLabel(id: string, char: Character | undefined, extra: (string | undefined)[] = []) {
@@ -27,7 +29,7 @@ export function portraitLabel(id: string, char: Character | undefined, extra: (s
 }
 
 export default function Portrait(props: PortraitProps) {
-  const { id, char, size = 44, usesLeft, trial, friend, fortune, fairwind, eidolon, dimmed, usedUp, reason, warning, notOwned, selected,
+  const { id, char, size = 44, usesLeft, trial, friend, fortune, fairwind, eidolon, dimmed, usedUp, reason, warning, notOwned, selected, team,
     className, style, ...rest } = props
   const toast = useToast()
   const timer = useRef<number | undefined>(undefined)
@@ -61,6 +63,7 @@ export default function Portrait(props: PortraitProps) {
       {(fortune || fairwind) && <span className={`b b-up ${fortune ? 'fortune' : 'fairwind'}`} aria-hidden>▲</span>}
       {warning && <span className="b b-w" aria-hidden>!</span>}
       {notOwned && <span className="b b-o" aria-hidden>✕</span>}
+      {team !== undefined && <span className="b b-team" aria-hidden>{team}</span>}
     </div>
   )
 }
