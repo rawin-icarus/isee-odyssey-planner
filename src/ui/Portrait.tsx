@@ -30,7 +30,7 @@ export default function Portrait(props: PortraitProps) {
   const toast = useToast()
   const timer = useRef<number | undefined>(undefined)
   const label = rest['aria-label'] ?? portraitLabel(id, char, [reason, warning, notOwned ? 'Not owned by you' : undefined])
-  const cls = ['portrait', fortune && 'fortune', fairwind && 'fairwind', dimmed && 'dimmed', selected && 'selected',
+  const cls = ['portrait', usesLeft !== undefined && 'has-uses', dimmed && 'dimmed', selected && 'selected',
     !char && 'unknown', className].filter(Boolean).join(' ')
 
   const startPress = (e: React.PointerEvent) => {
@@ -56,6 +56,7 @@ export default function Portrait(props: PortraitProps) {
       {friend && <span className="b b-f" aria-hidden>F</span>}
       {usesLeft !== undefined && <span className={`b b-n${usesLeft <= 0 ? ' zero' : ''}`} aria-hidden>{usesLeft}</span>}
       {eidolon !== undefined && eidolon !== null && <span className="b b-e" aria-hidden>E{eidolon}</span>}
+      {(fortune || fairwind) && <span className={`b b-up ${fortune ? 'fortune' : 'fairwind'}`} aria-hidden>▲</span>}
       {warning && <span className="b b-w" aria-hidden>!</span>}
       {notOwned && <span className="b b-o" aria-hidden>✕</span>}
     </div>

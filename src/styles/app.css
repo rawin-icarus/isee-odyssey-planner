@@ -47,8 +47,11 @@ a { color: var(--gold); }
 /* ---------- portrait ---------- */
 .portrait { position: relative; flex: none; border-radius: 8px; border: 2px solid transparent; background: #222328; user-select: none; -webkit-touch-callout: none; }
 .portrait img { width: 100%; height: 100%; border-radius: 6px; display: block; object-fit: cover; pointer-events: none; }
-.portrait.fortune { border-color: var(--fortune); box-shadow: 0 0 8px rgba(240, 199, 94, .45); }
-.portrait.fairwind { border-color: var(--fairwind); box-shadow: 0 0 8px rgba(95, 211, 194, .4); }
+/* Fortune / Fairwind: a corner badge, so a gold border only ever means "in your roster" */
+.b-up { right: -5px; bottom: -5px; font-size: 8px; }
+.b-up.fortune { background: var(--fortune); color: #2a1f05; box-shadow: 0 0 6px rgba(240, 199, 94, .6); }
+.b-up.fairwind { background: var(--fairwind); color: #06231f; box-shadow: 0 0 6px rgba(95, 211, 194, .55); }
+.portrait.has-uses .b-up { bottom: 11px; }
 .portrait.dimmed img { filter: grayscale(1) brightness(.45); }
 .portrait.selected { outline: 2px solid var(--gold-strong); outline-offset: 2px; }
 .portrait.unknown { display: grid; place-items: center; border: 1.5px dashed #4a4c54; }
@@ -136,7 +139,7 @@ code, kbd { background: #2a2c32; border-radius: 4px; padding: 0 5px; font-family
 .pool-item.dragging, .slot-inner.dragging { opacity: .35; }
 .remove-target { width: 100%; margin-bottom: 10px; border-style: dashed; color: var(--danger); }
 .legend { display: flex; flex-direction: column; gap: 2px; font-size: 11px; color: var(--faint); margin-top: 12px; }
-.lg { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 5px; vertical-align: -1px; }
+.lg { display: inline-grid; place-items: center; width: 12px; height: 12px; border-radius: 3px; margin-right: 5px; vertical-align: -2px; font-size: 7px; font-style: normal; color: #1b1506; }
 .lg.fortune { background: var(--fortune); }
 .lg.fairwind { background: var(--fairwind); }
 

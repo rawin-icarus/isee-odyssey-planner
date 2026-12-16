@@ -66,8 +66,8 @@ export default function Pool({ period, catalog, plan, owned, problems, selectedI
           ))}
         </div>
         <div className="legend">
-          <span><i className="lg fortune" />Fortune (buffed)</span>
-          <span><i className="lg fairwind" />Fairwind (ignores ban)</span>
+          <span><i className="lg fortune">▲</i>Fortune (buffed)</span>
+          <span><i className="lg fairwind">▲</i>Fairwind (ignores ban)</span>
           <span>Number = uses left · T trial · F friend</span>
         </div>
       </div>
