@@ -5,14 +5,14 @@ Free community website for planning Honkai: Star Rail's **Isee's Odyssey** mode 
 ## Status (2026-12-16)
 - Design **approved**: `docs/superpowers/specs/2026-12-16-isee-odyssey-planner-design.md`. Read it first.
 - Mockups are in `design/`: `layout-options.html` (layout **A** chosen) and `enemy-options.html` (option **C** chosen).
-- Built (2026-12-16): all 16 plan tasks plus many UI tweaks from the user's own testing, on git branch `main` (no remote yet). 179 tests. The user approved the look and feel.
+- Built (2026-12-16): all 16 plan tasks plus many UI tweaks from the user's own testing, on git branch `main`, pushed to GitHub. 179 tests. The user approved the look and feel.
 
 ## Next steps, in order
 1. ~~Style mockups~~ Done 2026-12-16: `design/style-options.html`. Final pick: **clean minimal base + HSR gold accents**. Use the `.min` CSS from that file for layout, surfaces and type (grey, thin borders, no ornaments). Use gold from `.gold` for the active tab, section headings, the route map and the Fortune/Fairwind glow. No serif titles, slanted tabs or diamond dividers.
 2. ~~HoYoLAB import check~~ Done 2026-12-16. Findings and decisions (owned + Eidolon, paste or drop a file) are in the design doc §3.
 3. ~~Design doc update + plan~~ Done 2026-12-16. Plan: `docs/superpowers/plans/2026-12-16-isee-odyssey-planner.md` (16 tasks; light HTML copy next to it, regenerate after edits). Waiting on the user's review and choice of execution method.
 4. ~~Build~~ Done 2026-12-16. Build test-first (Vite + React + TS, dnd-kit, Vitest, html-to-image, lz-string). For animation and drag-and-drop feel, the user approved using Emil Kowalski's `apple-design` skill (github.com/emilkowalski/skills). Read it before installing, and use it for motion only, not for the visual style.
-5. Deploy: GitHub (the user has an account) → Cloudflare Pages (the user has **no** account yet). Explain each step in plain terms before guiding. The user mostly works on existing projects, not setups from scratch. The user does all signups and approvals.
+5. ~~Deploy~~ Done 2026-12-16. Live: https://isee-odyssey-planner.rawin-icarus.workers.dev/ (Cloudflare **Workers** static assets via `wrangler.jsonc`, not Pages; auto-deploys on every push to `main`). Repo: https://github.com/rawin-icarus/isee-odyssey-planner (public). Free plan: static requests unlimited, 3,000 build min/month.
 
 ## Decisions
 - Name "Isee's Odyssey Planner". English only. Dark theme by default, **minimal + gold accents** style (picked 2026-12-16). PC first, phone still works.
