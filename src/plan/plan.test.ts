@@ -1,5 +1,5 @@
-import { fx, fxPlan, withSlots } from '../test/fixtures'
-import { emptyPlan, planReducer, type Plan, type PlanAction } from './plan'
+import { fx, fxIds, fxPlan, withSlots } from '../test/fixtures'
+import { emptyPlan, normalizePlan, planReducer, type Plan, type PlanAction } from './plan'
 
 const owned = new Set(['kafka', 'ff', 'danheng'])
 const reduce = (p: Plan, a: PlanAction) => planReducer({ period: fx.period, catalog: fx.catalog, owned })(p, a)
@@ -9,6 +9,26 @@ test('emptyPlan has null slots and default route', () => {
   expect(p).toMatchObject({ v: 1, periodId: 'fx', difficulty: '4', roster: [], friend: null, route: { '7': '7A' }, notes: {} })
   expect(Object.keys(p.slots)).toHaveLength(13)
   expect(p.slots['12']).toEqual([null, null, null, null])
+})
+test('emptyPlan has 6 empty team boxes', () =>
+  expect(emptyPlan(fx.period).teams).toEqual(Array.from({ length: 6 }, () => [null, null, null, null])))
+test('old saved plan without teams packs roster then friend, nothing lost', () => {
+  const raw = { ...fxPlan({ roster: fxIds(24), friend: 'kafka' }), teams: undefined }
+  const p = normalizePlan(raw, fx.period)!
+  expect(p.teams.slice(0, 6).flat()).toEqual(fxIds(24))
+  expect(p.teams[6][0]).toBe('kafka')
+  expect(p.roster).toEqual(fxIds(24))
+})
+test('saved teams round-trip with their gaps', () => {
+  const teams = [['c01', null, 'c02', null], ...Array.from({ length: 5 }, () => [null, null, null, null])]
+  const p = normalizePlan({ ...fxPlan(), teams, roster: ['c01', 'c02'] }, fx.period)!
+  expect(p.teams[0]).toEqual(['c01', null, 'c02', null])
+  expect(p.roster).toEqual(['c01', 'c02'])
+})
+test('saved teams missing a roster member get it packed in', () => {
+  const teams = [['c01', null, null, null], ...Array.from({ length: 5 }, () => [null, null, null, null])]
+  const p = normalizePlan({ ...fxPlan(), teams, roster: ['c01', 'c02'] }, fx.period)!
+  expect(p.teams[0]).toEqual(['c01', 'c02', null, null])
 })
 test('toggleRoster adds and removes', () => {
   const added = reduce(fxPlan(), { type: 'toggleRoster', charId: 'kafka' })

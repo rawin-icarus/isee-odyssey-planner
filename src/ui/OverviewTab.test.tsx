@@ -41,7 +41,7 @@ test('copy link', async () => {
   expect(await screen.findByText('Link copied', { selector: '.toast' })).toBeInTheDocument()
 })
 
-const sharedPlan = () => ({ ...emptyPlan(p1), roster: ['1310', '1005'], slots: { ...emptyPlan(p1).slots, '1': ['1310', '1005', null, null] } })
+const sharedPlan = () => ({ ...emptyPlan(p1), roster: ['1310', '1005'], teams: [['1310', '1005', null, null], ...emptyPlan(p1).teams.slice(1)], slots: { ...emptyPlan(p1).slots, '1': ['1310', '1005', null, null] } })
 
 test('shared plan banner and save', async () => {
   localStorage.setItem('iop.owned.v1', '{}')
@@ -57,7 +57,7 @@ test('shared plan banner and save', async () => {
 
 test('back to my plan keeps the own plan', async () => {
   localStorage.setItem('iop.owned.v1', '{}')
-  const own = { ...emptyPlan(p1), roster: ['1408'] }
+  const own = { ...emptyPlan(p1), roster: ['1408'], teams: [['1408', null, null, null], ...emptyPlan(p1).teams.slice(1)] }
   savePlan(own)
   window.location.hash = '#plan=' + encodePlan(sharedPlan())
   render(<App />)

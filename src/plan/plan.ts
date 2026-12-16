@@ -1,6 +1,7 @@
 import type { Catalog, Period } from '../data/types'
 import { canAddToRoster, canSetFriend, layoutOf } from '../rules/roster'
 import { canPlace, copyTeam, moveTeam, type SlotRef } from '../rules/stages'
+import { emptyTeams, packTeams, rosterFromTeams, teamShape, type Teams } from '../rules/teams'
 
 export interface Plan {
   v: 1
@@ -13,6 +14,8 @@ export interface Plan {
   slots: Record<string, (string | null)[]>
   route: Record<string, string>
   notes: Record<string, string>
+  /** Team boxes (6 × 4 for D4). The source of truth for the roster: `roster` is always derived from it. */
+  teams: Teams
 }
 
 export const NOTE_MAX = 60
@@ -22,11 +25,24 @@ export function emptyPlan(period: Period, difficulty = '4'): Plan {
   const slots = Object.fromEntries(stages.map(s => [s.id, Array<string | null>(s.slots).fill(null)]))
   const route: Record<string, string> = {}
   for (const s of stages) if (s.routeGroup && !route[s.routeGroup]) route[s.routeGroup] = s.id
-  return { v: 1, periodId: period.id, difficulty, roster: [], friend: null, slots, route, notes: {} }
+  const teams = emptyTeams(teamShape(period.difficulties[difficulty]))
+  return { v: 1, periodId: period.id, difficulty, roster: [], friend: null, slots, route, notes: {}, teams }
 }
 
 const isStrArr = (x: unknown): x is string[] => Array.isArray(x) && x.every(i => typeof i === 'string')
 const isRecord = (x: unknown): x is Record<string, unknown> => !!x && typeof x === 'object' && !Array.isArray(x)
+
+/** Reads saved team boxes ('' or anything not a string = empty), sized to `size`, each id kept once. */
+function readTeams(raw: unknown, size: number): Teams {
+  if (!Array.isArray(raw)) return []
+  const seen = new Set<string>()
+  return raw.filter(Array.isArray).map(box => Array.from({ length: size }, (_, i) => {
+    const id = box[i]
+    if (typeof id !== 'string' || !id || seen.has(id)) return null
+    seen.add(id)
+    return id
+  }))
+}
 
 /**
  * Checks the shape of a stored or shared plan and fits it to the period's current layout:
@@ -50,7 +66,13 @@ export function normalizePlan(raw: unknown, period: Period): Plan | null {
   }
   const fe = raw.friendE
   const friendE = raw.friend && Number.isInteger(fe) && (fe as number) >= 0 && (fe as number) <= 6 ? (fe as number) : null
-  return { ...base, roster: [...new Set(raw.roster)], friend: raw.friend, ...(friendE !== null ? { friendE } : {}) }
+  // Old plans have no teams: their roster (then the friend) is packed into the boxes in order. Nobody is dropped.
+  const shape = teamShape(period.difficulties[difficulty])
+  const saved = readTeams(raw.teams, shape.size)
+  const start = [...saved, ...emptyTeams(shape).slice(saved.length)]
+  const teams = packTeams([...raw.roster, ...(raw.friend ? [raw.friend] : [])], shape, start)
+  const friend = raw.friend
+  return { ...base, roster: rosterFromTeams(teams, friend), friend, teams, ...(friendE !== null ? { friendE } : {}) }
 }
 
 export type PlanAction =

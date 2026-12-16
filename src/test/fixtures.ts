@@ -1,5 +1,6 @@
 import type { Catalog, Character, Element, Path, Period, Stage } from '../data/types'
 import type { Plan } from '../plan/plan'
+import { packTeams } from '../rules/teams'
 
 const ch = (id: string, element: Element, path: Path, rarity: 4 | 5 = 5): Character =>
   ({ id, name: `${id}-name`, rarity, element, path, icon: `/icons/characters/${id}.png` })
@@ -39,7 +40,8 @@ export const fxIds = (n: number) => filler.slice(0, n).map(c => c.id)
 
 export function fxPlan(over: Partial<Plan> = {}): Plan {
   const slots: Plan['slots'] = Object.fromEntries(stageIds.map(id => [id, [null, null, null, null]]))
-  return { v: 1, periodId: 'fx', difficulty: '4', roster: [], friend: null, slots, route: { '7': '7A' }, notes: {}, ...over }
+  const teams = over.teams ?? packTeams([...(over.roster ?? []), ...(over.friend ? [over.friend] : [])], { count: 6, size: 4 })
+  return { v: 1, periodId: 'fx', difficulty: '4', roster: [], friend: null, slots, route: { '7': '7A' }, notes: {}, ...over, teams }
 }
 
 /** Return a copy of plan with slots filled: { '1': ['kafka', null, ...] } merged over the empty slots. */

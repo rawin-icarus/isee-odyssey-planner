@@ -23,7 +23,8 @@ test('wrong version falls back', () => {
   expect(loadPlan(fx.period)).toEqual(emptyPlan(fx.period))
 })
 test('round trip plan', () => {
-  const p = { ...emptyPlan(fx.period), roster: ['kafka'], notes: { '1': 'hi' } }
+  const base = emptyPlan(fx.period)
+  const p = { ...base, roster: ['kafka'], notes: { '1': 'hi' }, teams: [['kafka', null, null, null], ...base.teams.slice(1)] }
   savePlan(p)
   expect(loadPlan(fx.period)).toEqual(p)
 })
