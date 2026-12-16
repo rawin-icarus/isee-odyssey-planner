@@ -134,7 +134,8 @@ export default function StagesTab(props: TabProps & { problems?: Problem[] }) {
         <div className="stages-main">
           <RouteMap stages={layout.stages} played={played} onGo={go} />
           <StatusStrip status={status} problemCount={problems.filter(p => p.kind !== 'notOwned').length}
-            notOwnedCount={problems.filter(p => p.kind === 'notOwned').length} catalog={catalog} onShowProblem={showProblem} />
+            notOwnedCount={problems.filter(p => p.kind === 'notOwned').length} catalog={catalog} onShowProblem={showProblem}
+            onClear={() => { if (confirm('Clear every stage team? Your roster, route and notes stay.')) { dispatch({ type: 'clearStages' }); setActive(null); setSel(null) } }} />
           {sections(layout.stages).map(sec => (
             <section key={sec.title}>
               <h3 className="sec-title">{sec.title}</h3>

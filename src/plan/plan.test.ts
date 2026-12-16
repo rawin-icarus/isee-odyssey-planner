@@ -65,3 +65,13 @@ test('replace swaps the whole plan', () => {
   const other = fxPlan({ roster: ['ff'] })
   expect(reduce(fxPlan(), { type: 'replace', plan: other })).toBe(other)
 })
+test('clearStages empties every slot but keeps roster, route and notes', () => {
+  let p = withSlots(fxPlan({ roster: ['kafka', 'ff'] }), { '1': ['kafka', 'ff'], '7B': ['kafka'] })
+  p = { ...p, notes: { '1': 'hi' }, route: { '7': '7B' } }
+  const r = reduce(p, { type: 'clearStages' })
+  expect(Object.values(r.slots).flat().every(x => x === null)).toBe(true)
+  expect(r.slots['1']).toHaveLength(4)
+  expect(r.roster).toEqual(['kafka', 'ff'])
+  expect(r.notes).toEqual({ '1': 'hi' })
+  expect(r.route).toEqual({ '7': '7B' })
+})

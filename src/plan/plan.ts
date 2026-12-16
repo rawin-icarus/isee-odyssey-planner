@@ -56,6 +56,7 @@ export type PlanAction =
   | { type: 'clear'; stageId: string; slot: number }
   | { type: 'setRoute'; group: string; stageId: string }
   | { type: 'setNote'; stageId: string; text: string }
+  | { type: 'clearStages' }
   | { type: 'replace'; plan: Plan }
 
 export interface PlanCtx { period: Period; catalog: Catalog; owned: Set<string> }
@@ -113,6 +114,8 @@ export function planReducer(ctx: PlanCtx) {
       }
       case 'setNote':
         return { ...plan, notes: { ...plan.notes, [action.stageId]: action.text.slice(0, NOTE_MAX) } }
+      case 'clearStages':
+        return { ...plan, slots: Object.fromEntries(Object.entries(plan.slots).map(([k, arr]) => [k, arr.map(() => null)])) }
       case 'replace':
         return action.plan
     }

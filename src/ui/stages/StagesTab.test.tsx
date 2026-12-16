@@ -171,3 +171,15 @@ test('clicking anywhere on the other route card switches to it and selects it', 
   expect(card('7B')).toHaveClass('active')
   expect(within(card('7B')).queryByRole('button', { name: 'Use this route' })).toBeNull()
 })
+
+test('Clear stages asks first, then empties every stage', async () => {
+  const user = setup(withSlots(fxPlan({ roster: ['kafka'] }), { '1': ['kafka'], '2': ['kafka'] }))
+  const ask = vi.spyOn(window, 'confirm').mockReturnValueOnce(false).mockReturnValueOnce(true)
+  await user.click(screen.getByRole('button', { name: 'Clear stages' }))
+  expect(card('1').querySelector('.slot .portrait')).not.toBeNull()
+  await user.click(screen.getByRole('button', { name: 'Clear stages' }))
+  expect(ask).toHaveBeenCalledTimes(2)
+  expect(card('1').querySelector('.slot .portrait')).toBeNull()
+  expect(card('2').querySelector('.slot .portrait')).toBeNull()
+  ask.mockRestore()
+})

@@ -338,3 +338,5 @@ code, kbd { background: #2a2c32; border-radius: 4px; padding: 0 5px; font-family
 .dialog-head .dialog-actions .btn.primary { margin-left: 0; }
 .btn.danger { background: var(--danger); color: #2a0d0d; border-color: var(--danger); }
 .btn:disabled { opacity: .4; cursor: default; }
+.status-strip .clear-stages { margin-left: auto; }
+.status-strip .clear-stages + .hint { margin-left: 0; }
