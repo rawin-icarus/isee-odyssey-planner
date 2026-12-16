@@ -34,8 +34,8 @@ function setup({ verify = true, resendStatus = 200, env = {} }: Setup = {}) {
     RESEND_API_KEY: 'rk', TURNSTILE_SECRET: 'ts', ASSETS: { fetch: async () => new Response('') }, ...env,
   }
   const resendCalls = () => calls.filter(c => c.url.includes('resend'))
-  const send = (body: unknown, raw?: string) => handleFeedback(
-    new Request(URL_, { method: 'POST', body: raw ?? JSON.stringify(body), headers: { 'CF-Connecting-IP': '1.2.3.4' } }),
+  const send = (body: unknown, raw?: string, headers: Record<string, string> = {}) => handleFeedback(
+    new Request(URL_, { method: 'POST', body: raw ?? JSON.stringify(body), headers: { 'CF-Connecting-IP': '1.2.3.4', ...headers } }),
     fullEnv, deps)
   return { store, calls, resendCalls, log, send }
 }
@@ -135,6 +135,22 @@ describe('handleFeedback', () => {
     expect((await s.send(good)).status).toBe(200)
     expect(s.resendCalls()).toHaveLength(0)
     expect(s.log).toHaveBeenCalledWith(expect.stringContaining('[Feedback] Bug: Line one'))
+  })
+})
+
+describe('plan links', () => {
+  const plan = { ...good, planUrl: 'http://localhost:5173/#plan=abc' }
+  const fromDevPage = { Origin: 'http://localhost:5173' }
+
+  it('accepts the dev page address in dry run (the Vite proxy hides it)', async () => {
+    const s = setup({ env: { FEEDBACK_DRY_RUN: 'true' } })
+    expect((await s.send(plan, undefined, fromDevPage)).status).toBe(200)
+  })
+
+  it('only trusts the site address when live', async () => {
+    const s = setup()
+    expect((await s.send(plan, undefined, fromDevPage)).status).toBe(400)
+    expect((await s.send({ ...good, planUrl: 'https://site.dev/#plan=abc' }, undefined, fromDevPage)).status).toBe(200)
   })
 })
 

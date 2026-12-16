@@ -90,7 +90,11 @@ export async function handleFeedback(request: Request, env: Env, deps: Deps): Pr
   if (raw.length > BODY_MAX) return fail(413, 'invalid')
   let parsed: unknown
   try { parsed = JSON.parse(raw) } catch { return fail(400, 'invalid') }
-  const payload = parsePayload(parsed, new URL(request.url).origin)
+  // Plan links must point at this site. In local dev the Vite proxy hides the page's address, so trust Origin there only.
+  const siteOrigin = env.FEEDBACK_DRY_RUN === 'true'
+    ? request.headers.get('Origin') ?? new URL(request.url).origin
+    : new URL(request.url).origin
+  const payload = parsePayload(parsed, siteOrigin)
   if (!payload) return fail(400, 'invalid')
   if (payload.website !== '') return ok()
   if (!isEnabled(env)) return fail(503, 'paused')
