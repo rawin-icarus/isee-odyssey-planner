@@ -1,8 +1,25 @@
+import { useDraggable, useDroppable } from '@dnd-kit/core'
+import type { ReactNode } from 'react'
 import type { Catalog, Period } from '../../data/types'
 import type { Plan } from '../../plan/plan'
 import type { OwnedMap } from '../../plan/storage'
 import { eidolonFor } from '../eidolon'
 import Portrait from '../Portrait'
+import { spotId, type RosterDrag } from './dnd'
+
+/** A team spot: a drop target, and draggable when it holds someone. */
+function Spot({ team, spot, charId, children }: { team: number; spot: number; charId: string | null; children: ReactNode }) {
+  const ref = { team, spot }
+  const { setNodeRef: dropRef, isOver } = useDroppable({ id: spotId(ref) })
+  const data: RosterDrag | undefined = charId ? { charId, fromSpot: ref } : undefined
+  const { setNodeRef: dragRef, attributes, listeners, isDragging } = useDraggable({ id: `drag-${spotId(ref)}`, data, disabled: !charId })
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
+  const { role, tabIndex, ...attrs } = attributes
+  return (
+    <div ref={el => { dropRef(el); dragRef(el) }} {...(charId ? attrs : {})} {...(charId ? listeners : {})}
+      className={`spot-wrap${isOver ? ' over' : ''}${isDragging ? ' dragging' : ''}`}>{children}</div>
+  )
+}
 
 interface Props {
   plan: Plan; period: Period; catalog: Catalog; owned: OwnedMap; notOwned: (id: string) => boolean
@@ -26,17 +43,17 @@ export default function TeamBoxes({ plan, period, catalog, owned, notOwned, sele
             </button>
             <div className="spots">
               {box.map((id, s) => {
-                if (!id) return <div key={s} role="button" tabIndex={-1} className="spot empty" aria-label={`Team ${n} spot ${s + 1}, empty`} onClick={() => onSelect(t)} />
+                if (!id) return <Spot key={s} team={t} spot={s} charId={null}><div role="button" tabIndex={-1} className="spot empty" aria-label={`Team ${n} spot ${s + 1}, empty`} onClick={() => onSelect(t)} /></Spot>
                 const c = catalog.get(id)
                 const name = c?.name ?? `Unknown character (id ${id})`
                 return (
-                  <Portrait key={s} id={id} char={c} size={48} role="button" tabIndex={0} className="spot"
+                  <Spot key={s} team={t} spot={s} charId={id}><Portrait id={id} char={c} size={48} role="button" tabIndex={0} className="spot"
                     aria-label={`Team ${n} spot ${s + 1}: ${name}`}
                     trial={period.trials.includes(id)} friend={plan.friend === id}
                     fortune={period.fortune.includes(id)} fairwind={period.fairwind.includes(id)}
                     notOwned={notOwned(id)} eidolon={eidolonFor(plan, owned, id)}
                     onClick={() => onRemove(id)}
-                    onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onRemove(id) } }} />
+                    onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onRemove(id) } }} /></Spot>
                 )
               })}
             </div>

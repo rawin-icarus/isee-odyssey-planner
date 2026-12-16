@@ -1,4 +1,8 @@
-import { useMemo, useState } from 'react'
+import {
+  DndContext, DragOverlay, KeyboardSensor, PointerSensor, TouchSensor, useDraggable, useDroppable, useSensor, useSensors,
+  type DragEndEvent, type DragStartEvent,
+} from '@dnd-kit/core'
+import { useMemo, useState, type ReactNode } from 'react'
 import type { Catalog, Character, Period } from '../data/types'
 import { canAddToTeam, type Plan, type PlanAction } from '../plan/plan'
 import type { OwnedMap } from '../plan/storage'
@@ -6,6 +10,21 @@ import { eligibility } from '../rules/eligibility'
 import { canSetFriend, layoutOf, rosterCount } from '../rules/roster'
 import { teamOf } from '../rules/teams'
 import TeamBoxes from './roster/TeamBoxes'
+import { ROSTER_GRID_DROP, gridDragId, rosterDropAction, type RosterDrag } from './roster/dnd'
+
+/** Lets a grid tile be dragged into a team spot (tapping still works: drags start after 4 px). */
+function GridDrag({ id, children }: { id: string; children: ReactNode }) {
+  const data: RosterDrag = { charId: id }
+  const { setNodeRef, attributes, listeners, isDragging } = useDraggable({ id: gridDragId(id), data })
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
+  const { role, tabIndex, ...attrs } = attributes
+  return <div ref={setNodeRef} {...attrs} {...listeners} className={`grid-drag${isDragging ? ' dragging' : ''}`}>{children}</div>
+}
+
+function GridDrop({ children }: { children: ReactNode }) {
+  const { setNodeRef, isOver } = useDroppable({ id: ROSTER_GRID_DROP })
+  return <div ref={setNodeRef} className={`grid-drop${isOver ? ' over' : ''}`}>{children}</div>
+}
 import Filters, { applyFilter, noFilter } from './Filters'
 import Portrait, { portraitLabel } from './Portrait'
 import { useToast } from './Toast'
@@ -88,7 +107,30 @@ export default function RosterTab({ period, catalog, allCharacters, plan, dispat
 
   const friend = plan.friend ? catalog.get(plan.friend) : undefined
 
+  const [dragging, setDragging] = useState<string | null>(null)
+  const sensors = useSensors(
+    useSensor(PointerSensor, { activationConstraint: { distance: 4 } }),
+    useSensor(TouchSensor, { activationConstraint: { delay: 150, tolerance: 5 } }),
+    useSensor(KeyboardSensor),
+  )
+  const onDragStart = (e: DragStartEvent) => setDragging((e.active.data.current as RosterDrag | undefined)?.charId ?? null)
+  const onDragEnd = (e: DragEndEvent) => {
+    setDragging(null)
+    const data = e.active.data.current as RosterDrag | undefined
+    if (!data || !e.over) return
+    const action = rosterDropAction(data, String(e.over.id))
+    if (!action) return
+    if (action.type === 'toggleRoster') { remove(data.charId); return }
+    if (action.type === 'addToTeam') {
+      const r = canAddToTeam(plan, period, catalog, ownedIds, data.charId, action.team)
+      if (!r.ok) { toast(r.reason); return }
+    }
+    dispatch(action)
+  }
+  const draggable = (c: Character, el: ReactNode) => (plan.roster.includes(c.id) || plan.friend === c.id ? el : <GridDrag key={c.id} id={c.id}>{el}</GridDrag>)
+
   return (
+    <DndContext sensors={sensors} onDragStart={onDragStart} onDragEnd={onDragEnd} onDragCancel={() => setDragging(null)}>
     <div className="roster-tab">
       <div className="roster-bar card">
         <span className={`counter${count >= max ? ' full' : ''}`}>{count}/{max}</span>
@@ -107,7 +149,7 @@ export default function RosterTab({ period, catalog, allCharacters, plan, dispat
       <div className="roster-top">
         <section>
           <h3 className="sec-title">Trial characters</h3>
-          <div className="tile-row">{trials.map(c => tile(c, () => toggle(c.id), plan.roster.includes(c.id)))}</div>
+          <div className="tile-row">{trials.map(c => draggable(c, tile(c, () => toggle(c.id), plan.roster.includes(c.id))))}</div>
         </section>
         <section>
           <h3 className="sec-title">Friend</h3>
@@ -163,7 +205,7 @@ export default function RosterTab({ period, catalog, allCharacters, plan, dispat
         <h3 className="sec-title">Your characters</h3>
         {ownedIds.size === 0 && <p className="muted">No characters yet. Open “My characters” at the top to tick the ones you own or import them from HoYoLAB.</p>}
         <Filters value={filter} onChange={setFilter} />
-        <div className="tile-grid">{mine.map(c => tile(c, () => toggle(c.id), plan.roster.includes(c.id)))}</div>
+        <GridDrop><div className="tile-grid">{mine.map(c => draggable(c, tile(c, () => toggle(c.id), plan.roster.includes(c.id))))}</div></GridDrop>
       </section>
 
       <ul className="marker-legend" aria-label="What the markers mean">
@@ -176,5 +218,9 @@ export default function RosterTab({ period, catalog, allCharacters, plan, dispat
         <li><span className="mk mk-ban" />Banned this period</li>
       </ul>
     </div>
+      <DragOverlay dropAnimation={{ duration: 180, easing: 'cubic-bezier(.2,.8,.2,1)' }}>
+        {dragging ? <Portrait id={dragging} char={catalog.get(dragging)} size={48} className="drag-overlay" /> : null}
+      </DragOverlay>
+    </DndContext>
   )
 }

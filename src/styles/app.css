@@ -131,6 +131,10 @@ code, kbd { background: #2a2c32; border-radius: 4px; padding: 0 5px; font-family
 .team-box .spots { display: flex; gap: 10px; flex-wrap: wrap; }
 .team-box .spot { cursor: pointer; }
 .spot.empty { width: 48px; height: 48px; border: 1px dashed #44464f; border-radius: 8px; }
+.spot-wrap { border-radius: 9px; touch-action: manipulation; }
+.spot-wrap.over { outline: 2px solid var(--gold); outline-offset: 2px; }
+.spot-wrap.dragging, .grid-drag.dragging { opacity: .35; }
+.grid-drop.over .tile-grid { outline: 1px dashed var(--gold); outline-offset: 6px; border-radius: 8px; }
 .roster-top { display: flex; gap: 32px; flex-wrap: wrap; }
 .tile-row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
 .tile-grid { display: grid; grid-template-columns: repeat(auto-fill, 48px); gap: 12px; }

@@ -1,0 +1,22 @@
+import type { PlanAction } from '../../plan/plan'
+import type { SpotRef } from '../../rules/teams'
+
+export const gridDragId = (charId: string) => `grid:${charId}`
+export const spotId = (ref: SpotRef) => `spot:${ref.team}:${ref.spot}`
+export const ROSTER_GRID_DROP = 'roster-grid'
+
+/** Dragging a character from the grid (no fromSpot) or out of a team spot. */
+export type RosterDrag = { charId: string; fromSpot?: SpotRef }
+
+export function parseSpotId(id: string): SpotRef | null {
+  const m = /^spot:(\d+):(\d+)$/.exec(id)
+  return m ? { team: Number(m[1]), spot: Number(m[2]) } : null
+}
+
+/** Grid → spot adds, spot → spot moves or swaps, spot → grid removes. Anything else does nothing. */
+export function rosterDropAction(data: RosterDrag, overId: string): PlanAction | null {
+  const to = parseSpotId(overId)
+  if (to) return data.fromSpot ? { type: 'moveTeamSpot', from: data.fromSpot, to } : { type: 'addToTeam', charId: data.charId, team: to.team, spot: to.spot }
+  if (overId === ROSTER_GRID_DROP && data.fromSpot) return { type: 'toggleRoster', charId: data.charId }
+  return null
+}
