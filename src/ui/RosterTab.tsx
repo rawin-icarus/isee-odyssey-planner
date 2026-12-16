@@ -133,6 +133,16 @@ export default function RosterTab({ period, catalog, allCharacters, plan, dispat
         <Filters value={filter} onChange={setFilter} />
         <div className="tile-grid">{mine.map(c => tile(c, () => toggle(c.id), plan.roster.includes(c.id)))}</div>
       </section>
+
+      <ul className="marker-legend" aria-label="What the markers mean">
+        <li><span className="mk mk-picked">✓</span>In your roster</li>
+        <li><span className="mk mk-fortune">▲</span>Fortune (buffed)</li>
+        <li><span className="mk mk-fairwind">▲</span>Fairwind (ignores ban)</li>
+        <li><span className="mk mk-t">T</span>Trial character</li>
+        <li><span className="mk mk-f">F</span>Friend pick</li>
+        <li><span className="mk mk-e">E2</span>Eidolon</li>
+        <li><span className="mk mk-ban" />Banned this period</li>
+      </ul>
     </div>
   )
 }

@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import sampleJson from '../import/__fixtures__/avatar-info.sample.json'
@@ -54,4 +55,29 @@ test('done closes', async () => {
   const { onClose, user } = setup({})
   await user.click(screen.getByRole('button', { name: 'Done' }))
   expect(onClose).toHaveBeenCalled()
+})
+
+function Live({ initial }: { initial: OwnedMap }) {
+  const [owned, setOwned] = useState<OwnedMap>(initial)
+  return <MyCharacters owned={owned} setOwned={setOwned} onClose={() => {}} />
+}
+
+test('re-ticking a character brings its Eidolon back, even after a reload', async () => {
+  const user = userEvent.setup()
+  const { unmount } = render(<Live initial={{ '1310': 2 }} />)
+  await user.click(screen.getByRole('button', { name: /^Firefly ·/ }))
+  unmount()
+  render(<Live initial={{}} />)
+  await user.click(screen.getByRole('button', { name: /^Firefly ·/ }))
+  expect(screen.getByLabelText('Eidolon for Firefly')).toHaveValue('2')
+})
+
+test('Eidolon can be set by hand for owned characters only', async () => {
+  const user = userEvent.setup()
+  render(<Live initial={{ '1310': null }} />)
+  expect(screen.queryByLabelText('Eidolon for Kafka')).toBeNull()
+  await user.selectOptions(screen.getByLabelText('Eidolon for Firefly'), '4')
+  expect(screen.getByText('E4', { selector: '.b-e' })).toBeInTheDocument()
+  await user.selectOptions(screen.getByLabelText('Eidolon for Firefly'), '')
+  expect(screen.queryByText('E4', { selector: '.b-e' })).toBeNull()
 })

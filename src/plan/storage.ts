@@ -5,6 +5,7 @@ import { emptyPlan, normalizePlan, type Plan } from './plan'
 export type OwnedMap = Record<string, number | null>
 
 const OWNED_KEY = 'iop.owned.v1'
+const EIDOLON_MEMORY_KEY = 'iop.eidolons.v1'
 const planKey = (periodId: string) => `iop.plan.v1.${periodId}`
 
 function read(key: string): unknown {
@@ -19,13 +20,24 @@ function write(key: string, value: unknown) {
   try { localStorage.setItem(key, JSON.stringify(value)) } catch { /* storage full or blocked: keep working in memory */ }
 }
 
+const validE = (e: unknown): number | null => (typeof e === 'number' && Number.isInteger(e) && e >= 0 && e <= 6 ? e : null)
+
 export function loadOwned(): OwnedMap | null {
   const v = read(OWNED_KEY)
   if (!v || typeof v !== 'object' || Array.isArray(v)) return null
   const out: OwnedMap = {}
-  for (const [id, e] of Object.entries(v)) out[id] = typeof e === 'number' && Number.isInteger(e) && e >= 0 && e <= 6 ? e : null
+  for (const [id, e] of Object.entries(v)) out[id] = validE(e)
   return out
 }
+
+/** Last known Eidolon of characters you unticked, so re-ticking brings it back. */
+export function loadEidolonMemory(): Record<string, number> {
+  const v = read(EIDOLON_MEMORY_KEY)
+  const out: Record<string, number> = {}
+  if (v && typeof v === 'object' && !Array.isArray(v)) for (const [id, e] of Object.entries(v)) { const n = validE(e); if (n !== null) out[id] = n }
+  return out
+}
+export const saveEidolonMemory = (m: Record<string, number>) => write(EIDOLON_MEMORY_KEY, m)
 export const saveOwned = (o: OwnedMap) => write(OWNED_KEY, o)
 export const ownedSet = (o: OwnedMap | null) => new Set(Object.keys(o ?? {}))
 

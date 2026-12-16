@@ -37,7 +37,7 @@ test('friend picker rejects banned', async () => {
   await user.click(screen.getByRole('button', { name: /^topaz-name/ }))
   expect(await screen.findByText('The Hunt is banned', { selector: '.toast' })).toBeInTheDocument()
   await user.click(screen.getByRole('button', { name: /^sw999-name/ }))
-  expect(screen.getByText('F')).toBeInTheDocument()
+  expect(screen.getByText('F', { selector: '.b-f' })).toBeInTheDocument()
   expect(screen.getByText('1/24')).toBeInTheDocument()
 })
 test('trial owned appears once', () => {
@@ -53,4 +53,11 @@ test('roster members you do not own are shown, marked and removable', async () =
   await user.click(kafka)
   expect(screen.getByText('1/24')).toBeInTheDocument()
   expect(screen.queryByRole('button', { name: /^kafka-name/ })).toBeNull()
+})
+
+test('legend explains the markers', () => {
+  setup(['kafka'])
+  const legend = screen.getByRole('list', { name: 'What the markers mean' })
+  for (const t of ['In your roster', 'Fortune (buffed)', 'Fairwind (ignores ban)', 'Trial character', 'Friend pick', 'Eidolon', 'Banned this period'])
+    expect(legend).toHaveTextContent(t)
 })

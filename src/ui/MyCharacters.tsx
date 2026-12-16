@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { allCharacters } from '../data/catalog'
 import type { Character } from '../data/types'
-import type { OwnedMap } from '../plan/storage'
+import { loadEidolonMemory, saveEidolonMemory, type OwnedMap } from '../plan/storage'
 import Filters, { applyFilter, noFilter } from './Filters'
 import ImportBox from './ImportBox'
 import Portrait, { portraitLabel } from './Portrait'
@@ -25,12 +25,21 @@ export default function MyCharacters({ owned, setOwned, onClose, characters = al
   // Several quick clicks can land before the next render; build each change on the latest value.
   const latest = useRef(own)
   latest.current = own
+  const commit = (next: OwnedMap) => { latest.current = next; setOwned(next) }
   const toggle = (id: string) => {
     const next = { ...latest.current }
-    if (id in next) delete next[id]
-    else next[id] = null
-    latest.current = next
-    setOwned(next)
+    const memory = loadEidolonMemory()
+    if (id in next) {
+      const e = next[id]
+      if (e !== null) saveEidolonMemory({ ...memory, [id]: e })
+      delete next[id]
+    } else next[id] = memory[id] ?? null
+    commit(next)
+  }
+  const setEidolon = (id: string, value: string) => {
+    const e = value === '' ? null : Number(value)
+    commit({ ...latest.current, [id]: e })
+    if (e !== null) saveEidolonMemory({ ...loadEidolonMemory(), [id]: e })
   }
 
   return (
@@ -57,6 +66,13 @@ export default function MyCharacters({ owned, setOwned, onClose, characters = al
                 onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggle(c.id) } }}
               />
               <span className="char-name">{c.name}</span>
+              {c.id in own && (
+                <select className="e-pick" aria-label={`Eidolon for ${c.name}`} value={own[c.id] ?? ''}
+                  onChange={e => setEidolon(c.id, e.target.value)}>
+                  <option value="">E?</option>
+                  {[0, 1, 2, 3, 4, 5, 6].map(n => <option key={n} value={n}>E{n}</option>)}
+                </select>
+              )}
             </div>
           ))}
           {list.length === 0 && <p className="muted">No characters match.</p>}
