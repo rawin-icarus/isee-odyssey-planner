@@ -35,17 +35,20 @@ test('invalid place returns same plan', () => {
   const p = withSlots(fxPlan({ roster: ['kafka'] }), { '1': ['kafka'] })
   expect(reduce(p, { type: 'place', stageId: '1', slot: 1, charId: 'kafka' })).toBe(p)
 })
-test('remove keeps slots', () => {
-  const p = withSlots(fxPlan({ roster: ['kafka'] }), { '1': ['kafka'] })
+test('removing from the roster also takes the character out of every stage', () => {
+  const p = withSlots(fxPlan({ roster: ['kafka', 'ff'] }), { '1': ['kafka', 'ff'], '2': [null, 'kafka'] })
   const r = reduce(p, { type: 'toggleRoster', charId: 'kafka' })
   expect(r.roster).not.toContain('kafka')
-  expect(r.slots['1'][0]).toBe('kafka')
+  expect(r.slots['1']).toEqual([null, 'ff', null, null])
+  expect(r.slots['2'][1]).toBeNull()
 })
-test('changing friend keeps slots', () => {
+test('changing or clearing the friend takes the old friend out of every stage', () => {
   const p = withSlots(fxPlan({ friend: 'kafka' }), { '1': ['kafka'] })
   const r = reduce(p, { type: 'setFriend', charId: 'ff' })
   expect(r.friend).toBe('ff')
-  expect(r.slots['1'][0]).toBe('kafka')
+  expect(r.slots['1'][0]).toBeNull()
+  const p2 = withSlots(fxPlan({ friend: 'kafka' }), { '3': [null, 'kafka'] })
+  expect(reduce(p2, { type: 'setFriend', charId: null }).slots['3'][1]).toBeNull()
 })
 test('banned friend rejected', () => {
   const p = fxPlan()

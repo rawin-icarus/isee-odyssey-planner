@@ -66,20 +66,29 @@ const setSlot = (slots: Plan['slots'], ref: SlotRef, id: string | null): Plan['s
   return { ...slots, [ref.stageId]: arr }
 }
 
+/** Takes a character out of every stage slot (used when it leaves the roster or stops being the friend). */
+const dropEverywhere = (slots: Plan['slots'], id: string): Plan['slots'] =>
+  Object.fromEntries(Object.entries(slots).map(([k, arr]) => [k, arr.map(x => (x === id ? null : x))]))
+
 /** Enforces the rules: an action that breaks them returns the same plan object. */
 export function planReducer(ctx: PlanCtx) {
   return (plan: Plan, action: PlanAction): Plan => {
     const { period, catalog, owned } = ctx
     switch (action.type) {
       case 'toggleRoster': {
-        if (plan.roster.includes(action.charId)) return { ...plan, roster: plan.roster.filter(id => id !== action.charId) }
+        if (plan.roster.includes(action.charId)) {
+          const slots = plan.friend === action.charId ? plan.slots : dropEverywhere(plan.slots, action.charId)
+          return { ...plan, roster: plan.roster.filter(id => id !== action.charId), slots }
+        }
         if (!canAddToRoster(plan, period, action.charId, owned, catalog).ok) return plan
         return { ...plan, roster: [...plan.roster, action.charId] }
       }
       case 'setFriend': {
-        if (action.charId === null) return { ...plan, friend: null }
+        const old = plan.friend
+        const freed = (slots: Plan['slots']) => (old && old !== action.charId && !plan.roster.includes(old) ? dropEverywhere(slots, old) : slots)
+        if (action.charId === null) return { ...plan, friend: null, slots: freed(plan.slots) }
         if (!canSetFriend(plan, period, action.charId, catalog).ok) return plan
-        return { ...plan, friend: action.charId }
+        return { ...plan, friend: action.charId, slots: freed(plan.slots) }
       }
       case 'place': {
         const target = { stageId: action.stageId, slot: action.slot }
