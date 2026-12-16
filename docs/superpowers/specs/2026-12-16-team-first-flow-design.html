@@ -1,0 +1,197 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Team-first planning flow – design</title>
+<style>
+:root{--gold:#a8822f;--g2:#d9b25c;--bg:#141519;--s1:#1c1d22;--s2:#24262c;--ln:#33353d;--tx:#e6e7ea;--mu:#8b8d96;--teal:#3fb6a8;--red:#d9605a}
+*{box-sizing:border-box}body{margin:0;background:#f7f6f2;color:#22231f;font:15px/1.6 "Segoe UI",Inter,system-ui,sans-serif}
+.wrap{display:grid;grid-template-columns:220px minmax(0,900px);gap:40px;max-width:1200px;margin:0 auto;padding:32px 24px 80px}
+nav{position:sticky;top:20px;align-self:start;font-size:13px;display:flex;flex-direction:column;gap:2px}
+nav b{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:#8a8778;margin-bottom:6px}
+nav a{color:#3d3e38;text-decoration:none;padding:4px 8px;border-radius:6px}nav a:hover{background:#ecebe4}
+nav a span{display:inline-block;width:20px;color:var(--gold);font-weight:600}
+main{background:#fff;border:1px solid #e6e4dc;border-radius:12px;padding:36px 44px}
+h1{font-size:26px;margin:0 0 6px}.sub{color:#77786e;font-size:13px;margin:0 0 22px}
+h2{font-size:19px;margin:38px 0 10px;padding-top:14px;border-top:1px solid #eeece5;scroll-margin-top:16px}
+h2 .n{color:var(--gold);margin-right:8px}
+h3{font-size:16px;margin:24px 0 8px;padding:8px 12px;background:#faf6ea;border-left:3px solid var(--gold);border-radius:0 8px 8px 0}
+code{font:12.5px/1.5 Consolas,"Cascadia Mono",monospace;background:#f2f1eb;padding:1px 5px;border-radius:4px}
+ul{padding-left:22px}li{margin:4px 0}strong{color:#14150f}
+.hero{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:18px 0}
+.hero div{background:#faf6ea;border:1px solid #efe5c8;border-radius:10px;padding:12px 14px;font-size:13.5px}
+.hero b{display:block;font-size:22px;color:var(--gold)}
+.cols{display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px}
+.box{border:1px solid #e6e4dc;border-radius:10px;padding:12px 14px;font-size:13.5px}
+.box h4{margin:0 0 6px;font-size:12px;letter-spacing:.06em;text-transform:uppercase}
+.box.ok h4{color:#3d7a4a}.box.no h4{color:#8a8778}.box.bad h4{color:#b3443e}
+.box ul{margin:0;padding-left:18px}
+.appr{display:grid;gap:10px}.appr div{border:1px solid #e6e4dc;border-radius:10px;padding:12px 14px;font-size:14px}
+.appr .pick{border-color:var(--gold);background:#fffaf0}.appr .pick::before{content:"✓ Chosen";float:right;color:var(--gold);font-weight:600;font-size:12px}
+.appr .out{opacity:.6}
+.call{background:#fff8e8;border:1px solid #efd9a6;border-radius:10px;padding:10px 14px;font-size:14px;margin:12px 0}
+.call b{color:#8a6420}
+table{border-collapse:collapse;width:100%;font-size:14px;margin:8px 0}td,th{border-bottom:1px solid #eeece5;padding:7px 8px;text-align:left;vertical-align:top}th{font-size:12px;color:#77786e;text-transform:uppercase;letter-spacing:.05em}
+
+/* ---------- mockups in the site's dark minimal + gold style ---------- */
+.mock{background:var(--bg);color:var(--tx);border-radius:12px;padding:16px;margin:14px 0;font-size:13px;border:1px solid #2a2c33}
+.mock .cap{font-size:11px;color:var(--mu);text-transform:uppercase;letter-spacing:.08em;margin-bottom:10px}
+.mk-bar{display:flex;align-items:center;gap:10px;background:var(--s1);border:1px solid var(--ln);border-radius:8px;padding:8px 12px;margin-bottom:12px}
+.mk-bar .cnt{font-weight:700;font-size:16px}.mk-bar .mu{color:var(--mu);flex:1}
+.btn{border:1px solid var(--ln);border-radius:6px;padding:4px 10px;color:var(--tx);background:var(--s2);font-size:12px;white-space:nowrap}
+.btn.pr{background:var(--gold);border-color:var(--gold);color:#141519;font-weight:600}
+.teams{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:14px}
+.team{background:var(--s1);border:1px solid var(--ln);border-radius:10px;padding:8px 10px}
+.team.sel{border-color:var(--g2);box-shadow:0 0 0 1px var(--g2),0 0 14px rgba(217,178,92,.25)}
+.team .tn{font-size:11px;color:var(--mu);margin-bottom:6px;display:flex;justify-content:space-between}
+.team.sel .tn{color:var(--g2)}
+.spots{display:flex;gap:6px}
+.p{width:40px;height:40px;border-radius:8px;position:relative;display:grid;place-items:center;font-weight:700;font-size:13px;color:#fff;flex:none}
+.p.e{background:transparent;border:1px dashed #44464f}
+.p .b{position:absolute;font-size:9px;line-height:1;padding:2px 3px;border-radius:4px;background:#0d0e11;border:1px solid var(--ln)}
+.p .tr{top:-4px;right:-4px}.p .bl{bottom:-4px;left:-4px}.p .br{bottom:-4px;right:-4px}
+.p.fo{box-shadow:0 0 0 2px var(--g2)}.p.fw{box-shadow:0 0 0 2px var(--teal)}
+.p.dim{filter:grayscale(1) brightness(.45)}
+.p.gap{background:transparent;border:2px solid var(--red);animation:pulse 1.4s ease-out 1}
+@keyframes pulse{0%{box-shadow:0 0 0 0 rgba(217,96,90,.6)}100%{box-shadow:0 0 0 10px rgba(217,96,90,0)}}
+.c1{background:#b8524a}.c2{background:#4a6fb8}.c3{background:#7a4ab8}.c4{background:#3f9a7a}.c5{background:#b8904a}.c6{background:#4a9ab8}.c7{background:#9a4a7a}.c8{background:#6a7a3f}
+.row2{display:flex;gap:24px;margin-bottom:12px;flex-wrap:wrap}
+.sec{font-size:11px;color:var(--g2);text-transform:uppercase;letter-spacing:.08em;margin:0 0 6px}
+.grid{display:flex;flex-wrap:wrap;gap:8px}
+.ann{color:var(--g2);font-size:12px;margin-left:6px}
+.stg{display:grid;grid-template-columns:250px 1fr;gap:12px}
+.pool{background:var(--s1);border:1px solid var(--ln);border-radius:10px;padding:10px}
+.trow{display:flex;align-items:center;gap:6px;padding:6px;border-radius:8px;margin-bottom:4px}
+.trow.sel{background:rgba(217,178,92,.12);box-shadow:inset 0 0 0 1px var(--g2)}
+.grip{width:14px;color:var(--mu);font-size:14px;text-align:center;cursor:grab}
+.trow .p{width:34px;height:34px;font-size:11px}
+.cards{display:grid;grid-template-columns:1fr 1fr;gap:10px;align-content:start}
+.card{background:var(--s1);border:1px solid var(--ln);border-radius:10px;padding:10px}
+.card.over{border-color:var(--g2);box-shadow:0 0 0 1px var(--g2)}
+.card .h{display:flex;justify-content:space-between;margin-bottom:8px;font-size:12px}.card .h span:last-child{color:var(--mu)}
+.toast{display:inline-block;background:#2b2d34;border:1px solid var(--ln);border-radius:8px;padding:6px 12px;font-size:12px;margin-top:10px}
+.legend{display:flex;gap:14px;flex-wrap:wrap;color:var(--mu);font-size:11px;margin-top:10px}
+.flow{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:12px 0}
+.flow div{background:#faf6ea;border:1px solid #efe5c8;border-radius:8px;padding:8px 12px;font-size:13.5px}
+.flow i{color:var(--gold);font-style:normal;font-size:18px}
+@media(max-width:900px){.wrap{grid-template-columns:1fr}nav{display:none}main{padding:22px}.teams,.cols,.hero{grid-template-columns:1fr}.stg{grid-template-columns:1fr}}
+</style></head><body><div class="wrap">
+<nav><b>Sections</b>
+<a href="#why"><span>1</span> Intent and why</a><a href="#goals"><span>2</span> Goals and limits</a><a href="#approach"><span>3</span> Approaches</a>
+<a href="#roster"><span>4</span> Roster tab</a><a href="#stages"><span>5</span> Stages tab</a><a href="#motion"><span>6</span> Motion</a>
+<a href="#data"><span>7</span> Saving and links</a><a href="#calls"><span>8</span> Calls to check</a><a href="#builder"><span>9</span> Left to the builder</a></nav>
+<main>
+<h1>Team-first planning flow</h1>
+<p class="sub">Design · 2026-12-16 · Approved · Builds on the main planner design. Mockups use placeholder colored tiles instead of portraits.</p>
+
+<h2 id="why"><span class="n">1</span>Intent and why</h2>
+<p>Most players think in <strong>teams</strong> ("my Firefly team", "my Acheron team"), not single characters. Today the planner makes them pick 24 characters one by one, then fill 48 stage slots one at a time. This change makes it work the way players think:</p>
+<div class="flow"><div>Build 6 teams on the Roster tab</div><i>→</i><div>Drop whole teams onto stages</div><i>→</i><div>Swap single characters to fine-tune</div></div>
+<div class="hero"><div><b>6 × 4</b>6 teams of 4 = the 24-character roster</div><div><b>12 × 4</b>12 stages × 4 slots = 48 slots</div><div><b>× 2</b>each team played on 2 stages fills the run exactly</div></div>
+<p><strong>Success:</strong> a player builds 6 teams, fills all 12 stages in about 12 drops, then tweaks a few stages by swapping single characters.</p>
+
+<h2 id="goals"><span class="n">2</span>Goals and limits</h2>
+<div class="cols">
+<div class="box ok"><h4>Goals</h4><ul><li>Roster tab = <strong>6 fixed team boxes of 4</strong>. Your roster is everyone in them.</li><li>Stages pool shows the 6 teams. Drag a team, or tap it and then tap a stage.</li><li>Single-character edits on stages work as today.</li><li>Teams are saved with the plan and come back from a shared plan link.</li></ul></div>
+<div class="box no"><h4>Not doing</h4><ul><li>A separate "saved team" link.</li><li>Team names, more or fewer than 6 teams, suggestions.</li><li>One character in two teams (swap a shared support in on the stage instead).</li><li>Changes to Overview or the PNG export.</li></ul></div>
+<div class="box bad"><h4>Would be a failure</h4><ul><li>Losing an existing saved plan, or breaking old share links.</li><li>Silently placing someone with no uses left, or silently dropping them.</li><li>Anything that can't be done by tapping on a phone.</li></ul></div>
+</div>
+<p><strong>Rules unchanged:</strong> 24 cap, bans and Fairwind, trials always allowed, one friend pick, max 2 uses per character, no duplicate in a stage, the unchosen fork route doesn't count. Style stays minimal + gold. Motion follows the apple-design skill.</p>
+
+<h2 id="approach"><span class="n">3</span>Approaches</h2>
+<div class="appr">
+<div class="pick"><strong>A. Teams are part of the saved plan.</strong> The plan stores 6 boxes of 4, and the roster is derived from them. The share link keeps its format, with the roster list written in team order so teams can be rebuilt. One source of truth, nothing to sync.</div>
+<div><strong>B. Teams as a grouping on top of today's roster.</strong> Fewer files change, but roster and teams must be kept in sync (a source of bugs), and shared links lose the teams.</div>
+<div class="out"><strong>C. Teams as a new field in the share link.</strong> Ruled out: you want the link unchanged and no team-link feature.</div>
+</div>
+
+<h2 id="roster"><span class="n">4</span>Roster tab: team builder</h2>
+<div class="mock"><div class="cap">Roster tab · PC (3 × 2 boxes; 2 columns on phone)</div>
+<div class="mk-bar"><span class="cnt">18/24</span><span class="mu">Tap a team, then tap characters to fill it.</span><span class="btn">Clear roster</span><span class="btn">Next: Stages →</span></div>
+<div class="teams">
+<div class="team"><div class="tn"><span>Team 1</span><span>4/4</span></div><div class="spots"><div class="p c1 fo">A</div><div class="p c2">B</div><div class="p c3">C<span class="b tr">T</span></div><div class="p c4">D</div></div></div>
+<div class="team"><div class="tn"><span>Team 2</span><span>4/4</span></div><div class="spots"><div class="p c5">E</div><div class="p c6 fw">F</div><div class="p c7">G<span class="b tr">F</span></div><div class="p c8">H</div></div></div>
+<div class="team"><div class="tn"><span>Team 3</span><span>4/4</span></div><div class="spots"><div class="p c2">I</div><div class="p c4">J</div><div class="p c1">K</div><div class="p c6">L</div></div></div>
+<div class="team"><div class="tn"><span>Team 4</span><span>4/4</span></div><div class="spots"><div class="p c3">M</div><div class="p c5 fo">N</div><div class="p c8">O</div><div class="p c7">P</div></div></div>
+<div class="team sel"><div class="tn"><span>Team 5 · selected</span><span>2/4</span></div><div class="spots"><div class="p c6">Q</div><div class="p c1">R</div><div class="p e"></div><div class="p e"></div></div></div>
+<div class="team"><div class="tn"><span>Team 6</span><span>0/4</span></div><div class="spots"><div class="p e"></div><div class="p e"></div><div class="p e"></div><div class="p e"></div></div></div>
+</div>
+<div class="row2"><div><p class="sec">Trial characters</p><div class="grid"><div class="p c3">C<span class="b tr">T</span><span class="b br">T1</span></div><div class="p c4">S<span class="b tr">T</span></div><div class="p c2">U<span class="b tr">T</span></div><div class="p c5">V<span class="b tr">T</span></div></div></div>
+<div><p class="sec">Friend</p><div class="grid" style="align-items:center"><div class="p c7">G<span class="b tr">F</span></div><span class="btn">E2 ▾</span><span class="btn">Change</span><span class="btn">Remove</span></div></div></div>
+<p class="sec">Your characters <span class="ann">✓ + team number = already in a team · tap = add to selected team</span></p>
+<div class="grid"><div class="p c1 fo">A<span class="b br">T1</span></div><div class="p c2">B<span class="b br">T1</span></div><div class="p c6">W</div><div class="p c8">X</div><div class="p c4 dim">Y</div><div class="p c5">Z</div><div class="p c3">M<span class="b br">T4</span></div><div class="p c7">Ω</div><div class="p c2 dim">Φ</div><div class="p c6">Ψ</div></div>
+<div class="legend"><span>Gold ring = Fortune</span><span>Teal ring = Fairwind</span><span>T = trial · F = friend</span><span>Grey = banned</span><span>Dashed = empty spot</span></div>
+</div>
+<h3>How it works</h3>
+<ul>
+<li><strong>Tap to fill:</strong> tap a box to select it (gold outline). Tapping a character adds them to its next empty spot. When it's full, the selection jumps to the next box with room. With no box selected, a tap adds to the first box with room, like today's click-to-add.</li>
+<li><strong>Drag also works:</strong> drag from the grid into a spot. Drag between spots or boxes to move (onto an empty spot) or swap (onto a filled one). Drag back to the grid to remove.</li>
+<li><strong>Remove:</strong> tap a character in a box, or tap a picked character in the grid. They leave the roster and every stage, as today.</li>
+<li><strong>Friend:</strong> picked as today, then takes a spot in the selected box (or the first with room) with the F badge. Changing the friend reuses the same spot. The Eidolon picker stays in the Friend section.</li>
+<li><strong>Full:</strong> at 24/24 the existing "Roster full" message shows. Clear roster empties all 6 boxes (with the existing confirm).</li>
+<li>Not-owned characters (from a shared plan) stay in their boxes with the "not owned" marker, and are still listed for removal.</li>
+</ul>
+
+<h2 id="stages"><span class="n">5</span>Stages tab: drop teams</h2>
+<div class="mock"><div class="cap">Stages tab · Team 2 was dropped on Stage 4, but H had no uses left</div>
+<div class="stg">
+<div class="pool"><p class="sec">Your teams</p>
+<div class="trow"><span class="grip">⋮⋮</span><div class="p c1 fo">A<span class="b br">0</span></div><div class="p c2">B<span class="b br">0</span></div><div class="p c3">C<span class="b br">0</span></div><div class="p c4">D<span class="b br">0</span></div></div>
+<div class="trow sel"><span class="grip">⋮⋮</span><div class="p c5">E<span class="b br">1</span></div><div class="p c6 fw">F<span class="b br">1</span></div><div class="p c7">G<span class="b br">1</span></div><div class="p c8 dim">H<span class="b br">0</span></div></div>
+<div class="trow"><span class="grip">⋮⋮</span><div class="p c2">I<span class="b br">2</span></div><div class="p c4">J<span class="b br">2</span></div><div class="p c1">K<span class="b br">2</span></div><div class="p c6">L<span class="b br">2</span></div></div>
+<div class="trow"><span class="grip">⋮⋮</span><div class="p c3">M<span class="b br">2</span></div><div class="p c5 fo">N<span class="b br">2</span></div><div class="p c8">O<span class="b br">2</span></div><div class="p c7">P<span class="b br">2</span></div></div>
+<div class="trow"><span class="grip">⋮⋮</span><div class="p c6">Q<span class="b br">2</span></div><div class="p c1">R<span class="b br">2</span></div><div class="p e"></div><div class="p e"></div></div>
+<div class="trow"><span class="grip">⋮⋮</span><div class="p e"></div><div class="p e"></div><div class="p e"></div><div class="p e"></div></div>
+<div class="legend"><span>⋮⋮ grip = whole team</span><span>Number = uses left</span></div>
+</div>
+<div class="cards">
+<div class="card"><div class="h"><span>Stage 1</span><span>normal</span></div><div class="spots"><div class="p c1 fo">A</div><div class="p c2">B</div><div class="p c3">C</div><div class="p c4">D</div></div></div>
+<div class="card"><div class="h"><span>Stage 2</span><span>normal</span></div><div class="spots"><div class="p c1 fo">A</div><div class="p c2">B</div><div class="p c3">C</div><div class="p c4">D</div></div></div>
+<div class="card"><div class="h"><span>Stage 3 · Argenti</span><span>elite</span></div><div class="spots"><div class="p c5">E</div><div class="p c6 fw">F</div><div class="p c7">G</div><div class="p c8">H</div></div></div>
+<div class="card over"><div class="h"><span>Stage 4</span><span>normal</span></div><div class="spots"><div class="p c5">E</div><div class="p c6 fw">F</div><div class="p c7">G</div><div class="p gap"></div></div></div>
+</div></div>
+<div class="toast">Placed Team 2 on Stage 4 · H: no uses left</div>
+</div>
+<h3>How it works</h3>
+<ul>
+<li><strong>Pool = 6 team rows.</strong> Each portrait still shows uses left, badges and warnings. Filters/search stay and dim non-matching portraits. On phones it's still the pull-up drawer.</li>
+<li><strong>Place a team:</strong> drag the row's grip onto a stage card, or tap the grip (the row turns gold) and then tap a stage card. This <strong>replaces</strong> the stage's current team, like today's stage-to-stage copy.</li>
+<li><strong>Used up:</strong> everyone who can go is placed. The used-up character's slot stays empty with a red outline that pulses once, and a message names them.</li>
+<li><strong>Single characters, unchanged:</strong> drag a portrait out of a row into a slot, or tap it then tap a slot. Drag between slots to move or swap. Drag back to the pool to remove. <strong>Click a placed character = remove</strong>. A tap-swap is remove + re-add (your call).</li>
+<li>Unchanged: the stage-to-stage team grip, "select a stage, then tap characters", the route map, notes and the status strip.</li>
+</ul>
+
+<h2 id="motion"><span class="n">6</span>Motion (apple-design, motion only)</h2>
+<ul>
+<li>A dropped team fills its 4 slots with a short stagger: about 30–40 ms apart, ~180 ms each, using the existing ease <code>cubic-bezier(.2,.8,.2,1)</code>.</li>
+<li>Dragging a team row shows the existing team overlay (a row of portraits).</li>
+<li>With reduced motion on: no stagger, no pulse, instant fills.</li>
+</ul>
+
+<h2 id="data"><span class="n">7</span>Saving and links</h2>
+<table>
+<tr><th>What</th><th>How</th></tr>
+<tr><td>Plan</td><td>Gains <code>teams</code>: 6 lists of 4. Team count = roster size ÷ stage slots (24 ÷ 4), so it comes from the data.</td></tr>
+<tr><td>Roster</td><td>Derived from the teams. The friend stays in <code>plan.friend</code>, and their team spot shows where they sit. All rule functions keep their meaning.</td></tr>
+<tr><td>Old saved plans</td><td>Load with their roster filled into the boxes in order, 4 per box, then the friend. Nothing is lost.</td></tr>
+<tr><td>Share link</td><td>Same <code>#plan=</code> shape and fields. The roster list is written in team order, with blanks for empty spots and the friend at its spot, so teams rebuild on open. Old links open by filling boxes in order.</td></tr>
+</table>
+<div class="call"><b>Flagged for you:</b> what's inside the roster list in the link changes slightly (team order + blanks). The link looks the same, and old and new links both open.</div>
+
+<h2 id="calls"><span class="n">8</span>Calls I made: check these</h2>
+<ul>
+<li>Moving a character between team boxes doesn't touch stages. Only removing them from the roster clears their stage slots.</li>
+<li>A team with fewer than 4 can still be dropped. Its empty spots leave stage slots empty.</li>
+<li>A team's spot order = the stage slot order when dropped.</li>
+<li>While a team row is selected, tapping a stage card places the team (instead of selecting the stage). Escape or tapping the row again clears it.</li>
+<li>Dropping on a stage that already has a team replaces it without a confirm (as today's copy does).</li>
+<li>If the friend is removed or changed, their spot empties or takes the new friend.</li>
+<li>If a period ever sets <code>trialsCountTowardRoster: false</code>, the 24 spots may show fewer than 24 counted. That's acceptable for now.</li>
+</ul>
+
+<h2 id="builder"><span class="n">9</span>Left to the builder</h2>
+<ul>
+<li>Action names and reducer shape, and keeping <code>roster</code> in sync with <code>teams</code>.</li>
+<li>A partial-place rule next to <code>placeTeam</code> in <code>src/rules/stages.ts</code>: places who it can and returns who was skipped and why.</li>
+<li>dnd ids for team rows and spots (extend <code>src/ui/stages/dnd.ts</code>). The Roster tab gets its own <code>DndContext</code>.</li>
+<li>Component split (e.g. <code>TeamBox</code>, <code>TeamRow</code>), CSS, test layout. Tests first for: team actions, roster derivation and cap, friend handling, old-plan migration, share-link round trip (incl. old links), partial placement, and tap + drag UI on both tabs.</li>
+<li>Update help text and the main design doc §5 once built.</li>
+</ul>
+</main></div></body></html>
