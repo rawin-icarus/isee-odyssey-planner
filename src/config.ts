@@ -8,4 +8,4 @@ export const SOURCE_URL = 'https://www.hoyolab.com/article/47788144'
  * Cloudflare Turnstile site key (public). Paste the real one from the dashboard after creating the widget.
  * Empty in production hides the "Send feedback" link. Dev and tests use Cloudflare's always-pass test key.
  */
-export const TURNSTILE_SITE_KEY = import.meta.env.DEV ? '1x00000000000000000000AA' : ''
+export const TURNSTILE_SITE_KEY = import.meta.env.DEV ? '1x00000000000000000000AA' : '0x4AAAAAAGyKVQ8I1-k8tVXm'
