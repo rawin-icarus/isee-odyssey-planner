@@ -1,6 +1,6 @@
 import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { useEffect } from 'react'
+import { useEffect, type ComponentType } from 'react'
 import type { CaptchaProps } from './Turnstile'
 import FeedbackDialog from './FeedbackDialog'
 
@@ -10,12 +10,17 @@ function FakeCaptcha({ onToken }: CaptchaProps) {
   return <div data-testid="captcha" />
 }
 
-function setup(opts: { planUrl?: string | null; result?: string; enabled?: boolean } = {}) {
+function BrokenCaptcha({ onError }: CaptchaProps) {
+  useEffect(() => { onError() }, [onError])
+  return null
+}
+
+function setup(opts: { planUrl?: string | null; result?: string; enabled?: boolean; captcha?: ComponentType<CaptchaProps> } = {}) {
   mounts = 0
   const send = vi.fn(async () => (opts.result ?? 'ok') as never)
   const onClose = vi.fn()
   render(
-    <FeedbackDialog planUrl={opts.planUrl ?? null} onClose={onClose} captcha={FakeCaptcha} send={send}
+    <FeedbackDialog planUrl={opts.planUrl ?? null} onClose={onClose} captcha={opts.captcha ?? FakeCaptcha} send={send}
       checkEnabled={async () => opts.enabled ?? true} />,
   )
   return { send, onClose, user: userEvent.setup() }
@@ -93,6 +98,21 @@ describe('FeedbackDialog', () => {
     setup({ enabled: false })
     expect(await screen.findByText('Feedback is paused right now. Please try again later.')).toBeInTheDocument()
     expect(screen.queryByLabelText("What happened, or what's your idea?")).not.toBeInTheDocument()
+  })
+
+  it('explains when the spam check cannot load', async () => {
+    setup({ captcha: BrokenCaptcha })
+    expect(await screen.findByText(/The spam check couldn't load/)).toBeInTheDocument()
+  })
+
+  it('does not drop a half-written message on Escape or a backdrop click', async () => {
+    const { user, onClose } = setup()
+    await user.type(await messageBox(), 'Half a report')
+    await user.keyboard('{Escape}')
+    await user.pointer({ keys: '[MouseLeft]', target: document.querySelector('.overlay')! })
+    expect(onClose).not.toHaveBeenCalled()
+    await user.click(screen.getByRole('button', { name: 'Close' }))
+    expect(onClose).toHaveBeenCalled()
   })
 
   it('closes on Escape', async () => {

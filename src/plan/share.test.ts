@@ -53,3 +53,12 @@ test('friend Eidolon survives a share link, and old links without it still load'
   expect(decodePlan(encodePlan(p), periods)?.friendE).toBe(6)
   expect(decodePlan(encodePlan(fxPlan({ friend: 'kafka' })), periods)?.friendE ?? null).toBeNull()
 })
+
+describe('currentPlanLink', () => {
+  it('always points at the site root, whatever page the visitor is on', async () => {
+    const { currentPlanLink, encodePlan } = await import('./share')
+    history.replaceState(null, '', '/some/page?x=1')
+    const plan = { periodId: 'p1', difficulty: '4', roster: ['1'], friend: null, friendE: null, slots: {}, route: {}, notes: {} } as never
+    expect(currentPlanLink(plan)).toBe(`${location.origin}/#plan=${encodePlan(plan)}`)
+  })
+})

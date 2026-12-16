@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { allCharacters } from '../data/catalog'
-import { shareUrl } from '../plan/share'
+import { currentPlanLink } from '../plan/share'
 import FeedbackDialog from './feedback/FeedbackDialog'
 import Footer from './Footer'
 import Header, { type TabId } from './Header'
@@ -36,7 +36,7 @@ function Planner() {
       <Footer onFeedback={() => setFeedback(true)} />
       {feedback && (
         <FeedbackDialog onClose={() => setFeedback(false)}
-          planUrl={planner.plan.roster.length ? shareUrl(planner.plan, location.origin + location.pathname) : null} />
+          planUrl={planner.plan.roster.length ? currentPlanLink(planner.plan) : null} />
       )}
       {myChars && <MyCharacters owned={planner.owned} setOwned={planner.setOwned} onClose={() => setMyChars(false)} />}
     </div>

@@ -33,6 +33,14 @@ describe('parsePayload', () => {
     expect(parsePayload({ ...ok, website: 'spam.example' }, ORIGIN)?.website).toBe('spam.example')
   })
 
+  it('rejects inherited object keys as a type', () => {
+    for (const type of ['constructor', 'toString', '__proto__']) expect(parsePayload({ ...ok, type }, ORIGIN)).toBeNull()
+  })
+
+  it('keeps the Discord name on one line', () => {
+    expect(parsePayload({ ...ok, discord: 'kai\nPlan: https://evil.example/' }, ORIGIN)?.discord).toBe('kai Plan: https://evil.example/')
+  })
+
   it('labels types', () => {
     expect(TYPE_LABEL).toEqual({ bug: 'Bug', idea: 'Idea', other: 'Other' })
   })

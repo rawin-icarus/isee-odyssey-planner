@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ComponentType, type FormEvent } from 'react'
+import { useCallback, useEffect, useRef, useState, type ComponentType, type FormEvent } from 'react'
 import { DISCORD_MAX, MESSAGE_MAX, TYPE_LABEL, type FeedbackType } from '../../feedback/payload'
 import { feedbackEnabled, sendFeedback, type SendResult } from '../../feedback/send'
 import Turnstile, { type CaptchaProps } from './Turnstile'
@@ -12,6 +12,7 @@ interface Props {
   checkEnabled?: typeof feedbackEnabled
 }
 
+const CAPTCHA_BROKEN = "The spam check couldn't load. Turn off blockers for this site, or try again later."
 const PAUSED = 'Feedback is paused right now. Please try again later.'
 const ERROR_TEXT: Record<Exclude<SendResult, 'ok'>, string> = {
   paused: PAUSED,
@@ -34,7 +35,11 @@ export default function FeedbackDialog({ planUrl, onClose, captcha: Captcha = Tu
   const [error, setError] = useState<string | null>(null)
   const [sent, setSent] = useState(false)
   const [enabled, setEnabled] = useState<boolean | null>(null)
+  const [captchaBroken, setCaptchaBroken] = useState(false)
   const busy = useRef(false)
+  const onCaptchaError = useCallback(() => setCaptchaBroken(true), [])
+  // Escape and backdrop clicks close only when nothing would be lost.
+  const softClose = useCallback(() => { if (message.trim() === '' || sent) onClose() }, [message, sent, onClose])
 
   useEffect(() => {
     let live = true
@@ -43,10 +48,10 @@ export default function FeedbackDialog({ planUrl, onClose, captcha: Captcha = Tu
   }, [checkEnabled])
 
   useEffect(() => {
-    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose() }
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') softClose() }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [onClose])
+  }, [softClose])
 
   const canSend = message.trim() !== '' && token !== null && !sending
 
@@ -62,11 +67,12 @@ export default function FeedbackDialog({ planUrl, onClose, captcha: Captcha = Tu
     if (result === 'ok') { setSent(true); return }
     setError(ERROR_TEXT[result])
     setToken(null)
+    setCaptchaBroken(false)
     setResetKey(k => k + 1)
   }
 
   return (
-    <div className="overlay" onMouseDown={e => { if (e.target === e.currentTarget) onClose() }}>
+    <div className="overlay" onMouseDown={e => { if (e.target === e.currentTarget) softClose() }}>
       <div className="dialog card fb-dialog" role="dialog" aria-modal="true" aria-labelledby="fb-title">
         <div className="dialog-head">
           <h2 id="fb-title">Send feedback</h2>
@@ -106,7 +112,8 @@ export default function FeedbackDialog({ planUrl, onClose, captcha: Captcha = Tu
             <div className="sr-only" aria-hidden="true">
               <label>Website <input type="text" name="website" tabIndex={-1} autoComplete="off" value={website} onChange={e => setWebsite(e.target.value)} /></label>
             </div>
-            <Captcha key={resetKey} onToken={setToken} resetKey={resetKey} />
+            <Captcha key={resetKey} onToken={setToken} onError={onCaptchaError} resetKey={resetKey} />
+            {captchaBroken && <p className="fb-error" role="alert">{CAPTCHA_BROKEN}</p>}
             {error && <p className="fb-error" role="alert">{error}</p>}
             <div className="fb-actions">
               <span className="fb-note">No account needed. We only get what you type here.</span>

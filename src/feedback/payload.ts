@@ -17,7 +17,7 @@ export const PLAN_URL_MAX = 4000
 
 export const TYPE_LABEL: Record<FeedbackType, string> = { bug: 'Bug', idea: 'Idea', other: 'Other' }
 
-const isType = (v: unknown): v is FeedbackType => typeof v === 'string' && v in TYPE_LABEL
+const isType = (v: unknown): v is FeedbackType => typeof v === 'string' && Object.hasOwn(TYPE_LABEL, v)
 
 /** Optional strings default to ''. Anything of the wrong type makes the whole payload invalid. */
 function optional(v: unknown): string | null {
@@ -32,7 +32,8 @@ export function parsePayload(raw: unknown, origin: string): FeedbackPayload | nu
   if (typeof r.message !== 'string' || typeof r.token !== 'string' || !r.token) return null
   const message = r.message.trim()
   if (!message || message.length > MESSAGE_MAX) return null
-  const discord = optional(r.discord)
+  // One line only, so it can't fake extra lines (like "Plan:") in the email.
+  const discord = optional(r.discord)?.replace(/\s+/g, ' ') ?? null
   const planUrl = optional(r.planUrl)
   const website = optional(r.website)
   if (discord === null || planUrl === null || website === null) return null

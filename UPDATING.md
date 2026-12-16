@@ -59,13 +59,13 @@ The footer's "Send feedback" link opens a form. Each message is emailed to you (
    | `FEEDBACK_TO` | Text | your inbox (the one you signed up to Resend with) |
    | `FEEDBACK_ENABLED` | Text | `true` |
 
-   `FEEDBACK_DAILY_CAP` (default `20`) comes from `wrangler.jsonc`. To change it, add it here as a Text variable instead; deploys keep dashboard values.
+   Optional: `FEEDBACK_DAILY_CAP` (Text, default `20` when not set). Keep all these settings in the dashboard only, never in `wrangler.jsonc`: anything declared there overwrites the dashboard on every deploy.
 5. Commit the site key change and push. Then send yourself a test message from the live site.
 
 ### Day to day
 
 - **Pause the form or stop emails:** set `FEEDBACK_ENABLED` to `false`. This takes effect right away with no redeploy, and the form tells visitors feedback is paused. Set it back to `true` to reopen.
-- **Fewer or more emails:** change `FEEDBACK_DAILY_CAP`. After that many emails in a UTC day (07:00 Thailand time), messages are kept without an email.
+- **Fewer or more emails:** add or change `FEEDBACK_DAILY_CAP` in the dashboard. After that many emails in a UTC day (07:00 Thailand time), messages are kept without an email.
 - **Read kept messages:** dashboard → **Storage & databases** → **Workers KV** → `isee-feedback`. The keys starting with `held:` are messages, and each value holds the text. Or ask Claude, through the Cloudflare connector. They delete themselves after 30 days.
 - **Gmail tip:** create a filter on subject `[Feedback]` that applies a label, so feedback is easy to find.
 - **Flood guard:** past 200 kept messages in one day, extra messages are refused politely, so the free storage quota isn't used up.
