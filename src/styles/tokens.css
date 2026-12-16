@@ -1,0 +1,20 @@
+:root {
+  --bg: #111214;
+  --panel: #18191c;
+  --panel-2: #1f2024;
+  --line: #26272c;
+  --text: #e6e7ea;
+  --mute: #8b8d96;
+  --faint: #6c6e77;
+  --gold: #d9b66e;
+  --gold-strong: #ecd08e;
+  --fortune: #f0c75e;
+  --fairwind: #5fd3c2;
+  --elite: #9b8cf5;
+  --boss: #e06a78;
+  --danger: #e88b97;
+  --ok: #7fd3a0;
+  --radius: 10px;
+  --font: "Segoe UI", Inter, system-ui, sans-serif;
+  color-scheme: dark;
+}
