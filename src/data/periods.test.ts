@@ -1,0 +1,50 @@
+import { catalog } from './catalog'
+import { periods, pickDefaultPeriod } from './periods'
+import type { Period } from './types'
+
+const p1 = () => periods.find(p => p.id === 'p1')!
+
+test('every character id in p1 exists in the catalog', () => {
+  const p = p1()
+  for (const id of [...p.trials, ...p.fortune, ...p.fairwind]) expect(catalog.has(id), id).toBe(true)
+})
+
+test('p1 D4 layout: 13 stages, 12 played on either route, 4 slots each', () => {
+  const d = p1().difficulties['4']
+  expect(d.roster).toBe(24)
+  expect(d.maxUses).toBe(2)
+  expect(d.stages).toHaveLength(13)
+  expect(d.stages.filter(s => !s.routeGroup)).toHaveLength(11)
+  expect(d.stages.filter(s => s.routeGroup === '7').map(s => s.id)).toEqual(['7A', '7B'])
+  expect(d.stages.every(s => s.slots === 4)).toBe(true)
+  expect(d.stages.filter(s => s.type === 'boss').map(s => s.id)).toEqual(['10', '11', '12'])
+})
+
+test('p1 bans and enemies match the announcement', () => {
+  const p = p1()
+  expect(p.bannedElements).toEqual(['Imaginary'])
+  expect(p.bannedPaths).toEqual(['The Hunt'])
+  expect(p.trials.map(id => catalog.get(id)!.name)).toEqual(['Phainon', 'Saber', 'Lingsha', 'Robin'])
+  const enemy = (id: string) => p.difficulties['4'].stages.find(s => s.id === id)!.enemy?.name
+  expect(enemy('3')).toBe('Argenti')
+  expect(enemy('7B')).toBe('Yabuli')
+  expect(enemy('12')).toBe('Dark SAM')
+  expect(enemy('1')).toBeUndefined()
+})
+
+const dated = (id: string, start: string, end: string): Period => ({ ...p1(), id, start, end })
+const a = () => dated('a', '2027-02-01', '2027-03-15')
+const b = () => dated('b', '2027-03-16', '2027-04-30')
+
+test('picks the period covering today', () => {
+  expect(pickDefaultPeriod([a(), b()], '2027-03-20').id).toBe('b')
+})
+test('picks the next upcoming when none covers today', () => {
+  expect(pickDefaultPeriod([b(), a()], '2027-01-01').id).toBe('a')
+})
+test('falls back to the undated preview', () => {
+  expect(pickDefaultPeriod([p1(), a()], '2028-01-01').id).toBe('p1')
+})
+test('falls back to the last period', () => {
+  expect(pickDefaultPeriod([a(), b()], '2028-01-01').id).toBe('b')
+})

@@ -1,0 +1,38 @@
+{
+  "id": "p1",
+  "name": "Period 1",
+  "status": "preview",
+  "start": null,
+  "end": null,
+  "bannedElements": ["Imaginary"],
+  "bannedPaths": ["The Hunt"],
+  "trials": ["1408", "1014", "1222", "1309"],
+  "fortune": ["1510", "1407", "1401", "1222", "1221", "1212", "1204", "1101", "1211", "1215"],
+  "fairwind": ["1506", "1504", "1315", "1317"],
+  "rules": {
+    "trialsCountTowardRoster": true,
+    "friendCountsTowardRoster": true,
+    "friendObeysRules": true
+  },
+  "difficulties": {
+    "4": {
+      "roster": 24,
+      "maxUses": 2,
+      "stages": [
+        { "id": "1", "type": "normal", "slots": 4 },
+        { "id": "2", "type": "normal", "slots": 4 },
+        { "id": "3", "type": "elite", "slots": 4, "enemy": { "name": "Argenti" } },
+        { "id": "4", "type": "normal", "slots": 4 },
+        { "id": "5", "type": "elite", "slots": 4, "enemy": { "name": "Memory Zone Meme" } },
+        { "id": "6", "type": "normal", "slots": 4 },
+        { "id": "7A", "type": "elite", "slots": 4, "routeGroup": "7", "enemy": { "name": "SAM" } },
+        { "id": "7B", "type": "elite", "slots": 4, "routeGroup": "7", "enemy": { "name": "Yabuli" } },
+        { "id": "8", "type": "elite", "slots": 4, "enemy": { "name": "Cocolia" } },
+        { "id": "9", "type": "elite", "slots": 4, "enemy": { "name": "Ichor Memosprite" } },
+        { "id": "10", "type": "boss", "slots": 4, "enemy": { "name": "Pom-Pom" } },
+        { "id": "11", "type": "boss", "slots": 4, "enemy": { "name": "Abundant Ebon Deer" } },
+        { "id": "12", "type": "boss", "slots": 4, "enemy": { "name": "Dark SAM" } }
+      ]
+    }
+  }
+}
