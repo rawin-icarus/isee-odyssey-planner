@@ -31,3 +31,12 @@ test('quick ticks in My characters all stick', async () => {
   act(() => { ff.click(); kafka.click() })
   expect(JSON.parse(localStorage.getItem('iop.owned.v1')!)).toEqual({ '1310': null, '1005': null })
 })
+
+test('own plan flags roster members you do not own', async () => {
+  localStorage.setItem('iop.owned.v1', JSON.stringify({ '1005': 0 }))
+  localStorage.setItem('iop.plan.v1.p1', JSON.stringify({ v: 1, periodId: 'p1', difficulty: '4', roster: ['1005', '1310'], friend: null, slots: { '1': ['1310'] }, route: {}, notes: {} }))
+  const userEvent = (await import('@testing-library/user-event')).default
+  render(<App />)
+  await userEvent.setup().click(screen.getByRole('tab', { name: /Stages/ }))
+  expect(screen.getByText('1 not owned by you')).toBeInTheDocument()
+})

@@ -29,6 +29,7 @@ function PoolItem({ id, char, period, plan, owned, problems, selected, onTap }: 
       onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); onTap(id) } }}>
       <Portrait id={id} char={char} size={48} aria-hidden="true" role="presentation"
         usesLeft={left} dimmed={left <= 0} selected={selected} warning={warning}
+        notOwned={problemsFor(problems, id).some(p => p.kind === 'notOwned')}
         trial={period.trials.includes(id)} friend={plan.friend === id}
         fortune={period.fortune.includes(id)} fairwind={period.fairwind.includes(id)} eidolon={owned[id]} />
     </div>

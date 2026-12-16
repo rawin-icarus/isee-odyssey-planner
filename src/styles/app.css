@@ -276,3 +276,4 @@ code, kbd { background: #2a2c32; border-radius: 4px; padding: 0 5px; font-family
   .slot.reject { animation: none; }
   .pool { transition: opacity 150ms ease !important; }
 }
+.crash { max-width: 420px; margin: 80px auto; padding: 20px; display: grid; gap: 12px; text-align: center; }

@@ -4,6 +4,7 @@ import type { OwnedMap } from '../plan/storage'
 export type ImportResult = { ok: true; owned: OwnedMap; unknownIds: string[] } | { ok: false; error: string }
 
 const NOT_JSON = "That isn't the HoYoLAB response. Copy everything from the avatar/info request's Response tab."
+const INDEX = 'This is the index request, which only lists a few characters. In the filter, type avatar/info and copy that one.'
 const NO_LIST = 'No character list found. Make sure you copied the avatar/info request, not another one.'
 
 /** Parses the Battle Chronicle avatar/info response in the browser. Only id and rank (Eidolon) are read. */
@@ -15,8 +16,10 @@ export function parseHoyolab(text: string, catalog: Catalog): ImportResult {
     return { ok: false, error: NOT_JSON }
   }
   if (!json || typeof json !== 'object' || Array.isArray(json)) return { ok: false, error: NOT_JSON }
-  const { retcode, data } = json as { retcode?: unknown; data?: { avatar_list?: unknown } | null }
+  const { retcode, data } = json as { retcode?: unknown; data?: { avatar_list?: unknown; stats?: unknown } | null }
   if (retcode !== 0) return { ok: false, error: `HoYoLAB returned an error (retcode ${String(retcode)}). Refresh Battle Chronicle while logged in and copy again.` }
+  // The index response also has avatar_list (a short showcase) but carries account stats; avatar/info never does.
+  if (data && typeof data === 'object' && 'stats' in data) return { ok: false, error: INDEX }
   const list = data?.avatar_list
   if (!Array.isArray(list)) return { ok: false, error: NO_LIST }
 

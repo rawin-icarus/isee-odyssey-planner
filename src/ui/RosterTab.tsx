@@ -29,6 +29,9 @@ export default function RosterTab({ period, catalog, allCharacters, plan, dispat
       .sort(byRarityThenName),
     [ownedIds, period, catalog, filter])
 
+  // In the roster but neither a trial nor owned (a saved shared plan, a re-import, removed data): show them so they can be taken out.
+  const strays = plan.roster.filter(id => !period.trials.includes(id) && !ownedIds.has(id))
+
   const toggle = (id: string) => {
     if (!plan.roster.includes(id)) {
       const r = canAddToRoster(plan, period, id, ownedIds, catalog)
@@ -100,6 +103,25 @@ export default function RosterTab({ period, catalog, allCharacters, plan, dispat
           <h3 className="sec-title">Borrow any character from a friend</h3>
           <Filters value={friendFilter} onChange={setFriendFilter} />
           <div className="tile-grid">{applyFilter(allCharacters, friendFilter).sort(byRarityThenName).map(c => tile(c, () => pickFriend(c.id), plan.friend === c.id))}</div>
+        </section>
+      )}
+
+      {strays.length > 0 && (
+        <section>
+          <h3 className="sec-title">In your roster but not owned</h3>
+          <p className="muted">Click to take them out of your roster.</p>
+          <div className="tile-row">
+            {strays.map(id => {
+              const c = catalog.get(id)
+              return (
+                <Portrait key={id} id={id} char={c} size={48} notOwned className="picked"
+                  role="button" tabIndex={0} aria-pressed
+                  aria-label={portraitLabel(id, c, ['Not owned by you', 'in roster'])}
+                  onClick={() => dispatch({ type: 'toggleRoster', charId: id })}
+                  onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); dispatch({ type: 'toggleRoster', charId: id }) } }} />
+              )
+            })}
+          </div>
         </section>
       )}
 

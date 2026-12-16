@@ -30,8 +30,16 @@ test('logged out', () => {
     ok: false, error: 'HoYoLAB returned an error (retcode -100). Refresh Battle Chronicle while logged in and copy again.',
   })
 })
-test('wrong request (index)', () => {
-  expect(parseHoyolab('{"retcode":0,"data":{"stats":{},"avatar_list":null}}', cat)).toEqual({
+const INDEX_ERR = 'This is the index request, which only lists a few characters. In the filter, type avatar/info and copy that one.'
+test('wrong request (index), empty list', () => {
+  expect(parseHoyolab('{"retcode":0,"data":{"stats":{},"avatar_list":null}}', cat)).toEqual({ ok: false, error: INDEX_ERR })
+})
+test('wrong request (index) with a character list is still rejected', () => {
+  const text = '{"retcode":0,"data":{"stats":{"active_days":300,"avatar_num":80},"avatar_list":[{"id":1310,"rank":2}]}}'
+  expect(parseHoyolab(text, cat)).toEqual({ ok: false, error: INDEX_ERR })
+})
+test('missing list without stats keeps the generic message', () => {
+  expect(parseHoyolab('{"retcode":0,"data":{}}', cat)).toEqual({
     ok: false, error: 'No character list found. Make sure you copied the avatar/info request, not another one.',
   })
 })

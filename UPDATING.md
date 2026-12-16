@@ -15,7 +15,7 @@ Each challenge period (about every 6 weeks) needs one new JSON file. Pushing it 
    - `trials`, `fortune`, `fairwind`: lists of **character IDs**. Find an ID by searching the name in `src/data/characters.json`.
    - `rules`: the three yes/no switches (trials count toward the roster, the friend counts toward the roster, the friend obeys the bans).
    - `difficulties["4"].stages`: each stage's `type` (`normal`, `elite` or `boss`) and `enemy`. Stages that share a `routeGroup` are a fork: players play one of them.
-3. Run `npm test`. It fails if any ID in the period file doesn't exist, so typos are caught.
+3. Run `npm test`. It checks every period file: unknown character IDs, a missing `rules` or `difficulties["4"]`, duplicate stage IDs, and forks with only one stage. The deploy build runs the same tests, so a broken file can't go live.
 4. Check it with `npm run dev`, then commit and push.
 
 ## 2. Add a new character

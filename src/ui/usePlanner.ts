@@ -65,8 +65,8 @@ export function usePlanner(periods: Period[] = defaultPeriods, catalog: Catalog 
   const leaveShared = useCallback(() => { setShared(null); clearHash() }, [])
 
   const problems = useMemo(
-    () => findProblems(plan, period, catalog, shared ? owned$ : undefined),
-    [plan, period, catalog, shared, owned$])
+    () => findProblems(plan, period, catalog, owned$),
+    [plan, period, catalog, owned$])
 
   return {
     period, periods, setPeriodId, catalog,

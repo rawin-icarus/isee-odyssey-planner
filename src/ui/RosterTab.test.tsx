@@ -44,3 +44,13 @@ test('trial owned appears once', () => {
   setup(['robin', 'kafka'])
   expect(screen.getAllByRole('button', { name: /^robin-name/ })).toHaveLength(1)
 })
+
+test('roster members you do not own are shown, marked and removable', async () => {
+  const user = setup(['danheng'], fxPlan({ roster: ['kafka', 'gone999'] }))
+  const kafka = screen.getByRole('button', { name: /^kafka-name.*Not owned by you/ })
+  expect(screen.getByRole('button', { name: /Unknown character \(id gone999\)/ })).toBeInTheDocument()
+  expect(screen.getByText('2/24')).toBeInTheDocument()
+  await user.click(kafka)
+  expect(screen.getByText('1/24')).toBeInTheDocument()
+  expect(screen.queryByRole('button', { name: /^kafka-name/ })).toBeNull()
+})

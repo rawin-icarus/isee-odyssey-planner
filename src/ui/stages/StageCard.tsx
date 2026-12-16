@@ -32,6 +32,7 @@ function Slot({ stage, index, charId, catalog, period, plan, owned, problems, se
         onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); onTap(ref) } }}>
         {charId && (
           <Portrait id={charId} char={char} size={48} aria-hidden="true" role="presentation" warning={warning}
+            notOwned={problemsFor(problems, charId).some(p => p.kind === 'notOwned')}
             trial={period.trials.includes(charId)} friend={plan.friend === charId}
             fortune={period.fortune.includes(charId)} fairwind={period.fairwind.includes(charId)} eidolon={owned[charId]} />
         )}
