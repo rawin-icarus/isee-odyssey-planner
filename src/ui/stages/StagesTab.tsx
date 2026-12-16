@@ -6,7 +6,7 @@ import { useEffect, useMemo, useState } from 'react'
 import type { Stage } from '../../data/types'
 import { findProblems, type Problem } from '../../rules/problems'
 import { layoutOf } from '../../rules/roster'
-import { canPlace, copyTeam, planStatus, playedStages, type SlotRef } from '../../rules/stages'
+import { canPlace, dropTeam, planStatus, playedStages, type SlotRef } from '../../rules/stages'
 import Portrait from '../Portrait'
 import type { TabProps } from '../RosterTab'
 import { useToast } from '../Toast'
@@ -44,8 +44,6 @@ export default function StagesTab(props: TabProps & { problems?: Problem[] }) {
   const [rejected, setRejected] = useState<SlotRef | null>(null)
   // Stage picked by clicking its card: tapping a character then fills its next empty slot.
   const [active, setActive] = useState<string | null>(null)
-  // Stage whose team is being copied: the next stage clicked receives it.
-  const [copyFrom, setCopyFrom] = useState<string | null>(null)
   const [draggingTeam, setDraggingTeam] = useState<string | null>(null)
   const layout = layoutOf(plan, period)
   const played = useMemo(() => new Set(playedStages(layout.stages, plan.route).map(s => s.id)), [layout, plan.route])
@@ -53,7 +51,7 @@ export default function StagesTab(props: TabProps & { problems?: Problem[] }) {
   const status = planStatus(plan, period)
 
   useEffect(() => {
-    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') { setSel(null); setActive(null); setCopyFrom(null) } }
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') { setSel(null); setActive(null) } }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
   }, [])
@@ -71,18 +69,17 @@ export default function StagesTab(props: TabProps & { problems?: Problem[] }) {
     return true
   }
 
-  const doCopy = (from: string, to: string) => {
+  // Dropping a team: copy it, or move it when someone has no use left for a copy.
+  const doDropTeam = (from: string, to: string) => {
     if (from === to) return
-    const r = copyTeam(plan, period, catalog, from, to)
+    const r = dropTeam(plan, period, catalog, from, to)
     if (!r.ok) {
       toast(r.charId ? `${catalog.get(r.charId)?.name ?? r.charId}: ${r.reason}` : r.reason)
       return
     }
-    dispatch({ type: 'copyTeam', from, to })
-    toast(`Copied stage ${from}'s team to stage ${to}`)
-    setCopyFrom(null)
+    dispatch({ type: r.kind === 'move' ? 'moveTeam' : 'copyTeam', from, to })
+    toast(r.kind === 'move' ? `Moved stage ${from}'s team to stage ${to} (no uses left to copy)` : `Copied stage ${from}'s team to stage ${to}`)
   }
-  const startCopy = (id: string) => { setSel(null); setActive(null); setCopyFrom(c => (c === id ? null : id)) }
 
   const emptySlots = (s: Stage) => Array.from({ length: s.slots }, (_, i) => i).filter(i => !plan.slots[s.id]?.[i])
   const fillActive = (stageId: string, charId: string) => {
@@ -98,7 +95,6 @@ export default function StagesTab(props: TabProps & { problems?: Problem[] }) {
   }
   const selectStage = (id: string) => {
     setSel(null)
-    if (copyFrom) { doCopy(copyFrom, id); return }
     const stage = layout.stages.find(s => s.id === id)
     // Clicking the route you aren't on switches to it (and selects it, ready to fill).
     if (stage?.routeGroup && !played.has(id)) {
@@ -116,7 +112,6 @@ export default function StagesTab(props: TabProps & { problems?: Problem[] }) {
   // A picked character goes into the clicked slot; otherwise clicking a placed character takes it out.
   // (Moving between slots is done by dragging.)
   const tapSlot = (ref: SlotRef) => {
-    if (copyFrom) { doCopy(copyFrom, ref.stageId); return }
     if (sel) { tryPlace(ref, sel.charId); setSel(null); return }
     if (plan.slots[ref.stageId]?.[ref.slot]) dispatch({ type: 'clear', stageId: ref.stageId, slot: ref.slot })
   }
@@ -138,7 +133,7 @@ export default function StagesTab(props: TabProps & { problems?: Problem[] }) {
     const raw = e.active.data.current as (DragData | TeamDrag | undefined)
     if (raw && 'team' in raw) {
       const to = e.over ? stageOfDrop(String(e.over.id)) : null
-      if (to) doCopy(raw.team, to)
+      if (to) doDropTeam(raw.team, to)
       return
     }
     const data = raw
@@ -174,17 +169,11 @@ export default function StagesTab(props: TabProps & { problems?: Problem[] }) {
                 {sec.stages.map(s => (
                   <StageCard key={s.id} stage={s} played={played.has(s.id)} plan={plan} period={period} catalog={catalog} owned={owned}
                     problems={problems} selected={null} rejected={rejected} onTapSlot={tapSlot} dispatch={dispatch}
-                    active={active === s.id} onSelectStage={selectStage} copySource={copyFrom === s.id} onCopy={startCopy} />
+                    active={active === s.id} onSelectStage={selectStage} />
                 ))}
               </div>
             </section>
           ))}
-          {copyFrom && (
-            <div className="copy-banner" role="status">
-              Click a stage to copy stage {copyFrom}'s team there · Esc to cancel
-              <button type="button" className="btn small" onClick={() => setCopyFrom(null)}>Cancel</button>
-            </div>
-          )}
           {onNext && (
             <div className="next-row">
               <button type="button" className={`btn ${status.filled === status.total ? 'primary' : ''}`} onClick={onNext}>Next: Overview →</button>

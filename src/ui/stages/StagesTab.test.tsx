@@ -184,24 +184,9 @@ test('Clear stages asks first, then empties every stage', async () => {
   ask.mockRestore()
 })
 
-test('Copy to… then clicking another stage copies the whole team', async () => {
-  const user = setup(withSlots(fxPlan({ roster: ['kafka', 'ff'] }), { '1': ['kafka', 'ff'] }))
-  expect(within(card('2')).queryByRole('button', { name: /Copy team/ })).toBeNull()
-  await user.click(within(card('1')).getByRole('button', { name: 'Copy team from stage 1' }))
-  expect(screen.getByText(/Click a stage to copy stage 1's team/)).toBeInTheDocument()
-  await user.click(selectStage('2'))
-  expect(card('2').querySelectorAll('.slot .portrait')).toHaveLength(2)
-  expect(screen.queryByText(/Click a stage to copy/)).toBeNull()
-})
-test('Esc cancels copying', async () => {
-  const user = setup(withSlots(fxPlan({ roster: ['kafka'] }), { '1': ['kafka'] }))
-  await user.click(within(card('1')).getByRole('button', { name: 'Copy team from stage 1' }))
-  await user.keyboard('{Escape}')
-  expect(screen.queryByText(/Click a stage to copy/)).toBeNull()
-})
-test('a refused copy explains which character blocks it', async () => {
-  const user = setup(withSlots(fxPlan({ roster: ['kafka'] }), { '1': ['kafka'], '2': ['kafka'] }))
-  await user.click(within(card('1')).getByRole('button', { name: 'Copy team from stage 1' }))
-  await user.click(selectStage('3'))
-  expect(await screen.findByText('kafka-name: No uses left', { selector: '.toast' })).toBeInTheDocument()
+test('filled stages show a team drag handle and no Copy to… button', () => {
+  setup(withSlots(fxPlan({ roster: ['kafka'] }), { '1': ['kafka'] }))
+  expect(within(card('1')).getByRole('button', { name: "Drag stage 1's team to another stage" })).toBeInTheDocument()
+  expect(within(card('2')).queryByRole('button', { name: /team to another stage/ })).toBeNull()
+  expect(screen.queryByRole('button', { name: /Copy team/ })).toBeNull()
 })

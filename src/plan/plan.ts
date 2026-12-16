@@ -1,6 +1,6 @@
 import type { Catalog, Period } from '../data/types'
 import { canAddToRoster, canSetFriend, layoutOf } from '../rules/roster'
-import { canPlace, copyTeam, type SlotRef } from '../rules/stages'
+import { canPlace, copyTeam, moveTeam, type SlotRef } from '../rules/stages'
 
 export interface Plan {
   v: 1
@@ -63,6 +63,7 @@ export type PlanAction =
   | { type: 'setNote'; stageId: string; text: string }
   | { type: 'clearStages' }
   | { type: 'copyTeam'; from: string; to: string }
+  | { type: 'moveTeam'; from: string; to: string }
   | { type: 'replace'; plan: Plan }
 
 export interface PlanCtx { period: Period; catalog: Catalog; owned: Set<string> }
@@ -128,6 +129,10 @@ export function planReducer(ctx: PlanCtx) {
         return { ...plan, notes: { ...plan.notes, [action.stageId]: action.text.slice(0, NOTE_MAX) } }
       case 'copyTeam': {
         const r = copyTeam(plan, period, catalog, action.from, action.to)
+        return r.ok ? r.plan : plan
+      }
+      case 'moveTeam': {
+        const r = moveTeam(plan, period, catalog, action.from, action.to)
         return r.ok ? r.plan : plan
       }
       case 'clearStages':

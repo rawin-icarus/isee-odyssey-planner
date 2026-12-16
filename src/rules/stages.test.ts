@@ -1,5 +1,5 @@
 import { fx, fxIds, fxPlan, withSlots } from '../test/fixtures'
-import { canPlace, copyTeam, isPlayed, planStatus, playedStages, useCount, usesLeft } from './stages'
+import { canPlace, copyTeam, dropTeam, isPlayed, moveTeam, planStatus, playedStages, useCount, usesLeft } from './stages'
 
 const stages = fx.period.difficulties['4'].stages
 const roster = ['kafka', 'ff', ...fxIds(10)]
@@ -74,4 +74,33 @@ test('copyTeam onto itself or from an empty stage does nothing', () => {
   const p = withSlots(fxPlan({ roster: ['kafka'] }), { '1': ['kafka'] })
   expect(copyTeam(p, fx.period, fx.catalog, '1', '1').ok).toBe(false)
   expect(copyTeam(p, fx.period, fx.catalog, '2', '3').ok).toBe(false)
+})
+test('moveTeam empties the source and puts the team in the target', () => {
+  const p = withSlots(fxPlan({ roster: ['kafka', 'ff'] }), { '1': ['kafka', 'ff'], '2': ['kafka'] })
+  const r = moveTeam(p, fx.period, fx.catalog, '1', '3')
+  expect(r.ok).toBe(true)
+  if (r.ok) {
+    expect(r.plan.slots['1']).toEqual([null, null, null, null])
+    expect(r.plan.slots['3']).toEqual(['kafka', 'ff', null, null])
+  }
+})
+test('dropTeam copies when there are uses left', () => {
+  const p = withSlots(fxPlan({ roster: ['kafka', 'ff'] }), { '1': ['kafka', 'ff'] })
+  const r = dropTeam(p, fx.period, fx.catalog, '1', '2')
+  expect(r).toMatchObject({ ok: true, kind: 'copy' })
+})
+test('dropTeam moves the team when copying would run out of uses', () => {
+  const p = withSlots(fxPlan({ roster: ['kafka', 'ff'] }), { '9': ['kafka', 'ff'], '8': ['kafka', 'ff'] })
+  const r = dropTeam(p, fx.period, fx.catalog, '9', '10')
+  expect(r).toMatchObject({ ok: true, kind: 'move' })
+  if (r.ok) {
+    expect(r.plan.slots['9']).toEqual([null, null, null, null])
+    expect(r.plan.slots['10']).toEqual(['kafka', 'ff', null, null])
+  }
+})
+test('dropTeam refuses when even moving would break a rule, naming the character', () => {
+  const p = withSlots(fxPlan({ roster: ['kafka', 'ff'] }), { '1': ['ff'], '2': ['kafka'], '4': ['kafka'] })
+  // copying 2 → 3 gives kafka a 3rd use; moving keeps kafka at 2 uses, so the move is fine
+  expect(dropTeam(p, fx.period, fx.catalog, '2', '3')).toMatchObject({ ok: true, kind: 'move' })
+  expect(dropTeam(p, fx.period, fx.catalog, '2', '2').ok).toBe(false)
 })

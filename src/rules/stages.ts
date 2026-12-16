@@ -57,12 +57,10 @@ export function planStatus(plan: Plan, period: Period) {
 
 export type CopyResult = { ok: true; plan: Plan } | { ok: false; reason: string; charId?: string }
 
-/** Copies stage `from`'s team into stage `to`, replacing what was there. Each character is checked as if placed one by one. */
-export function copyTeam(plan: Plan, period: Period, catalog: Catalog, from: string, to: string): CopyResult {
+/** Puts `team` into stage `to` (replacing it), checking each character as if placed one by one. */
+function placeTeam(plan: Plan, period: Period, catalog: Catalog, team: (string | null)[], to: string): CopyResult {
   const target = layoutOf(plan, period).stages.find(s => s.id === to)
-  const team = plan.slots[from] ?? []
-  if (!target || from === to) return { ok: false, reason: 'Pick a different stage' }
-  if (!team.some(Boolean)) return { ok: false, reason: 'That stage has no team' }
+  if (!target) return { ok: false, reason: 'Pick a different stage' }
   let next: Plan = { ...plan, slots: { ...plan.slots, [to]: Array(target.slots).fill(null) } }
   for (let i = 0; i < Math.min(team.length, target.slots); i++) {
     const charId = team[i]
@@ -74,4 +72,31 @@ export function copyTeam(plan: Plan, period: Period, catalog: Catalog, from: str
     next = { ...next, slots: { ...next.slots, [to]: arr } }
   }
   return { ok: true, plan: next }
+}
+
+const teamOf = (plan: Plan, id: string) => plan.slots[id] ?? []
+
+/** Copies stage `from`'s team into stage `to`, replacing what was there. */
+export function copyTeam(plan: Plan, period: Period, catalog: Catalog, from: string, to: string): CopyResult {
+  if (from === to) return { ok: false, reason: 'Pick a different stage' }
+  if (!teamOf(plan, from).some(Boolean)) return { ok: false, reason: 'That stage has no team' }
+  return placeTeam(plan, period, catalog, teamOf(plan, from), to)
+}
+
+/** Moves stage `from`'s team into stage `to`: the source is emptied, the target replaced. */
+export function moveTeam(plan: Plan, period: Period, catalog: Catalog, from: string, to: string): CopyResult {
+  if (from === to) return { ok: false, reason: 'Pick a different stage' }
+  const team = teamOf(plan, from)
+  if (!team.some(Boolean)) return { ok: false, reason: 'That stage has no team' }
+  const emptied: Plan = { ...plan, slots: { ...plan.slots, [from]: team.map(() => null) } }
+  return placeTeam(emptied, period, catalog, team, to)
+}
+
+/** Dropping a team on another stage: copy it if everyone has a use left, otherwise move it. */
+export function dropTeam(plan: Plan, period: Period, catalog: Catalog, from: string, to: string): (CopyResult & { kind?: 'copy' | 'move' }) {
+  const c = copyTeam(plan, period, catalog, from, to)
+  if (c.ok) return { ...c, kind: 'copy' }
+  if (c.reason !== 'No uses left') return c
+  const m = moveTeam(plan, period, catalog, from, to)
+  return m.ok ? { ...m, kind: 'move' } : m
 }
