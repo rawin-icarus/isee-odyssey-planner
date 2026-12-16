@@ -1,6 +1,6 @@
 import LZString from 'lz-string'
 import { fx, fxIds, withSlots, fxPlan } from '../test/fixtures'
-import { decodePlan, encodePlan, readShareHash, shareUrl } from './share'
+import { decodePlan, decodeShare, encodePlan, readShareHash, shareUrl } from './share'
 
 const periods = [fx.period]
 const ids = fxIds(24)
@@ -13,45 +13,67 @@ const full = (() => {
 })()
 
 test('round trip', () => {
-  expect(decodePlan(encodePlan(full), periods)).toEqual(full)
+  expect(decodePlan(encodePlan(full, null), periods)).toEqual(full)
 })
 test('notes trimmed on encode', () => {
   const p = { ...full, notes: { '1': 'x'.repeat(80) } }
-  expect(decodePlan(encodePlan(p), periods)!.notes['1']).toHaveLength(60)
+  expect(decodePlan(encodePlan(p, null), periods)!.notes['1']).toHaveLength(60)
 })
 test('garbage hash', () => {
   expect(decodePlan('%%%', periods)).toBeNull()
-  expect(decodePlan(encodePlan(full).slice(0, 40), periods)).toBeNull()
+  expect(decodePlan(encodePlan(full, null).slice(0, 40), periods)).toBeNull()
   expect(decodePlan('', periods)).toBeNull()
 })
 test('wrong version', () => {
-  const bad = LZString.compressToEncodedURIComponent(JSON.stringify({ v: 2, p: 'fx', d: '4', r: [], f: null, s: {}, rt: {}, n: {} }))
+  const bad = LZString.compressToEncodedURIComponent(JSON.stringify({ v: 3, p: 'fx', d: '4', r: [], f: null, s: {}, rt: {}, n: {} }))
   expect(decodePlan(bad, periods)).toBeNull()
 })
 test('unknown period', () => {
-  expect(decodePlan(encodePlan({ ...full, periodId: 'p99' }), periods)).toBeNull()
+  expect(decodePlan(encodePlan({ ...full, periodId: 'p99' }, null), periods)).toBeNull()
 })
 test('full plan link stays short', () => {
-  expect(shareUrl(full, 'https://x.pages.dev/').length).toBeLessThan(2000)
+  expect(shareUrl(full, Object.fromEntries(Array.from({ length: 100 }, (_, i) => [String(1000 + i), i % 7])), 'https://x.pages.dev/').length).toBeLessThan(2500)
 })
-test('owned set never included', () => {
-  const raw = LZString.decompressFromEncodedURIComponent(encodePlan(full))
-  expect(Object.keys(JSON.parse(raw))).toEqual(['v', 'p', 'd', 'r', 'f', 's', 'rt', 'n'])
+test('the box travels in o', () => {
+  const raw = LZString.decompressFromEncodedURIComponent(encodePlan(full, { a: 0 }))
+  expect(Object.keys(JSON.parse(raw))).toEqual(['v', 'p', 'd', 'r', 'f', 's', 'rt', 'n', 'o'])
+})
+test('box round trip', () => {
+  expect(decodeShare(encodePlan(full, { a: 0, b: 6, c: null, d: 6 }), periods)?.owned).toEqual({ a: 0, b: 6, c: null, d: 6 })
+})
+test('no box: v2 link without o, decodes to null', () => {
+  const raw = JSON.parse(LZString.decompressFromEncodedURIComponent(encodePlan(full, null)))
+  expect(raw.v).toBe(2)
+  expect('o' in raw).toBe(false)
+  expect(decodeShare(encodePlan(full, null), periods)?.owned).toBeNull()
+})
+test('v1 link has no box', () => {
+  const old = LZString.compressToEncodedURIComponent(JSON.stringify({ v: 1, p: 'fx', d: '4', r: [], f: null, s: {}, rt: {}, n: {} }))
+  expect(decodeShare(old, periods)?.owned).toBeNull()
+})
+test('bad box data is ignored', () => {
+  const bad = LZString.compressToEncodedURIComponent(JSON.stringify({ v: 2, p: 'fx', d: '4', r: [], f: null, s: {}, rt: {}, n: {}, o: { '9': 'a', '1': 5, '2': 'b.c' } }))
+  expect(decodeShare(bad, periods)?.owned).toEqual({ b: 2, c: 2 })
+  const worse = LZString.compressToEncodedURIComponent(JSON.stringify({ v: 2, p: 'fx', d: '4', r: [], f: null, s: {}, rt: {}, n: {}, o: 5 }))
+  expect(decodeShare(worse, periods)?.owned).toEqual({})
+})
+test('readShareHash: missing short link', () => {
+  expect(readShareHash('#plan-missing', periods)).toEqual({ status: 'missing' })
 })
 test('readShareHash', () => {
-  expect(readShareHash('#plan=' + encodePlan(full), periods)).toEqual({ status: 'ok', plan: full })
+  expect(readShareHash('#plan=' + encodePlan(full, { a: 1 }), periods)).toEqual({ status: 'ok', plan: full, owned: { a: 1 } })
   expect(readShareHash('#plan=zzz', periods)).toEqual({ status: 'broken' })
   expect(readShareHash('', periods)).toEqual({ status: 'none' })
   expect(readShareHash('#other', periods)).toEqual({ status: 'none' })
 })
 
 test('readShareHash reports an unknown period', () => {
-  expect(readShareHash('#plan=' + encodePlan({ ...full, periodId: 'p99' }), periods)).toEqual({ status: 'unknownPeriod' })
+  expect(readShareHash('#plan=' + encodePlan({ ...full, periodId: 'p99' }, null), periods)).toEqual({ status: 'unknownPeriod' })
 })
 test('friend Eidolon survives a share link, and old links without it still load', () => {
   const p = { ...fxPlan({ friend: 'kafka' }), friendE: 6 }
-  expect(decodePlan(encodePlan(p), periods)?.friendE).toBe(6)
-  expect(decodePlan(encodePlan(fxPlan({ friend: 'kafka' })), periods)?.friendE ?? null).toBeNull()
+  expect(decodePlan(encodePlan(p, null), periods)?.friendE).toBe(6)
+  expect(decodePlan(encodePlan(fxPlan({ friend: 'kafka' }), null), periods)?.friendE ?? null).toBeNull()
 })
 
 describe('currentPlanLink', () => {
@@ -59,7 +81,7 @@ describe('currentPlanLink', () => {
     const { currentPlanLink, encodePlan } = await import('./share')
     history.replaceState(null, '', '/some/page?x=1')
     const plan = { periodId: 'p1', difficulty: '4', roster: ['1'], teams: [['1', null, null, null]], friend: null, friendE: null, slots: {}, route: {}, notes: {} } as never
-    expect(currentPlanLink(plan)).toBe(`${location.origin}/#plan=${encodePlan(plan)}`)
+    expect(currentPlanLink(plan, null)).toBe(`${location.origin}/#plan=${encodePlan(plan, null)}`)
   })
 })
 
@@ -67,7 +89,7 @@ test('teams survive a share link round trip, gaps and friend spot included', () 
   const teams = Array.from({ length: 6 }, () => [null, null, null, null] as (string | null)[])
   teams[0] = ['c01', null, 'kafka', 'c02']; teams[3][3] = 'c03'
   const plan = fxPlan({ teams, friend: 'kafka', roster: ['c01', 'c02', 'c03'] })
-  const back = decodePlan(encodePlan(plan), [fx.period])!
+  const back = decodePlan(encodePlan(plan, null), [fx.period])!
   expect(back.teams).toEqual(teams)
   expect(back.friend).toBe('kafka')
   expect(back.roster).toEqual(['c01', 'c02', 'c03'])

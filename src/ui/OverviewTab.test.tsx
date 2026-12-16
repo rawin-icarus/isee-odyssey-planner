@@ -52,7 +52,7 @@ const sharedPlan = () => ({ ...emptyPlan(p1), roster: ['1310', '1005'], teams: [
 test('shared plan banner and save', async () => {
   localStorage.setItem('iop.owned.v1', '{}')
   const shared = sharedPlan()
-  window.location.hash = '#plan=' + encodePlan(shared)
+  window.location.hash = '#plan=' + encodePlan(shared, null)
   render(<App />)
   expect(screen.getByText('Viewing a shared plan')).toBeInTheDocument()
   await userEvent.click(screen.getByRole('button', { name: 'Save as my plan' }))
@@ -65,7 +65,7 @@ test('back to my plan keeps the own plan', async () => {
   localStorage.setItem('iop.owned.v1', '{}')
   const own = { ...emptyPlan(p1), roster: ['1408'], teams: [['1408', null, null, null], ...emptyPlan(p1).teams.slice(1)] }
   savePlan(own)
-  window.location.hash = '#plan=' + encodePlan(sharedPlan())
+  window.location.hash = '#plan=' + encodePlan(sharedPlan(), null)
   render(<App />)
   await userEvent.click(screen.getByRole('button', { name: 'Back to my plan' }))
   expect(loadPlan(p1)).toEqual(own)
@@ -83,11 +83,59 @@ test('broken link message', async () => {
 test('shared plan with banned char', async () => {
   localStorage.setItem('iop.owned.v1', '{}')
   const shared = { ...sharedPlan(), roster: ['1004'], teams: [['1004', null, null, null], ...emptyPlan(p1).teams.slice(1)], slots: { ...emptyPlan(p1).slots, '1': ['1004', null, null, null] } }
-  window.location.hash = '#plan=' + encodePlan(shared)
+  window.location.hash = '#plan=' + encodePlan(shared, null)
   render(<App />)
   await userEvent.click(screen.getByRole('tab', { name: '2 · Stages' }))
   expect(screen.getByRole('button', { name: /^Stage 1 slot 1: Welt/ })).toHaveAccessibleName(/Imaginary is banned/)
   expect(screen.getByRole('button', { name: /^Stage 1 slot 1: Welt/ })).toHaveAccessibleName(/You don't own this character/)
+})
+
+describe('a link with the sharer\'s box', () => {
+  const welt = () => ({ ...sharedPlan(), roster: ['1004'], teams: [['1004', null, null, null], ...emptyPlan(p1).teams.slice(1)], slots: { ...emptyPlan(p1).slots, '1': ['1004', null, null, null] } })
+
+  test('shows their characters: no not-owned mark, their Eidolon, banner says so', async () => {
+    localStorage.setItem('iop.owned.v1', '{}')
+    window.location.hash = '#plan=' + encodePlan(welt(), { '1004': 2 })
+    render(<App />)
+    expect(screen.getByText(/Showing their characters/)).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('tab', { name: '2 · Stages' }))
+    expect(screen.getByRole('button', { name: /^Stage 1 slot 1: Welt/ })).not.toHaveAccessibleName(/You don't own this character/)
+    await userEvent.click(screen.getByRole('tab', { name: '3 · Overview' }))
+    expect(within(screen.getByRole('listitem', { name: 'Stage 1' })).getByText('E2')).toBeInTheDocument()
+  })
+
+  test('hides My characters while viewing; saving keeps my own box', async () => {
+    localStorage.setItem('iop.owned.v1', '{"1005":1}')
+    window.location.hash = '#plan=' + encodePlan(welt(), { '1004': 2 })
+    render(<App />)
+    expect(screen.queryByRole('button', { name: 'My characters' })).toBeNull()
+    await userEvent.click(screen.getByRole('button', { name: 'Save as my plan' }))
+    expect(localStorage.getItem('iop.owned.v1')).toBe('{"1005":1}')
+    expect(screen.getByRole('button', { name: 'My characters' })).toBeInTheDocument()
+  })
+
+  test('a visitor with no box of their own is not asked for one while viewing', () => {
+    localStorage.removeItem('iop.owned.v1')
+    window.location.hash = '#plan=' + encodePlan(welt(), { '1004': 2 })
+    render(<App />)
+    expect(screen.queryByRole('dialog')).toBeNull()
+  })
+
+  test('an old link without a box keeps the old banner', () => {
+    localStorage.setItem('iop.owned.v1', '{}')
+    window.location.hash = '#plan=' + encodePlan(welt(), null)
+    render(<App />)
+    expect(screen.queryByText(/Showing their characters/)).toBeNull()
+    expect(screen.getByText(/Characters you don't own are marked/)).toBeInTheDocument()
+  })
+})
+
+test('expired short link message', async () => {
+  localStorage.setItem('iop.owned.v1', '{}')
+  window.location.hash = '#plan-missing'
+  render(<App />)
+  expect(await screen.findByText("This short link has expired or doesn't exist.", { selector: '.toast' })).toBeInTheDocument()
+  expect(window.location.hash).toBe('')
 })
 
 test('normal-wave stages show the normal enemy emblem', () => {

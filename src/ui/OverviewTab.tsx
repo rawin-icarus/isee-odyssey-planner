@@ -62,7 +62,7 @@ export default function OverviewTab(props: TabProps & { problems?: Problem[] }) 
   }
   const copyLink = async () => {
     try {
-      await navigator.clipboard.writeText(shareUrl(plan, location.origin + location.pathname))
+      await navigator.clipboard.writeText(shareUrl(plan, owned, location.origin + location.pathname))
       toast('Link copied')
     } catch {
       toast("Couldn't copy. Your browser blocked the clipboard.")

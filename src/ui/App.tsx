@@ -15,7 +15,7 @@ import { usePlanner } from './usePlanner'
 function Planner() {
   const planner = usePlanner()
   const [tab, setTab] = useState<TabId>('roster')
-  const [myChars, setMyChars] = useState(planner.owned === null)
+  const [myChars, setMyChars] = useState(planner.myOwned === null && planner.viewing === 'own')
   const [feedback, setFeedback] = useState(false)
   const tabProps: TabProps = {
     period: planner.period, catalog: planner.catalog, allCharacters,
@@ -25,7 +25,7 @@ function Planner() {
     <div className="app">
       <Header planner={planner} tab={tab} onTab={setTab} onMyCharacters={() => setMyChars(true)} />
       {planner.viewing === 'shared' && (
-        <SharedBanner periodName={planner.period.name} ownHasRoster={planner.ownPlan.roster.length > 0}
+        <SharedBanner periodName={planner.period.name} theirBox={planner.sharedHasBox} ownHasRoster={planner.ownPlan.roster.length > 0}
           onSave={planner.saveShared} onLeave={planner.leaveShared} />
       )}
       <main key={tab} className="panel-area" role="tabpanel">
@@ -36,9 +36,9 @@ function Planner() {
       <Footer onFeedback={() => setFeedback(true)} />
       {feedback && (
         <FeedbackDialog onClose={() => setFeedback(false)}
-          planUrl={planner.plan.roster.length ? currentPlanLink(planner.plan) : null} />
+          planUrl={planner.plan.roster.length ? currentPlanLink(planner.plan, planner.owned) : null} />
       )}
-      {myChars && <MyCharacters owned={planner.owned} setOwned={planner.setOwned} onClose={() => setMyChars(false)} />}
+      {myChars && <MyCharacters owned={planner.myOwned} setOwned={planner.setOwned} onClose={() => setMyChars(false)} />}
     </div>
   )
 }

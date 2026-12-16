@@ -24,14 +24,18 @@ export function usePlanner(periods: Period[] = defaultPeriods, catalog: Catalog 
   const [owned, setOwnedState] = useState<OwnedMap | null>(() => loadOwned())
   const [ownPlan, setOwnPlan] = useState<Plan>(() => loadPlan(period))
   const [shared, setShared] = useState<Plan | null>(() => (initialShare.status === 'ok' ? initialShare.plan : null))
+  // The sharer's box (owned + Eidolons). Only in memory: your own box is never touched.
+  const [theirBox, setTheirBox] = useState<OwnedMap | null>(() => (initialShare.status === 'ok' ? initialShare.owned : null))
 
   useEffect(() => {
     if (initialShare.status === 'broken') toast('This share link is broken or from a newer version.')
     if (initialShare.status === 'unknownPeriod') toast("This plan is for a period this site doesn't have.")
-    if (initialShare.status === 'broken' || initialShare.status === 'unknownPeriod') clearHash()
+    if (initialShare.status === 'missing') toast("This short link has expired or doesn't exist.")
+    if (initialShare.status === 'broken' || initialShare.status === 'unknownPeriod' || initialShare.status === 'missing') clearHash()
   }, [initialShare, toast])
 
-  const owned$ = useMemo(() => ownedSet(owned), [owned])
+  const box = shared && theirBox ? theirBox : owned
+  const owned$ = useMemo(() => ownedSet(box), [box])
   const plan = shared ?? ownPlan
   const reducer = useMemo(() => planReducer({ period, catalog, owned: owned$ }), [period, catalog, owned$])
 
@@ -48,6 +52,7 @@ export function usePlanner(periods: Period[] = defaultPeriods, catalog: Catalog 
     const p = periods.find(x => x.id === id)
     if (!p) return
     setShared(null)
+    setTheirBox(null)
     clearHash()
     setPeriodIdState(id)
     setOwnPlan(loadPlan(p))
@@ -60,9 +65,10 @@ export function usePlanner(periods: Period[] = defaultPeriods, catalog: Catalog 
     savePlan(shared)
     setOwnPlan(shared)
     setShared(null)
+    setTheirBox(null)
     clearHash()
   }, [shared])
-  const leaveShared = useCallback(() => { setShared(null); clearHash() }, [])
+  const leaveShared = useCallback(() => { setShared(null); setTheirBox(null); clearHash() }, [])
 
   const problems = useMemo(
     () => findProblems(plan, period, catalog, owned$),
@@ -70,7 +76,11 @@ export function usePlanner(periods: Period[] = defaultPeriods, catalog: Catalog 
 
   return {
     period, periods, setPeriodId, catalog,
-    owned, ownedIds: owned$, setOwned,
+    /** The box the plan is checked against: the sharer's while viewing their link, else yours. */
+    owned: box, ownedIds: owned$,
+    /** Always your own box (My characters edits this one). */
+    myOwned: owned, setOwned,
+    sharedHasBox: !!(shared && theirBox),
     plan, ownPlan, dispatch,
     viewing: (shared ? 'shared' : 'own') as 'own' | 'shared', saveShared, leaveShared,
     problems, toast,

@@ -36,7 +36,7 @@ export default function Header({ planner, tab, onTab, onMyCharacters }: Props) {
           <span key={p} className="ban"><img src={encodeURI(`/icons/paths/${p}.png`)} alt="" />{p}</span>
         ))}
       </div>
-      <button className="btn" onClick={onMyCharacters}>My characters</button>
+      {planner.viewing === 'own' && <button className="btn" onClick={onMyCharacters}>My characters</button>}
     </header>
   )
 }
