@@ -123,6 +123,7 @@ code, kbd { background: #2a2c32; border-radius: 4px; padding: 0 5px; font-family
 /* Team boxes (Roster tab) */
 .team-boxes { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin-bottom: 18px; }
 @media (max-width: 900px) { .team-boxes { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 560px) { .team-boxes { grid-template-columns: 1fr; } }
 .team-box { padding: 10px 12px; transition: border-color .15s, box-shadow .15s; }
 .team-box.selected { border-color: var(--gold); box-shadow: 0 0 0 1px var(--gold), 0 0 14px rgba(217, 182, 110, .2); }
 .team-head { all: unset; cursor: pointer; display: flex; justify-content: space-between; width: 100%; font-size: 12px; margin-bottom: 8px; }
@@ -403,3 +404,10 @@ code, kbd { background: #2a2c32; border-radius: 4px; padding: 0 5px; font-family
 .pool-empty { width: 48px; height: 48px; flex: none; border: 1px dashed #34363c; border-radius: 8px; }
 .pool-item.faded { opacity: .3; }
 .slot.gap { border: 2px solid var(--danger); }
+
+/* A dropped team fills in with a short stagger; a skipped (used-up) slot pulses once. */
+@keyframes team-in { from { opacity: 0; transform: scale(.9); } to { opacity: 1; transform: none; } }
+@keyframes gap-pulse { 0% { box-shadow: 0 0 0 0 rgba(229, 115, 115, .55); } 100% { box-shadow: 0 0 0 10px rgba(229, 115, 115, 0); } }
+.slot.team-in .slot-inner { animation: team-in 180ms var(--ease-out) both; animation-delay: calc(var(--i, 0) * 35ms); }
+.slot.gap { animation: gap-pulse 1.4s ease-out 1; }
+@media (prefers-reduced-motion: reduce) { .slot.team-in .slot-inner, .slot.gap { animation: none; } }

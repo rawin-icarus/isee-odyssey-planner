@@ -79,14 +79,14 @@ The user chose 1, on the recommendation, as a community site.
 
 **First visit: "My characters" setup.** A full character grid with Element/Path filters and search. Click to toggle owned. Saved in localStorage. It can be reopened any time from the header.
 
-**Tab 1 · Roster (24/24).**
+**Tab 1 · Roster (24/24).** Since 2026-12-16 the roster is built as **6 team boxes of 4** (see `2026-12-16-team-first-flow-design.md`): tap a box, then tap or drag characters into it. The notes below still describe the pool and rules.
 - The pool is your owned characters, plus the 4 trials (always shown and always allowed), plus a "Friend" slot where you pick any one character.
 - Characters that break the period rule are shown greyed with a reason ("Imaginary is banned"), unless they're Fairwind.
 - Click to add or remove from the roster. A counter shows x/24. You can't go past 24.
 - If you own a trial character, it counts once.
 
 **Tab 2 · Stages (layout A).**
-- Left: your roster as a pool with filters. Each portrait shows uses left.
+- Left: your roster as a pool with filters, shown as your **6 team rows**. Each portrait shows uses left. Drag a row's grip onto a stage (or tap it, then tap a stage) to place the whole team; used-up members leave an outlined gap.
 - Right: stage cards with 4 slots each, grouped "Stages 1–6" and "Stages 7–12". Stage 7 shows two side-by-side cards (7A and 7B) with a "use this route" toggle. The route you didn't pick is dimmed, kept as a draft, and doesn't count toward uses. Stages 10–12 are marked as boss stages.
 - Drag from the pool to a slot, between slots, or out to remove. **Tap-to-place** works too: tap a portrait, then tap a slot. This is needed for phones.
 - A character with 0 uses left can't be dropped. The same character can't appear twice in one stage.

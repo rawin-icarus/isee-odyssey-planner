@@ -5,6 +5,7 @@ Free community website for planning Honkai: Star Rail's **Isee's Odyssey** mode 
 ## Status (2026-12-16)
 - Design **approved**: `docs/superpowers/specs/2026-12-16-isee-odyssey-planner-design.md`. Read it first.
 - Mockups are in `design/`: `layout-options.html` (layout **A** chosen) and `enemy-options.html` (option **C** chosen).
+- Team-first flow (2026-12-16, branch `claude/team-first-flow-627dda`, not yet merged): Roster tab = 6 team boxes, Stages pool = team rows you drop onto stages. Spec `docs/superpowers/specs/2026-12-16-team-first-flow-design.md`, plan `docs/superpowers/plans/2026-12-16-team-first-flow.md`.
 - Built (2026-12-16): all 16 plan tasks plus many UI tweaks from the user's own testing, on git branch `main`, pushed to GitHub. 179 tests. The user approved the look and feel.
 
 ## Next steps, in order
