@@ -39,12 +39,25 @@ test('overview header shows period and bans, not the roster faces', () => {
   expect(screen.getByText(/^Banned:/)).toBeInTheDocument()
 })
 
-test('copy link', async () => {
+test('copy link copies a short link', async () => {
+  vi.stubGlobal('fetch', vi.fn(async () => Response.json({ ok: true, code: 'abcd1234' })))
   const user = setupOverview()
   const writeText = vi.spyOn(navigator.clipboard, 'writeText').mockResolvedValue()
   await user.click(screen.getByRole('button', { name: 'Copy share link' }))
-  expect(writeText).toHaveBeenCalledWith(expect.stringContaining('#plan='))
   expect(await screen.findByText('Link copied', { selector: '.toast' })).toBeInTheDocument()
+  expect(writeText).toHaveBeenCalledWith(`${location.origin}/s/abcd1234`)
+  expect(screen.getByText('The link holds your plan and your characters. Short links last a year.')).toBeInTheDocument()
+  vi.unstubAllGlobals()
+})
+
+test('copy link falls back to the full link when the server fails', async () => {
+  vi.stubGlobal('fetch', vi.fn(async () => new Response('', { status: 503 })))
+  const user = setupOverview()
+  const writeText = vi.spyOn(navigator.clipboard, 'writeText').mockResolvedValue()
+  await user.click(screen.getByRole('button', { name: 'Copy share link' }))
+  expect(await screen.findByText("Couldn't make a short link, copied the full link instead.", { selector: '.toast' })).toBeInTheDocument()
+  expect(writeText).toHaveBeenCalledWith(expect.stringContaining('#plan='))
+  vi.unstubAllGlobals()
 })
 
 const sharedPlan = () => ({ ...emptyPlan(p1), roster: ['1310', '1005'], teams: [['1310', '1005', null, null], ...emptyPlan(p1).teams.slice(1)], slots: { ...emptyPlan(p1).slots, '1': ['1310', '1005', null, null] } })

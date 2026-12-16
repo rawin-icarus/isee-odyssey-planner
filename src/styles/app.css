@@ -249,7 +249,7 @@ code, kbd { background: #2a2c32; border-radius: 4px; padding: 0 5px; font-family
 .ov-enemy span:last-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ov-team { display: flex; gap: 8px; }
 .ov-empty { width: 48px; height: 48px; border-radius: 8px; border: 1.5px dashed #34363c; }
-.ov-note { font-size: 12px; color: var(--mute); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ov-note { font-size: 12px; color: var(--mute); white-space: normal; overflow-wrap: anywhere; line-height: 1.35; }
 .ov-foot { margin-top: 12px; font-size: 10.5px; color: var(--faint); text-align: right; }
 
 .shared-banner { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; background: #2a2516; border: 1px solid #4a4128; border-radius: var(--radius); padding: 10px 14px; margin-bottom: 14px; }

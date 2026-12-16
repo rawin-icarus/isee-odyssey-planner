@@ -1,6 +1,7 @@
 import { toBlob, toPng } from 'html-to-image'
 import { useMemo, useRef, useState } from 'react'
-import { shareUrl } from '../plan/share'
+import { encodePlan, shareUrl } from '../plan/share'
+import { createShortLink } from '../plan/shortLink'
 import { findProblems, problemsFor, type Problem } from '../rules/problems'
 import { layoutOf } from '../rules/roster'
 import { playedStages } from '../rules/stages'
@@ -61,9 +62,21 @@ export default function OverviewTab(props: TabProps & { problems?: Problem[] }) 
     }
   }
   const copyLink = async () => {
+    // Short link from the server; if that fails, the full link (it holds everything too).
+    let fellBack = false
+    const link = createShortLink(encodePlan(plan, owned), location.origin).then(short => {
+      if (short) return short
+      fellBack = true
+      return shareUrl(plan, owned, `${location.origin}/`)
+    })
     try {
-      await navigator.clipboard.writeText(shareUrl(plan, owned, location.origin + location.pathname))
-      toast('Link copied')
+      if (typeof ClipboardItem !== 'undefined' && navigator.clipboard?.write) {
+        // Pass a promise so Safari keeps the click's permission while the link is made.
+        await navigator.clipboard.write([new ClipboardItem({ 'text/plain': link.then(t => new Blob([t], { type: 'text/plain' })) })])
+      } else {
+        await navigator.clipboard.writeText(await link)
+      }
+      toast(fellBack ? "Couldn't make a short link, copied the full link instead." : 'Link copied')
     } catch {
       toast("Couldn't copy. Your browser blocked the clipboard.")
     }
@@ -84,7 +97,7 @@ export default function OverviewTab(props: TabProps & { problems?: Problem[] }) 
         <button type="button" className="btn primary" onClick={copyImage} disabled={busy}>{busy ? 'Creating…' : 'Copy image'}</button>
         <button type="button" className="btn" onClick={exportPng} disabled={busy}>Save PNG</button>
         <button type="button" className="btn" onClick={copyLink}>Copy share link</button>
-        <span className="muted">The link holds your whole plan. Nothing is stored on a server.</span>
+        <span className="muted">The link holds your plan and your characters. Short links last a year.</span>
       </div>
       <div ref={ref} className="overview card">
         <div className="ov-head">
