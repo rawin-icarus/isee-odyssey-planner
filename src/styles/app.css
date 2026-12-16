@@ -243,3 +243,36 @@ code, kbd { background: #2a2c32; border-radius: 4px; padding: 0 5px; font-family
   .ov-roster { justify-content: flex-start; }
 }
 .status-strip .not-owned-count { color: var(--mute); }
+
+/* ---------- motion (apple-design: instant press feedback, same-path enter/exit, no bounce) ---------- */
+:root { --ease-out: cubic-bezier(.2, .8, .2, 1); --ease-sheet: cubic-bezier(.32, .72, 0, 1); }
+.btn, .tab, .chip, .node, .pool-item, .slot-inner, .char-cell .portrait, .tile-grid .portrait, .tile-row .portrait[role=button] {
+  transition: transform 100ms ease-out, background-color 120ms ease-out, border-color 120ms ease-out, color 120ms ease-out;
+}
+.btn:active, .tab:active, .chip:active { transform: scale(.97); }
+.pool-item:active, .slot-inner:active, .char-cell .portrait:active, .tile-grid .portrait:active, .tile-row .portrait[role=button]:active, .node:active { transform: scale(.94); }
+.slot { transition: border-color 120ms ease-out, background-color 120ms ease-out, transform 120ms var(--ease-out); }
+.slot.over { transform: scale(1.04); }
+.slot.reject { animation: reject 320ms ease-out; border-color: var(--danger); }
+@keyframes reject { 0%, 100% { transform: translateX(0); } 20% { transform: translateX(-4px); } 40% { transform: translateX(4px); } 60% { transform: translateX(-3px); } 80% { transform: translateX(2px); } }
+.drag-overlay { transform: scale(1.08); box-shadow: 0 12px 28px rgba(0,0,0,.55), 0 0 0 2px var(--gold); transition: transform 120ms var(--ease-out); }
+.pool-item.dragging, .slot-inner.dragging { opacity: .3; transition: opacity 100ms ease-out; }
+.panel-area { animation: fade-in 140ms ease-out; }
+@keyframes fade-in { from { opacity: 0; } to { opacity: 1; } }
+.toast { animation: toast-in 180ms var(--ease-out); }
+.toast.leaving { animation: toast-out 200ms ease-in forwards; }
+@keyframes toast-in { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+@keyframes toast-out { to { opacity: 0; transform: translateY(10px); } }
+.overlay { animation: fade-in 160ms ease-out; }
+.dialog { animation: dialog-in 220ms var(--ease-out); }
+@keyframes dialog-in { from { opacity: 0; transform: scale(.98) translateY(6px); } to { opacity: 1; transform: none; } }
+.picker, .confirm, .shared-banner { animation: fade-in 160ms ease-out; }
+@media (max-width: 768px) { .pool { transition: transform 320ms var(--ease-sheet); } }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 1ms !important; animation-iteration-count: 1 !important; scroll-behavior: auto !important; }
+  .btn:active, .tab:active, .chip:active, .pool-item:active, .slot-inner:active, .node:active,
+  .char-cell .portrait:active, .tile-grid .portrait:active, .slot.over, .drag-overlay { transform: none; }
+  .slot.reject { animation: none; }
+  .pool { transition: opacity 150ms ease !important; }
+}

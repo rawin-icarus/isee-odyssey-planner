@@ -92,3 +92,10 @@ test('not-owned is counted apart from problems', () => {
   expect(screen.getByText('1 not owned by you')).toBeInTheDocument()
   expect(screen.queryByText(/problem/)).toBeNull()
 })
+
+test('rejected placement marks the target slot', async () => {
+  const user = setup(withSlots(fxPlan({ roster: ['kafka'] }), { '1': ['kafka'], '2': ['kafka'] }))
+  await user.click(poolPortrait('kafka'))
+  await user.click(slot('3', 0))
+  expect(slot('3', 0).closest('.slot')).toHaveClass('reject')
+})

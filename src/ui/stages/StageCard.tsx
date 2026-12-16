@@ -11,10 +11,10 @@ import { slotId, type DragData } from './dnd'
 
 interface SlotProps {
   stage: Stage; index: number; charId: string | null; catalog: Catalog; period: Period; plan: Plan; owned: OwnedMap
-  problems: Problem[]; selected: boolean; onTap: (ref: SlotRef) => void
+  problems: Problem[]; selected: boolean; rejected: boolean; onTap: (ref: SlotRef) => void
 }
 
-function Slot({ stage, index, charId, catalog, period, plan, owned, problems, selected, onTap }: SlotProps) {
+function Slot({ stage, index, charId, catalog, period, plan, owned, problems, selected, rejected, onTap }: SlotProps) {
   const ref: SlotRef = { stageId: stage.id, slot: index }
   const { setNodeRef: dropRef, isOver } = useDroppable({ id: slotId(ref) })
   const data: DragData | undefined = charId ? { charId, from: ref } : undefined
@@ -24,7 +24,7 @@ function Slot({ stage, index, charId, catalog, period, plan, owned, problems, se
   const name = charId ? (char?.name ?? `Unknown character (id ${charId})`) : null
   const label = `Stage ${stage.id} slot ${index + 1}${name ? `: ${name}` : ', empty'}${warning ? ` · ${warning}` : ''}`
   return (
-    <div ref={dropRef} className={`slot${isOver ? ' over' : ''}${selected ? ' selected' : ''}${warning ? ' has-warning' : ''}`}>
+    <div ref={dropRef} className={`slot${isOver ? ' over' : ''}${selected ? ' selected' : ''}${rejected ? ' reject' : ''}${warning ? ' has-warning' : ''}`}>
       <div ref={dragRef} {...(charId ? attributes : {})} {...(charId ? listeners : {})}
         role="button" tabIndex={0} aria-label={label}
         className={`slot-inner${isDragging ? ' dragging' : ''}`}
@@ -42,10 +42,10 @@ function Slot({ stage, index, charId, catalog, period, plan, owned, problems, se
 
 interface Props {
   stage: Stage; played: boolean; plan: Plan; period: Period; catalog: Catalog; owned: OwnedMap; problems: Problem[]
-  selected: SlotRef | null; onTapSlot: (ref: SlotRef) => void; dispatch: (a: PlanAction) => void
+  selected: SlotRef | null; rejected?: SlotRef | null; onTapSlot: (ref: SlotRef) => void; dispatch: (a: PlanAction) => void
 }
 
-export default function StageCard({ stage, played, plan, period, catalog, owned, problems, selected, onTapSlot, dispatch }: Props) {
+export default function StageCard({ stage, played, plan, period, catalog, owned, problems, selected, rejected = null, onTapSlot, dispatch }: Props) {
   const slots = plan.slots[stage.id] ?? []
   const enemy = stage.enemy
   return (
@@ -72,7 +72,8 @@ export default function StageCard({ stage, played, plan, period, catalog, owned,
       <div className="slots">
         {Array.from({ length: stage.slots }, (_, i) => (
           <Slot key={i} stage={stage} index={i} charId={slots[i] ?? null} catalog={catalog} period={period} plan={plan} owned={owned}
-            problems={problems} selected={selected?.stageId === stage.id && selected.slot === i} onTap={onTapSlot} />
+            problems={problems} selected={selected?.stageId === stage.id && selected.slot === i}
+            rejected={rejected?.stageId === stage.id && rejected.slot === i} onTap={onTapSlot} />
         ))}
         <input className="note" aria-label={`Note for stage ${stage.id}`} placeholder="add a note…" maxLength={NOTE_MAX}
           value={plan.notes[stage.id] ?? ''} onChange={e => dispatch({ type: 'setNote', stageId: stage.id, text: e.target.value })} />

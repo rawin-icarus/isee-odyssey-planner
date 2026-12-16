@@ -41,6 +41,7 @@ export default function StagesTab(props: TabProps & { problems?: Problem[] }) {
   const toast = useToast()
   const [sel, setSel] = useState<Selection>(null)
   const [dragging, setDragging] = useState<string | null>(null)
+  const [rejected, setRejected] = useState<SlotRef | null>(null)
   const layout = layoutOf(plan, period)
   const played = useMemo(() => new Set(playedStages(layout.stages, plan.route).map(s => s.id)), [layout, plan.route])
   const problems = useMemo(() => props.problems ?? findProblems(plan, period, catalog), [props.problems, plan, period, catalog])
@@ -55,7 +56,12 @@ export default function StagesTab(props: TabProps & { problems?: Problem[] }) {
   const tryPlace = (target: SlotRef, charId: string, from?: SlotRef) => {
     if (from && from.stageId === target.stageId && from.slot === target.slot) return
     const r = canPlace(plan, period, catalog, target, charId, from)
-    if (!r.ok) { toast(r.reason); return }
+    if (!r.ok) {
+      toast(r.reason)
+      setRejected(target)
+      window.setTimeout(() => setRejected(cur => (cur === target ? null : cur)), 400)
+      return
+    }
     dispatch({ type: 'place', stageId: target.stageId, slot: target.slot, charId, from })
   }
 
@@ -93,9 +99,10 @@ export default function StagesTab(props: TabProps & { problems?: Problem[] }) {
     if (target) tryPlace(target, data.charId, data.from)
   }
 
-  const go = (id: string) => document.getElementById(`stage-${id}`)?.scrollIntoView?.({ behavior: 'smooth', block: 'center' })
+  const behavior: ScrollBehavior = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth'
+  const go = (id: string) => document.getElementById(`stage-${id}`)?.scrollIntoView?.({ behavior, block: 'center' })
   const showProblem = () => document.querySelector('.has-warning, .pool-item [aria-label*="·"] .b-w')
-    ?.closest('.slot, .pool-item')?.scrollIntoView?.({ behavior: 'smooth', block: 'center' })
+    ?.closest('.slot, .pool-item')?.scrollIntoView?.({ behavior, block: 'center' })
 
   return (
     <DndContext sensors={sensors} onDragStart={onDragStart} onDragEnd={onDragEnd} onDragCancel={() => setDragging(null)}>
@@ -112,7 +119,7 @@ export default function StagesTab(props: TabProps & { problems?: Problem[] }) {
               <div className="stage-grid">
                 {sec.stages.map(s => (
                   <StageCard key={s.id} stage={s} played={played.has(s.id)} plan={plan} period={period} catalog={catalog} owned={owned}
-                    problems={problems} selected={sel?.from ?? null} onTapSlot={tapSlot} dispatch={dispatch} />
+                    problems={problems} selected={sel?.from ?? null} rejected={rejected} onTapSlot={tapSlot} dispatch={dispatch} />
                 ))}
               </div>
             </section>

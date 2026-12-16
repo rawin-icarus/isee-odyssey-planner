@@ -25,7 +25,7 @@ function Planner() {
         <SharedBanner periodName={planner.period.name} ownHasRoster={planner.ownPlan.roster.length > 0}
           onSave={planner.saveShared} onLeave={planner.leaveShared} />
       )}
-      <main className="panel-area" role="tabpanel">
+      <main key={tab} className="panel-area" role="tabpanel">
         {tab === 'roster' && <RosterTab {...tabProps} />}
         {tab === 'stages' && <StagesTab {...tabProps} problems={planner.problems} />}
         {tab === 'overview' && <OverviewTab {...tabProps} problems={planner.problems} />}
