@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { allCharacters } from '../data/catalog'
 import type { Character } from '../data/types'
 import type { OwnedMap } from '../plan/storage'
@@ -22,10 +22,14 @@ export default function MyCharacters({ owned, setOwned, onClose, characters = al
     return () => window.removeEventListener('keydown', onKey)
   }, [onClose])
 
+  // Several quick clicks can land before the next render; build each change on the latest value.
+  const latest = useRef(own)
+  latest.current = own
   const toggle = (id: string) => {
-    const next = { ...own }
+    const next = { ...latest.current }
     if (id in next) delete next[id]
     else next[id] = null
+    latest.current = next
     setOwned(next)
   }
 

@@ -1,0 +1,34 @@
+# Isee's Odyssey Planner
+
+A free, fan-made planner for **Isee's Odyssey** in Honkai: Star Rail. Pick your 24 characters, assign teams to the 12 stages along your route, and the site checks the period's rules as you go: bans, Fairwind and trial exceptions, the friend pick, and the limit of 2 uses per character. Share your plan as a link or a PNG.
+
+Everything runs in your browser. There are no accounts and no server; your plan is saved in this browser only.
+
+## Features
+
+- **My characters:** tick the characters you own, or import them (with Eidolons) from your HoYoLAB Battle Chronicle. The import is read in your browser and nothing is uploaded.
+- **Roster:** build your 24. Banned characters are greyed out with the reason. Trials and the friend pick count toward the 24.
+- **Stages:** a route map plus stage cards. Drag portraits into slots, or tap a portrait and then a slot (works on phones). Choose the route at the stage 7 fork. A status line shows filled stages, empty slots, unused picks and rule problems.
+- **Overview:** a tier-list style summary. Export it as a PNG or copy a share link.
+
+## Development
+
+```bash
+npm install
+npm run dev        # http://localhost:5173
+npm test           # Vitest
+npm run build      # type-check + production build into dist/
+npm run data:characters   # refresh characters + icons from StarRailRes
+```
+
+Stack: Vite, React, TypeScript, dnd-kit, lz-string, html-to-image, Vitest. The game rules are pure functions in `src/rules/`, driven by JSON in `src/data/`.
+
+To update a period or add a character, see [UPDATING.md](UPDATING.md).
+
+## Credits
+
+- Character data and icons: [Mar-7th/StarRailRes](https://github.com/Mar-7th/StarRailRes).
+- Mode rules: [HoYoLAB Developer Radio](https://www.hoyolab.com/article/47788144). They were still in development when this was written.
+- Made by [ihsr](https://www.youtube.com/@ihsr).
+
+Unofficial fan tool. Not affiliated with HoYoverse. Game assets © HoYoverse.
