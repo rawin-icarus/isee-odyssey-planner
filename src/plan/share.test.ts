@@ -58,7 +58,23 @@ describe('currentPlanLink', () => {
   it('always points at the site root, whatever page the visitor is on', async () => {
     const { currentPlanLink, encodePlan } = await import('./share')
     history.replaceState(null, '', '/some/page?x=1')
-    const plan = { periodId: 'p1', difficulty: '4', roster: ['1'], friend: null, friendE: null, slots: {}, route: {}, notes: {} } as never
+    const plan = { periodId: 'p1', difficulty: '4', roster: ['1'], teams: [['1', null, null, null]], friend: null, friendE: null, slots: {}, route: {}, notes: {} } as never
     expect(currentPlanLink(plan)).toBe(`${location.origin}/#plan=${encodePlan(plan)}`)
   })
+})
+
+test('teams survive a share link round trip, gaps and friend spot included', () => {
+  const teams = Array.from({ length: 6 }, () => [null, null, null, null] as (string | null)[])
+  teams[0] = ['c01', null, 'kafka', 'c02']; teams[3][3] = 'c03'
+  const plan = fxPlan({ teams, friend: 'kafka', roster: ['c01', 'c02', 'c03'] })
+  const back = decodePlan(encodePlan(plan), [fx.period])!
+  expect(back.teams).toEqual(teams)
+  expect(back.friend).toBe('kafka')
+  expect(back.roster).toEqual(['c01', 'c02', 'c03'])
+})
+test('an old link (flat roster, friend only in f) packs in order', () => {
+  const old = LZString.compressToEncodedURIComponent(JSON.stringify({ v: 1, p: 'fx', d: '4', r: ['c01', 'c02', 'c03', 'c04', 'c05'], f: 'kafka', s: {}, rt: {}, n: {} }))
+  const p = decodePlan(old, [fx.period])!
+  expect(p.teams[0]).toEqual(['c01', 'c02', 'c03', 'c04'])
+  expect(p.teams[1]).toEqual(['c05', 'kafka', null, null])
 })

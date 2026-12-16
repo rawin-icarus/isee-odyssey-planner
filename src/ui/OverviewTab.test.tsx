@@ -76,7 +76,7 @@ test('broken link message', async () => {
 
 test('shared plan with banned char', async () => {
   localStorage.setItem('iop.owned.v1', '{}')
-  const shared = { ...sharedPlan(), roster: ['1004'], slots: { ...emptyPlan(p1).slots, '1': ['1004', null, null, null] } }
+  const shared = { ...sharedPlan(), roster: ['1004'], teams: [['1004', null, null, null], ...emptyPlan(p1).teams.slice(1)], slots: { ...emptyPlan(p1).slots, '1': ['1004', null, null, null] } }
   window.location.hash = '#plan=' + encodePlan(shared)
   render(<App />)
   await userEvent.click(screen.getByRole('tab', { name: '2 · Stages' }))

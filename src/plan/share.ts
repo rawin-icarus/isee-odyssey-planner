@@ -10,7 +10,8 @@ interface Compact {
 /** The part after `#plan=`. The owned set is never included. */
 export function encodePlan(plan: Plan): string {
   const compact: Compact = {
-    v: 1, p: plan.periodId, d: plan.difficulty, r: plan.roster, f: plan.friend,
+    // r is written in team order ('' = empty spot, friend at its spot) so teams rebuild on open.
+    v: 1, p: plan.periodId, d: plan.difficulty, r: plan.teams.flat().map(id => id ?? ''), f: plan.friend,
     s: Object.fromEntries(Object.entries(plan.slots).map(([k, arr]) => [k, arr.map(id => id ?? '')])),
     rt: plan.route,
     ...(plan.friend && plan.friendE != null ? { fe: plan.friendE } : {}),
@@ -31,7 +32,9 @@ function unpack(encoded: string): Compact | null {
 }
 
 const toRaw = (c: Compact) => ({
-  v: c.v, periodId: c.p, difficulty: c.d, roster: c.r, friend: c.f ?? null, friendE: c.fe ?? null,
+  v: c.v, periodId: c.p, difficulty: c.d, friend: c.f ?? null, friendE: c.fe ?? null,
+  roster: Array.isArray(c.r) ? c.r.filter(Boolean) : c.r,
+  teams: Array.isArray(c.r) ? Array.from({ length: Math.ceil(c.r.length / 4) }, (_, i) => c.r.slice(i * 4, i * 4 + 4).map(id => id || null)) : undefined,
   slots: c.s && typeof c.s === 'object'
     ? Object.fromEntries(Object.entries(c.s).map(([k, arr]) => [k, Array.isArray(arr) ? arr.map(id => id || null) : arr]))
     : c.s,
