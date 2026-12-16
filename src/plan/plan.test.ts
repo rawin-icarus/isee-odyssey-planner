@@ -1,5 +1,5 @@
 import { fx, fxIds, fxPlan, withSlots } from '../test/fixtures'
-import { canAddToTeam, emptyPlan, normalizePlan, planReducer, type Plan, type PlanAction } from './plan'
+import { canAddToTeam, canSwapIntoTeam, emptyPlan, normalizePlan, planReducer, type Plan, type PlanAction } from './plan'
 
 const owned = new Set(['kafka', 'ff', 'danheng'])
 const reduce = (p: Plan, a: PlanAction) => planReducer({ period: fx.period, catalog: fx.catalog, owned })(p, a)
@@ -181,4 +181,35 @@ test('clearStages keeps the teams', () => {
 test('placeTeam action replaces the stage from a team box', () => {
   const p = withSlots(fxPlan({ roster: ['kafka', 'ff'] }), { '3': ['c09'] })
   expect(reduce(p, { type: 'placeTeam', team: 0, stageId: '3' }).slots['3']).toEqual(['kafka', 'ff', null, null])
+})
+
+test('swapIntoTeam replaces the occupant, who leaves the roster and every stage', () => {
+  const teams = boxes(); teams[0] = ['c01', 'c02', 'c03', 'c04']
+  const p = withSlots(fxPlan({ teams, roster: ['c01', 'c02', 'c03', 'c04'] }), { '1': ['c02'] })
+  const r = reduce(p, { type: 'swapIntoTeam', charId: 'kafka', team: 0, spot: 1 })
+  expect(r.teams[0]).toEqual(['c01', 'kafka', 'c03', 'c04'])
+  expect(r.roster).toEqual(['c01', 'kafka', 'c03', 'c04'])
+  expect(r.slots['1'][0]).toBeNull()
+})
+test('swapIntoTeam works when the roster is full', () => {
+  const teams = boxes().map((_, t) => fxIds(24).slice(t * 4, t * 4 + 4) as (string | null)[])
+  const p = fxPlan({ teams, roster: fxIds(24) })
+  expect(canAddToTeam(p, fx.period, fx.catalog, owned, 'kafka', 0).ok).toBe(false)
+  expect(canSwapIntoTeam(p, fx.period, fx.catalog, owned, 'kafka', { team: 0, spot: 0 }).ok).toBe(true)
+  expect(reduce(p, { type: 'swapIntoTeam', charId: 'kafka', team: 0, spot: 0 }).teams[0][0]).toBe('kafka')
+})
+test('swapIntoTeam onto the friend clears the friend', () => {
+  const teams = boxes(); teams[0] = ['ff', null, null, null]
+  const r = reduce(fxPlan({ friend: 'ff', teams }), { type: 'swapIntoTeam', charId: 'kafka', team: 0, spot: 0 })
+  expect(r.friend).toBeNull()
+  expect(r.teams[0][0]).toBe('kafka')
+})
+test('swapIntoTeam onto an empty spot just adds there', () => {
+  const r = reduce(fxPlan({ roster: ['ff'] }), { type: 'swapIntoTeam', charId: 'kafka', team: 0, spot: 2 })
+  expect(r.teams[0]).toEqual(['ff', null, 'kafka', null])
+})
+test('swapIntoTeam with an ineligible character returns the same plan', () => {
+  const p = fxPlan({ roster: ['ff'] })
+  expect(reduce(p, { type: 'swapIntoTeam', charId: 'danheng', team: 0, spot: 0 })).toBe(p)
+  expect(canSwapIntoTeam(p, fx.period, fx.catalog, owned, 'danheng', { team: 0, spot: 0 })).toEqual({ ok: false, reason: 'Imaginary is banned' })
 })

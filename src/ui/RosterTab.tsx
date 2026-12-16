@@ -4,7 +4,7 @@ import {
 } from '@dnd-kit/core'
 import { useMemo, useState, type ReactNode } from 'react'
 import type { Catalog, Character, Period } from '../data/types'
-import { canAddToTeam, type Plan, type PlanAction } from '../plan/plan'
+import { canAddToTeam, canSwapIntoTeam, type Plan, type PlanAction } from '../plan/plan'
 import type { OwnedMap } from '../plan/storage'
 import { eligibility } from '../rules/eligibility'
 import { canSetFriend, layoutOf, rosterCount } from '../rules/roster'
@@ -121,8 +121,8 @@ export default function RosterTab({ period, catalog, allCharacters, plan, dispat
     const action = rosterDropAction(data, String(e.over.id))
     if (!action) return
     if (action.type === 'toggleRoster') { remove(data.charId); return }
-    if (action.type === 'addToTeam') {
-      const r = canAddToTeam(plan, period, catalog, ownedIds, data.charId, action.team)
+    if (action.type === 'swapIntoTeam') {
+      const r = canSwapIntoTeam(plan, period, catalog, ownedIds, data.charId, { team: action.team, spot: action.spot })
       if (!r.ok) { toast(r.reason); return }
     }
     dispatch(action)

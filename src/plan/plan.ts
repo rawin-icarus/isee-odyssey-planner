@@ -79,6 +79,7 @@ export function normalizePlan(raw: unknown, period: Period): Plan | null {
 export type PlanAction =
   | { type: 'toggleRoster'; charId: string }
   | { type: 'addToTeam'; charId: string; team?: number; spot?: number }
+  | { type: 'swapIntoTeam'; charId: string; team: number; spot: number }
   | { type: 'moveTeamSpot'; from: SpotRef; to: SpotRef }
   | { type: 'placeTeam'; team: number; stageId: string }
   | { type: 'setFriend'; charId: string | null; team?: number }
@@ -128,6 +129,19 @@ export function canAddToTeam(plan: Plan, period: Period, catalog: Catalog, owned
   return OK
 }
 
+/** The plan with whoever sits in `at` taken out (roster or friend, and every stage). */
+function withoutOccupant(plan: Plan, at: SpotRef, ctx: PlanCtx): Plan {
+  const occupant = plan.teams[at.team]?.[at.spot]
+  if (!occupant) return plan
+  return planReducer(ctx)(plan, occupant === plan.friend ? { type: 'setFriend', charId: null } : { type: 'toggleRoster', charId: occupant })
+}
+
+/** Can `charId` take spot `at`, sending its occupant (if any) back out of the roster? */
+export function canSwapIntoTeam(plan: Plan, period: Period, catalog: Catalog, owned: Set<string>, charId: string, at: SpotRef): Result {
+  if (teamOf(plan.teams, charId)) return fail('Already in a team')
+  return canAddToTeam(withoutOccupant(plan, at, { period, catalog, owned }), period, catalog, owned, charId, at.team)
+}
+
 /** Enforces the rules: an action that breaks them returns the same plan object. */
 export function planReducer(ctx: PlanCtx) {
   return (plan: Plan, action: PlanAction): Plan => {
@@ -145,6 +159,12 @@ export function planReducer(ctx: PlanCtx) {
         if (!canAddToTeam(plan, period, catalog, owned, action.charId, action.team).ok) return plan
         const at = spotFor(plan.teams, action.team, action.spot)!
         return withTeams(plan, setSpot(plan.teams, at, action.charId))
+      }
+      case 'swapIntoTeam': {
+        const at = { team: action.team, spot: action.spot }
+        if (plan.teams[at.team]?.[at.spot] === undefined) return plan
+        if (!canSwapIntoTeam(plan, period, catalog, owned, action.charId, at).ok) return plan
+        return planReducer(ctx)(withoutOccupant(plan, at, ctx), { type: 'addToTeam', charId: action.charId, team: at.team, spot: at.spot })
       }
       case 'moveTeamSpot': {
         const { from, to } = action

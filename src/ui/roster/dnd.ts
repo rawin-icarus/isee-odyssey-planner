@@ -13,10 +13,10 @@ export function parseSpotId(id: string): SpotRef | null {
   return m ? { team: Number(m[1]), spot: Number(m[2]) } : null
 }
 
-/** Grid → spot adds, spot → spot moves or swaps, spot → grid removes. Anything else does nothing. */
+/** Grid → spot adds (swapping out whoever is there), spot → spot moves or swaps, spot → grid removes. Anything else does nothing. */
 export function rosterDropAction(data: RosterDrag, overId: string): PlanAction | null {
   const to = parseSpotId(overId)
-  if (to) return data.fromSpot ? { type: 'moveTeamSpot', from: data.fromSpot, to } : { type: 'addToTeam', charId: data.charId, team: to.team, spot: to.spot }
+  if (to) return data.fromSpot ? { type: 'moveTeamSpot', from: data.fromSpot, to } : { type: 'swapIntoTeam', charId: data.charId, team: to.team, spot: to.spot }
   if (overId === ROSTER_GRID_DROP && data.fromSpot) return { type: 'toggleRoster', charId: data.charId }
   return null
 }
