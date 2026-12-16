@@ -6,7 +6,7 @@ import type { OwnedMap } from '../../plan/storage'
 import { problemsFor, type Problem } from '../../rules/problems'
 import type { SlotRef } from '../../rules/stages'
 import Portrait from '../Portrait'
-import { slotId, type DragData } from './dnd'
+import { slotId, stageDropId, teamDragId, type DragData, type TeamDrag } from './dnd'
 
 interface SlotProps {
   stage: Stage; index: number; charId: string | null; catalog: Catalog; period: Period; plan: Plan; owned: OwnedMap
@@ -44,6 +44,19 @@ interface Props {
   stage: Stage; played: boolean; plan: Plan; period: Period; catalog: Catalog; owned: OwnedMap; problems: Problem[]
   selected: SlotRef | null; rejected?: SlotRef | null; onTapSlot: (ref: SlotRef) => void; dispatch: (a: PlanAction) => void
   active?: boolean; onSelectStage?: (id: string) => void
+  copySource?: boolean; onCopy?: (id: string) => void
+}
+
+/** Grip to drag the whole team onto another stage. */
+function TeamHandle({ stageId }: { stageId: string }) {
+  const data: TeamDrag = { team: stageId }
+  const { setNodeRef, attributes, listeners } = useDraggable({ id: teamDragId(stageId), data })
+  return (
+    <button type="button" ref={setNodeRef} {...attributes} {...listeners} className="team-handle"
+      aria-label={`Drag stage ${stageId}'s team to another stage`} title="Drag this team onto another stage to copy it">
+      <svg viewBox="0 0 10 16" aria-hidden><circle cx="3" cy="3" r="1.4" /><circle cx="7" cy="3" r="1.4" /><circle cx="3" cy="8" r="1.4" /><circle cx="7" cy="8" r="1.4" /><circle cx="3" cy="13" r="1.4" /><circle cx="7" cy="13" r="1.4" /></svg>
+    </button>
+  )
 }
 
 /** Card icon by stage type: crossed swords (normal wave), horned skull (elite), crown (boss). */
@@ -53,11 +66,13 @@ export function StageTypeIcon({ type }: { type: Stage['type'] }) {
   return <svg data-icon="normal" viewBox="0 0 24 24" aria-hidden><path d="M4 4l12 12M14 18l4-4M16 16l4 4M20 4 8 16M6 14l4 4M8 16l-4 4" /></svg>
 }
 
-export default function StageCard({ stage, played, plan, period, catalog, owned, problems, selected, rejected = null, onTapSlot, dispatch, active = false, onSelectStage }: Props) {
+export default function StageCard({ stage, played, plan, period, catalog, owned, problems, selected, rejected = null, onTapSlot, dispatch, active = false, onSelectStage, copySource = false, onCopy }: Props) {
   const slots = plan.slots[stage.id] ?? []
+  const hasTeam = slots.some(Boolean)
+  const { setNodeRef: dropRef, isOver } = useDroppable({ id: stageDropId(stage.id) })
   const enemy = stage.enemy
   return (
-    <article id={`stage-${stage.id}`} className={`stage card ${stage.type}${played ? '' : ' off'}${active ? ' active' : ''}`} aria-label={`Stage ${stage.id}`}
+    <article ref={dropRef} id={`stage-${stage.id}`} className={`stage card ${stage.type}${played ? '' : ' off'}${active ? ' active' : ''}${copySource ? ' copy-source' : ''}${isOver ? ' team-over' : ''}`} aria-label={`Stage ${stage.id}`}
       onClick={e => { if (onSelectStage && !(e.target as HTMLElement).closest('.slot, input, button, select')) onSelectStage(stage.id) }}>
       <div className="chead">
         <button type="button" className="pick-stage" aria-pressed={active} aria-label={`Select stage ${stage.id}`}
@@ -75,6 +90,13 @@ export default function StageCard({ stage, played, plan, period, catalog, owned,
           : <>
               <span className="route">Other route · click to switch</span>
             </>)}
+        {hasTeam && onCopy && (
+          <span className="team-tools">
+            <TeamHandle stageId={stage.id} />
+            <button type="button" className="btn small ghost" aria-label={`Copy team from stage ${stage.id}`} aria-pressed={copySource}
+              title="Copy this team: then click the stage to copy it to" onClick={() => onCopy(stage.id)}>Copy to…</button>
+          </span>
+        )}
         <span className={`tag ${stage.type}`}>{stage.type}</span>
         {enemy?.weaknesses && enemy.weaknesses.length > 0 && (
           <div className="wk" aria-label={`Weak to ${enemy.weaknesses.join(', ')}`}>

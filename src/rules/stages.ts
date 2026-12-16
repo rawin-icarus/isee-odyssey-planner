@@ -54,3 +54,24 @@ export function planStatus(plan: Plan, period: Period) {
   const unused = rosterMembers(plan).filter(id => useCount(plan, period, id) === 0)
   return { filled, total: played.length, emptySlots, unused }
 }
+
+export type CopyResult = { ok: true; plan: Plan } | { ok: false; reason: string; charId?: string }
+
+/** Copies stage `from`'s team into stage `to`, replacing what was there. Each character is checked as if placed one by one. */
+export function copyTeam(plan: Plan, period: Period, catalog: Catalog, from: string, to: string): CopyResult {
+  const target = layoutOf(plan, period).stages.find(s => s.id === to)
+  const team = plan.slots[from] ?? []
+  if (!target || from === to) return { ok: false, reason: 'Pick a different stage' }
+  if (!team.some(Boolean)) return { ok: false, reason: 'That stage has no team' }
+  let next: Plan = { ...plan, slots: { ...plan.slots, [to]: Array(target.slots).fill(null) } }
+  for (let i = 0; i < Math.min(team.length, target.slots); i++) {
+    const charId = team[i]
+    if (!charId) continue
+    const r = canPlace(next, period, catalog, { stageId: to, slot: i }, charId)
+    if (!r.ok) return { ok: false, reason: r.reason, charId }
+    const arr = [...next.slots[to]]
+    arr[i] = charId
+    next = { ...next, slots: { ...next.slots, [to]: arr } }
+  }
+  return { ok: true, plan: next }
+}

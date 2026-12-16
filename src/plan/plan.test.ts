@@ -75,3 +75,9 @@ test('clearStages empties every slot but keeps roster, route and notes', () => {
   expect(r.notes).toEqual({ '1': 'hi' })
   expect(r.route).toEqual({ '7': '7B' })
 })
+test('copyTeam action copies a team, and returns the same plan when refused', () => {
+  const p = withSlots(fxPlan({ roster: ['kafka', 'ff'] }), { '1': ['kafka', 'ff'] })
+  expect(reduce(p, { type: 'copyTeam', from: '1', to: '2' }).slots['2']).toEqual(['kafka', 'ff', null, null])
+  const full = withSlots(p, { '2': ['kafka'] })
+  expect(reduce(full, { type: 'copyTeam', from: '1', to: '3' })).toBe(full)
+})

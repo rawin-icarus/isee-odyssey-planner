@@ -1,5 +1,5 @@
 import { fx, fxIds, fxPlan, withSlots } from '../test/fixtures'
-import { canPlace, isPlayed, planStatus, playedStages, useCount, usesLeft } from './stages'
+import { canPlace, copyTeam, isPlayed, planStatus, playedStages, useCount, usesLeft } from './stages'
 
 const stages = fx.period.difficulties['4'].stages
 const roster = ['kafka', 'ff', ...fxIds(10)]
@@ -54,4 +54,24 @@ test('banned roster member cannot be placed', () => {
 test('status counts', () => {
   const plan = withSlots(fxPlan({ roster: fxIds(5) }), { '1': ['c01', 'c02', 'c03', 'c04'] })
   expect(planStatus(plan, fx.period)).toEqual({ filled: 1, total: 12, emptySlots: 44, unused: ['c05'] })
+})
+
+test('copyTeam puts the same team in the target stage, replacing what was there', () => {
+  const p = withSlots(fxPlan({ roster: ['kafka', 'ff', 'danheng'] }), { '1': ['kafka', 'ff'], '2': ['danheng'] })
+  const r = copyTeam(p, fx.period, fx.catalog, '1', '2')
+  expect(r.ok).toBe(true)
+  if (r.ok) {
+    expect(r.plan.slots['2']).toEqual(['kafka', 'ff', null, null])
+    expect(r.plan.slots['1']).toEqual(['kafka', 'ff', null, null])
+  }
+})
+test('copyTeam refuses when a character would go past its uses, and names them', () => {
+  const p = withSlots(fxPlan({ roster: ['kafka', 'ff'] }), { '1': ['kafka', 'ff'], '2': ['kafka'] })
+  const r = copyTeam(p, fx.period, fx.catalog, '1', '3')
+  expect(r).toMatchObject({ ok: false, charId: 'kafka', reason: 'No uses left' })
+})
+test('copyTeam onto itself or from an empty stage does nothing', () => {
+  const p = withSlots(fxPlan({ roster: ['kafka'] }), { '1': ['kafka'] })
+  expect(copyTeam(p, fx.period, fx.catalog, '1', '1').ok).toBe(false)
+  expect(copyTeam(p, fx.period, fx.catalog, '2', '3').ok).toBe(false)
 })

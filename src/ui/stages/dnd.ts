@@ -5,6 +5,18 @@ export const slotId = (ref: SlotRef) => `slot:${ref.stageId}:${ref.slot}`
 export const POOL_DROP = 'pool'
 
 export type DragData = { charId: string; from?: SlotRef }
+/** Dragging a whole team by its handle. */
+export type TeamDrag = { team: string }
+export const teamDragId = (stageId: string) => `team:${stageId}`
+export const stageDropId = (stageId: string) => `stage-drop:${stageId}`
+
+/** The stage a drop landed on: a slot or the card itself. */
+export function stageOfDrop(id: string): string | null {
+  const slot = parseSlotId(id)
+  if (slot) return slot.stageId
+  const m = /^stage-drop:(.+)$/.exec(id)
+  return m ? m[1] : null
+}
 
 export function parseSlotId(id: string): SlotRef | null {
   const m = /^slot:(.+):(\d+)$/.exec(id)
