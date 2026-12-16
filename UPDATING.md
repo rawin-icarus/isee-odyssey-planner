@@ -37,4 +37,40 @@ Each challenge period (about every 6 weeks) needs one new JSON file. Pushing it 
 
 ## 4. Publishing
 
-Push to the `main` branch on GitHub. Cloudflare Pages builds the site (`npm run build`, output `dist/`) and publishes it in about a minute.
+Push to the `main` branch on GitHub. Cloudflare Workers builds the site (`npm run build`, output `dist/`) and publishes it in about a minute.
+
+## 5. Feedback form
+
+The footer's "Send feedback" link opens a form. Each message is emailed to you (through Resend), up to a daily cap. Messages over the cap are kept in Cloudflare storage for 30 days without an email. Spam protection: a hidden honeypot field plus Cloudflare Turnstile.
+
+### One-time setup
+
+1. **Turnstile (spam check).** Cloudflare dashboard → **Turnstile** → **Add widget**. Name it `isee-feedback`, add the hostnames `isee-odyssey-planner.ihsr.workers.dev` and `localhost`, and leave the mode on **Managed**. You get two keys:
+   - **Site key** (public): paste it into `src/config.ts`, replacing the `''` in `TURNSTILE_SITE_KEY`. The "Send feedback" link only shows once this is set.
+   - **Secret key**: keep it for step 4.
+2. **Resend (sends the emails).** Sign up at resend.com **with the inbox you want feedback sent to** (without your own domain, Resend can only send to your own address). Go to **API Keys** → **Create API key** with permission **Sending access**, and copy the key for step 4.
+3. **Storage.** Already done: the KV namespace `isee-feedback` is set up in `wrangler.jsonc`.
+4. **Worker settings.** Cloudflare dashboard → **Workers & Pages** → `isee-odyssey-planner` → **Settings** → **Variables and Secrets** → **Add**:
+
+   | Name | Type | Value |
+   |------|------|-------|
+   | `TURNSTILE_SECRET` | Secret | the Turnstile secret key |
+   | `RESEND_API_KEY` | Secret | the Resend API key |
+   | `FEEDBACK_TO` | Text | your inbox (the one you signed up to Resend with) |
+   | `FEEDBACK_ENABLED` | Text | `true` |
+
+   Optional: `FEEDBACK_DAILY_CAP` (Text, default `20` when not set). Keep all these settings in the dashboard only, never in `wrangler.jsonc`: anything declared there overwrites the dashboard on every deploy.
+5. Commit the site key change and push. Then send yourself a test message from the live site.
+
+### Day to day
+
+- **Pause the form or stop emails:** set `FEEDBACK_ENABLED` to `false`. This takes effect right away with no redeploy, and the form tells visitors feedback is paused. Set it back to `true` to reopen.
+- **Fewer or more emails:** add or change `FEEDBACK_DAILY_CAP` in the dashboard. After that many emails in a UTC day (07:00 Thailand time), messages are kept without an email.
+- **Read kept messages:** dashboard → **Storage & databases** → **Workers KV** → `isee-feedback`. The keys starting with `held:` are messages, and each value holds the text. Or ask Claude, through the Cloudflare connector. They delete themselves after 30 days.
+- **Gmail tip:** create a filter on subject `[Feedback]` that applies a label, so feedback is easy to find.
+- **Flood guard:** past 200 kept messages in one day, extra messages are refused politely, so the free storage quota isn't used up.
+
+### Testing locally
+
+1. Copy `.dev.vars.example` to `.dev.vars`. It uses Cloudflare's always-pass test keys and "dry run", which prints the email in the terminal instead of sending it.
+2. Run `npm run build` once, then `npm run dev:api` (the Worker, port 8787) and `npm run dev` (the site) in two terminals.

@@ -100,7 +100,7 @@ Email body lines: `Type: Bug`, `Discord: <value or —>`, `Plan: <url or —>`, 
 - Consumes: `handleFeedback`, `feedbackStatus`, `Env`
 - Produces: `export default { fetch(request: Request, env: Env): Promise<Response> }`. `/api/feedback`: `POST` → handler with real deps (`fetch`, `() => new Date()`, `crypto.randomUUID`, `console.log`); `GET` → `feedbackStatus`; other methods → 405; other `/api/*` → 404; everything else → `env.ASSETS.fetch(request)`.
 
-`wrangler.jsonc` additions: `"main": "worker/index.ts"`; under `assets`: `"binding": "ASSETS"` and `"run_worker_first": ["/api/*"]`; `"kv_namespaces": [{ "binding": "FEEDBACK_KV", "id": "REPLACE_WITH_KV_ID" }]` (the owner fills in the id after creating it); `"vars": { "FEEDBACK_DAILY_CAP": "20" }`. Leave `FEEDBACK_ENABLED` out of `vars` so dashboard edits aren't overwritten on deploy, and add `"keep_vars": true`.
+`wrangler.jsonc` additions: `"main": "worker/index.ts"`; under `assets`: `"binding": "ASSETS"` and `"run_worker_first": ["/api/*"]`; `"kv_namespaces": [{ "binding": "FEEDBACK_KV", "id": "469c66781d8040ec9c02bf9f49462f0a" }]` (namespace `isee-feedback`, created 2026-12-16); `"vars": { "FEEDBACK_DAILY_CAP": "20" }`. Leave `FEEDBACK_ENABLED` out of `vars` so dashboard edits aren't overwritten on deploy, and add `"keep_vars": true`.
 
 `.dev.vars.example`: `FEEDBACK_ENABLED=true`, `FEEDBACK_DRY_RUN=true`, `FEEDBACK_TO=you@example.com`, `TURNSTILE_SECRET=1x0000000000000000000000000000000AA` (Cloudflare's always-pass test secret).
 
@@ -165,4 +165,4 @@ Dialog behavior and copy:
   - Gmail tip: a filter on subject `[Feedback]` → label.
 - [ ] **Step 2: Local end-to-end.** `cp .dev.vars.example .dev.vars`, `npm run build`, run `wrangler dev` (port 8787) and `npm run dev`. In the browser pane: open the dialog, send a test message, see the thanks text, and confirm the wrangler log shows the dry-run email. Set the cap to `1` and send twice: the second message is held (check with `wrangler kv key list --binding FEEDBACK_KV --local`).
 - [ ] **Step 3: Run** `npm run build` and `npm run lint`. Expected: clean.
-- [ ] **Step 4: Commit** `docs: feedback form setup steps`. Do not push until the owner has created the KV namespace (the deploy needs a real id) and approves the push.
+- [ ] **Step 4: Commit** `docs: feedback form setup steps`. Do not push until the owner approves the push.

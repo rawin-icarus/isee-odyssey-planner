@@ -14,6 +14,8 @@ Free community website for planning Honkai: Star Rail's **Isee's Odyssey** mode 
 4. ~~Build~~ Done 2026-12-16. Build test-first (Vite + React + TS, dnd-kit, Vitest, html-to-image, lz-string). For animation and drag-and-drop feel, the user approved using Emil Kowalski's `apple-design` skill (github.com/emilkowalski/skills). Read it before installing, and use it for motion only, not for the visual style.
 5. ~~Deploy~~ Done 2026-12-16. Live: https://isee-odyssey-planner.ihsr.workers.dev/ (Cloudflare **Workers** static assets via `wrangler.jsonc`, not Pages; auto-deploys on every push to `main`). Repo: https://github.com/rawin-icarus/isee-odyssey-planner (public). Free plan: static requests unlimited, 3,000 build min/month.
 
+6. ~~Feedback form~~ Done and live 2026-12-16 (merged to `main`; test email confirmed). Spec `docs/superpowers/specs/2026-12-16-feedback-form-design.md`, plan `docs/superpowers/plans/2026-12-16-feedback-form.md`. Worker route `/api/feedback` (Turnstile + honeypot, Resend email, daily cap, over-cap messages kept in KV `isee-feedback`). Setup and day-to-day steps (pause, cap, reading held messages) are in `UPDATING.md` §5. Turnstile widget, Resend and Worker runtime secrets are set up. Settings belong under Settings → Variables and Secrets, never Build variables.
+
 ## Decisions
 - Name "Isee's Odyssey Planner". English only. Dark theme by default, **minimal + gold accents** style (picked 2026-12-16). PC first, phone still works.
 - Small "Made by ihsr" channel link in the footer: https://www.youtube.com/@ihsr-q5r (confirmed). Unofficial fan tool disclaimer. No ads.

@@ -46,6 +46,9 @@ export function decodePlan(encoded: string, periods: Period[]): Plan | null {
 
 export const shareUrl = (plan: Plan, base: string) => `${base}#plan=${encodePlan(plan)}`
 
+/** Share link for the plan, always at the site root (the app has no other pages). */
+export const currentPlanLink = (plan: Plan) => shareUrl(plan, `${location.origin}/`)
+
 export type ShareRead =
   | { status: 'none' } | { status: 'broken' } | { status: 'unknownPeriod' } | { status: 'ok'; plan: Plan }
 

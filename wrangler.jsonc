@@ -1,9 +1,18 @@
 // Cloudflare deploy settings: serve the built site in dist/ as static files.
+// Only /api/* runs worker/index.ts first (the feedback form); everything else is static.
 {
   "name": "isee-odyssey-planner",
   "compatibility_date": "2026-12-01",
+  "main": "worker/index.ts",
   "assets": {
     "directory": "./dist",
-    "not_found_handling": "single-page-application"
-  }
+    "binding": "ASSETS",
+    "not_found_handling": "single-page-application",
+    "run_worker_first": ["/api/*"]
+  },
+  // Feedback over the daily cap is kept here (namespace "isee-feedback").
+  "kv_namespaces": [{ "binding": "FEEDBACK_KV", "id": "469c66781d8040ec9c02bf9f49462f0a" }],
+  // Feedback settings (FEEDBACK_ENABLED, FEEDBACK_TO, FEEDBACK_DAILY_CAP) live in the dashboard only.
+  // Never declare them under "vars" here: declared vars overwrite dashboard values on every deploy.
+  "keep_vars": true
 }

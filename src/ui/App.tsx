@@ -1,5 +1,7 @@
 import { useState } from 'react'
 import { allCharacters } from '../data/catalog'
+import { currentPlanLink } from '../plan/share'
+import FeedbackDialog from './feedback/FeedbackDialog'
 import Footer from './Footer'
 import Header, { type TabId } from './Header'
 import MyCharacters from './MyCharacters'
@@ -14,6 +16,7 @@ function Planner() {
   const planner = usePlanner()
   const [tab, setTab] = useState<TabId>('roster')
   const [myChars, setMyChars] = useState(planner.owned === null)
+  const [feedback, setFeedback] = useState(false)
   const tabProps: TabProps = {
     period: planner.period, catalog: planner.catalog, allCharacters,
     plan: planner.plan, dispatch: planner.dispatch, owned: planner.owned ?? {}, ownedIds: planner.ownedIds,
@@ -30,7 +33,11 @@ function Planner() {
         {tab === 'stages' && <StagesTab {...tabProps} problems={planner.problems} onNext={() => { setTab('overview'); scrollTo(0, 0) }} />}
         {tab === 'overview' && <OverviewTab {...tabProps} problems={planner.problems} />}
       </main>
-      <Footer />
+      <Footer onFeedback={() => setFeedback(true)} />
+      {feedback && (
+        <FeedbackDialog onClose={() => setFeedback(false)}
+          planUrl={planner.plan.roster.length ? currentPlanLink(planner.plan) : null} />
+      )}
       {myChars && <MyCharacters owned={planner.owned} setOwned={planner.setOwned} onClose={() => setMyChars(false)} />}
     </div>
   )
