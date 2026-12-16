@@ -82,7 +82,7 @@ describe('handleFeedback', () => {
     expect(await json(await s.send(good))).toEqual({ status: 200, body: { ok: true } })
     const [call] = s.resendCalls()
     expect(call.url).toBe('https://api.resend.com/emails')
-    expect((call.init?.headers as Record<string, string>).Authorization).toBe('Bearer rk')
+    expect((call.init!.headers as Record<string, string>).Authorization).toBe('Bearer rk')
     const mail = JSON.parse(String(call.init?.body))
     expect(mail.from).toBe('Isee Feedback <onboarding@resend.dev>')
     expect(mail.to).toEqual(['me@example.com'])

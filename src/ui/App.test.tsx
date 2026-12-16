@@ -51,3 +51,12 @@ test('Next buttons walk Roster → Stages → Overview', async () => {
   await user.click(screen.getByRole('button', { name: 'Next: Overview →' }))
   expect(screen.getByRole('tab', { name: '3 · Overview' })).toHaveAttribute('aria-selected', 'true')
 })
+
+test('footer link opens the feedback form', async () => {
+  const { default: userEvent } = await import('@testing-library/user-event')
+  vi.stubGlobal('fetch', vi.fn(async () => Response.json({ enabled: true })))
+  render(<App />)
+  await userEvent.click(screen.getByRole('button', { name: 'Send feedback' }))
+  expect(await screen.findByRole('dialog', { name: 'Send feedback' })).toBeInTheDocument()
+  vi.unstubAllGlobals()
+})
