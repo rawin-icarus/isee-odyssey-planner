@@ -12,7 +12,7 @@ Free community website for planning Honkai: Star Rail's **Isee's Odyssey** mode 
 2. ~~HoYoLAB import check~~ Done 2026-12-16. Findings and decisions (owned + Eidolon, paste or drop a file) are in the design doc §3.
 3. ~~Design doc update + plan~~ Done 2026-12-16. Plan: `docs/superpowers/plans/2026-12-16-isee-odyssey-planner.md` (16 tasks; light HTML copy next to it, regenerate after edits). Waiting on the user's review and choice of execution method.
 4. ~~Build~~ Done 2026-12-16. Build test-first (Vite + React + TS, dnd-kit, Vitest, html-to-image, lz-string). For animation and drag-and-drop feel, the user approved using Emil Kowalski's `apple-design` skill (github.com/emilkowalski/skills). Read it before installing, and use it for motion only, not for the visual style.
-5. ~~Deploy~~ Done 2026-12-16. Live: https://isee-odyssey-planner.rawin-icarus.workers.dev/ (Cloudflare **Workers** static assets via `wrangler.jsonc`, not Pages; auto-deploys on every push to `main`). Repo: https://github.com/rawin-icarus/isee-odyssey-planner (public). Free plan: static requests unlimited, 3,000 build min/month.
+5. ~~Deploy~~ Done 2026-12-16. Live: https://isee-odyssey-planner.ihsr.workers.dev/ (Cloudflare **Workers** static assets via `wrangler.jsonc`, not Pages; auto-deploys on every push to `main`). Repo: https://github.com/rawin-icarus/isee-odyssey-planner (public). Free plan: static requests unlimited, 3,000 build min/month.
 
 ## Decisions
 - Name "Isee's Odyssey Planner". English only. Dark theme by default, **minimal + gold accents** style (picked 2026-12-16). PC first, phone still works.
