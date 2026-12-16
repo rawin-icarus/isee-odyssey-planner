@@ -1,0 +1,63 @@
+import { useRef, type HTMLAttributes } from 'react'
+import type { Character } from '../data/types'
+import { useToast } from './Toast'
+
+export interface PortraitProps extends Omit<HTMLAttributes<HTMLDivElement>, 'id'> {
+  id: string
+  char: Character | undefined
+  size?: 44 | 48 | 32
+  usesLeft?: number
+  trial?: boolean
+  friend?: boolean
+  fortune?: boolean
+  fairwind?: boolean
+  eidolon?: number | null
+  dimmed?: boolean
+  reason?: string
+  warning?: string
+  notOwned?: boolean
+  selected?: boolean
+}
+
+export function portraitLabel(id: string, char: Character | undefined, extra: (string | undefined)[] = []) {
+  if (!char) return `Unknown character (id ${id})`
+  return [`${char.name} · ${char.element} · ${char.path}`, ...extra.filter(Boolean)].join(' · ')
+}
+
+export default function Portrait(props: PortraitProps) {
+  const { id, char, size = 44, usesLeft, trial, friend, fortune, fairwind, eidolon, dimmed, reason, warning, notOwned, selected,
+    className, style, ...rest } = props
+  const toast = useToast()
+  const timer = useRef<number | undefined>(undefined)
+  const label = portraitLabel(id, char, [reason, warning, notOwned ? 'Not owned by you' : undefined])
+  const cls = ['portrait', fortune && 'fortune', fairwind && 'fairwind', dimmed && 'dimmed', selected && 'selected',
+    !char && 'unknown', className].filter(Boolean).join(' ')
+
+  const startPress = (e: React.PointerEvent) => {
+    if (e.pointerType !== 'touch') return
+    timer.current = window.setTimeout(() => toast(label), 500)
+  }
+  const endPress = () => window.clearTimeout(timer.current)
+
+  return (
+    <div
+      {...rest}
+      className={cls}
+      style={{ width: size, height: size, ...style }}
+      title={label}
+      aria-label={label}
+      role={rest.role ?? 'img'}
+      onPointerDown={e => { startPress(e); rest.onPointerDown?.(e) }}
+      onPointerUp={e => { endPress(); rest.onPointerUp?.(e) }}
+      onPointerLeave={e => { endPress(); rest.onPointerLeave?.(e) }}
+    >
+      {char ? <img src={char.icon} alt="" draggable={false} loading="lazy" /> : <span className="q">?</span>}
+      {trial && <span className="b b-t" aria-hidden>T</span>}
+      {friend && <span className="b b-f" aria-hidden>F</span>}
+      {usesLeft !== undefined && <span className={`b b-n${usesLeft <= 0 ? ' zero' : ''}`} aria-hidden>{usesLeft}</span>}
+      {eidolon !== undefined && eidolon !== null && <span className="b b-e" aria-hidden>E{eidolon}</span>}
+      {warning && <span className="b b-w" aria-hidden>!</span>}
+      {notOwned && <span className="b b-o" aria-hidden>✕</span>}
+    </div>
+  )
+}
