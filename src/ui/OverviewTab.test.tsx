@@ -109,6 +109,32 @@ test('Copy image puts the PNG on the clipboard', async () => {
   vi.unstubAllGlobals()
 })
 
+test('Save PNG crops the card to its content while capturing', async () => {
+  const { toPng } = await import('html-to-image')
+  const seen: boolean[] = []
+  vi.mocked(toPng).mockImplementationOnce(async node => { seen.push((node as HTMLElement).classList.contains('exporting')); return 'data:image/png;base64,AAAA' })
+  const user = setupOverview()
+  await user.click(screen.getByRole('button', { name: 'Save PNG' }))
+  expect(seen).toEqual([true])
+  expect(document.querySelector('.overview.card')).not.toHaveClass('exporting')
+})
+
+test('Copy image crops the card to its content while capturing', async () => {
+  const { toBlob } = await import('html-to-image')
+  const seen: boolean[] = []
+  vi.mocked(toBlob).mockImplementationOnce(async node => { seen.push((node as HTMLElement).classList.contains('exporting')); return new Blob(['png'], { type: 'image/png' }) })
+  class FakeItem { data: Record<string, Promise<Blob>>; constructor(data: Record<string, Promise<Blob>>) { this.data = data } }
+  vi.stubGlobal('ClipboardItem', FakeItem)
+  const write = vi.fn(async (items: FakeItem[]) => { await items[0].data['image/png'] })
+  Object.defineProperty(navigator.clipboard, 'write', { value: write, configurable: true })
+  const user = setupOverview()
+  await user.click(screen.getByRole('button', { name: 'Copy image' }))
+  expect(await screen.findByText(/Image copied/, { selector: '.toast' })).toBeInTheDocument()
+  expect(seen).toEqual([true])
+  expect(document.querySelector('.overview.card')).not.toHaveClass('exporting')
+  vi.unstubAllGlobals()
+})
+
 test('Copy image explains when the browser cannot copy images', async () => {
   const user = setupOverview()
   vi.stubGlobal('ClipboardItem', undefined)

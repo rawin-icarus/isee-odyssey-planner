@@ -232,6 +232,7 @@ code, kbd { background: #2a2c32; border-radius: 4px; padding: 0 5px; font-family
 /* ---------- overview ---------- */
 .overview-actions { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin-bottom: 12px; }
 .overview { padding: 18px 20px 14px; max-width: 980px; }
+.overview.exporting { width: fit-content; max-width: 800px; }
 .ov-head { margin-bottom: 14px; padding-bottom: 12px; border-bottom: 1px solid var(--line); }
 .ov-title { font-size: 16px; font-weight: 600; color: var(--gold-strong); display: flex; gap: 8px; align-items: center; }
 .ov-bans { font-size: 12px; color: var(--danger); margin-top: 4px; }

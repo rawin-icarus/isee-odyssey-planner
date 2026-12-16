@@ -19,11 +19,16 @@ export default function OverviewTab(props: TabProps & { problems?: Problem[] }) 
   const stages = playedStages(layout.stages, plan.route)
   const problems = useMemo(() => props.problems ?? findProblems(plan, period, catalog), [props.problems, plan, period, catalog])
 
+  // While capturing, shrink the card to its content so the picture has no empty strip on the right.
+  const capture = <T,>(render: (node: HTMLElement, opts: typeof imageOptions) => Promise<T>, node: HTMLElement) => {
+    node.classList.add('exporting')
+    return render(node, imageOptions).finally(() => node.classList.remove('exporting'))
+  }
   const exportPng = async () => {
     if (!ref.current) return
     setBusy(true)
     try {
-      const url = await toPng(ref.current, imageOptions)
+      const url = await capture(toPng, ref.current)
       const a = document.createElement('a')
       a.href = url
       a.download = `isee-odyssey-${plan.periodId}.png`
@@ -46,7 +51,7 @@ export default function OverviewTab(props: TabProps & { problems?: Problem[] }) 
     try {
       const node = ref.current
       // Pass the blob as a promise so Safari keeps the click's permission while the image renders.
-      const blob = toBlob(node, imageOptions).then(b => { if (!b) throw new Error('no image'); return b })
+      const blob = capture(toBlob, node).then(b => { if (!b) throw new Error('no image'); return b })
       await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })])
       toast('Image copied. Paste it into Discord with Ctrl+V.')
     } catch {
