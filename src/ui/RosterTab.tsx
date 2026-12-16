@@ -11,11 +11,12 @@ import { useToast } from './Toast'
 export interface TabProps {
   period: Period; catalog: Catalog; allCharacters: Character[]
   plan: Plan; dispatch: (a: PlanAction) => void; owned: OwnedMap; ownedIds: Set<string>
+  onNext?: () => void
 }
 
 const byRarityThenName = (a: Character, b: Character) => b.rarity - a.rarity || a.name.localeCompare(b.name)
 
-export default function RosterTab({ period, catalog, allCharacters, plan, dispatch, owned, ownedIds }: TabProps) {
+export default function RosterTab({ period, catalog, allCharacters, plan, dispatch, owned, ownedIds, onNext }: TabProps) {
   const toast = useToast()
   const [filter, setFilter] = useState(noFilter)
   const [picking, setPicking] = useState(false)
@@ -77,6 +78,7 @@ export default function RosterTab({ period, catalog, allCharacters, plan, dispat
           onClick={() => { if (confirm('Clear your roster and friend pick? Stage teams stay, but get flagged.')) { plan.roster.forEach(id => dispatch({ type: 'toggleRoster', charId: id })); dispatch({ type: 'setFriend', charId: null }) } }}>
           Clear roster
         </button>
+        {onNext && <button type="button" className={`btn ${count >= max ? 'primary' : ''}`} onClick={onNext}>Next: Stages →</button>}
       </div>
 
       <div className="roster-top">

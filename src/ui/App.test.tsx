@@ -40,3 +40,14 @@ test('own plan flags roster members you do not own', async () => {
   await userEvent.setup().click(screen.getByRole('tab', { name: /Stages/ }))
   expect(screen.getByText('1 not owned by you')).toBeInTheDocument()
 })
+
+test('Next buttons walk Roster → Stages → Overview', async () => {
+  const { default: userEvent } = await import('@testing-library/user-event')
+  localStorage.setItem('iop.owned.v1', JSON.stringify({ '1005': 0 }))
+  render(<App />)
+  const user = userEvent.setup()
+  await user.click(screen.getByRole('button', { name: 'Next: Stages →' }))
+  expect(screen.getByRole('tab', { name: '2 · Stages' })).toHaveAttribute('aria-selected', 'true')
+  await user.click(screen.getByRole('button', { name: 'Next: Overview →' }))
+  expect(screen.getByRole('tab', { name: '3 · Overview' })).toHaveAttribute('aria-selected', 'true')
+})

@@ -37,7 +37,7 @@ function sections(stages: Stage[]): { title: string; stages: Stage[] }[] {
 }
 
 export default function StagesTab(props: TabProps & { problems?: Problem[] }) {
-  const { period, catalog, plan, dispatch, owned } = props
+  const { period, catalog, plan, dispatch, owned, onNext } = props
   const toast = useToast()
   const [sel, setSel] = useState<Selection>(null)
   const [dragging, setDragging] = useState<string | null>(null)
@@ -124,6 +124,11 @@ export default function StagesTab(props: TabProps & { problems?: Problem[] }) {
               </div>
             </section>
           ))}
+          {onNext && (
+            <div className="next-row">
+              <button type="button" className={`btn ${status.filled === status.total ? 'primary' : ''}`} onClick={onNext}>Next: Overview →</button>
+            </div>
+          )}
         </div>
       </div>
       <DragOverlay dropAnimation={{ duration: 180, easing: 'cubic-bezier(.2,.8,.2,1)' }}>
