@@ -119,3 +119,12 @@ test('placeTeamPartial on the unchosen fork route uses no uses', () => {
 })
 test('placeTeamPartial on an unknown stage fails', () =>
   expect(placeTeamPartial(fxPlan(), fx.period, fx.catalog, [], 'nope')).toEqual({ ok: false, reason: 'Pick a different stage' }))
+test('dropTeam swaps when the target stage has a team', () => {
+  const p = withSlots(fxPlan({ roster: ['kafka', 'ff', 'c01'] }), { '1': ['kafka', 'ff'], '2': ['c01'] })
+  const r = dropTeam(p, fx.period, fx.catalog, '1', '2')
+  expect(r).toMatchObject({ ok: true, kind: 'swap' })
+  if (r.ok) {
+    expect(r.plan.slots['1']).toEqual(['c01', null, null, null])
+    expect(r.plan.slots['2']).toEqual(['kafka', 'ff', null, null])
+  }
+})

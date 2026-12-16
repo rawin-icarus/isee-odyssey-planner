@@ -136,7 +136,7 @@ export default function RosterTab({ period, catalog, allCharacters, plan, dispat
         <span className={`counter${count >= max ? ' full' : ''}`}>{count}/{max}</span>
         <span className="muted">Tap a team, then tap characters to fill it. Tap again to remove. Trials and your friend count toward the {max}.</span>
         <button type="button" className="btn ghost" disabled={count === 0}
-          onClick={() => { if (confirm('Clear your roster and friend pick? They will also be taken out of every stage.')) { plan.roster.forEach(id => dispatch({ type: 'toggleRoster', charId: id })); dispatch({ type: 'setFriend', charId: null }) } }}>
+          onClick={() => { if (confirm('Clear your roster and friend pick? They will also be taken out of every stage.')) { dispatch({ type: 'clearRoster' }) } }}>
           Clear roster
         </button>
         {onNext && <button type="button" className={`btn ${count >= max ? 'primary' : ''}`} onClick={onNext}>Next: Stages →</button>}

@@ -63,10 +63,10 @@ test('removing from the roster also takes the character out of every stage', () 
   expect(r.slots['2'][1]).toBeNull()
 })
 test('changing or clearing the friend takes the old friend out of every stage', () => {
-  const p = withSlots(fxPlan({ friend: 'kafka' }), { '1': ['kafka'] })
+  const p = withSlots(fxPlan({ friend: 'kafka' }), { '1': ['kafka', 'c01'], '2': ['ff'] })
   const r = reduce(p, { type: 'setFriend', charId: 'ff' })
   expect(r.friend).toBe('ff')
-  expect(r.slots['1'][0]).toBeNull()
+  expect(r.slots['1']).not.toContain('kafka')
   const p2 = withSlots(fxPlan({ friend: 'kafka' }), { '3': [null, 'kafka'] })
   expect(reduce(p2, { type: 'setFriend', charId: null }).slots['3'][1]).toBeNull()
 })
@@ -157,12 +157,12 @@ test('moveTeamSpot onto an empty spot moves', () => {
   expect(r.teams[0][0]).toBeNull()
   expect(r.teams[5][3]).toBe('kafka')
 })
-test('changing the friend reuses their spot and clears the old friend from stages', () => {
+test('changing the friend reuses their spot and stage places', () => {
   const teams = boxes(); teams[2][1] = 'kafka'
   const p = withSlots(fxPlan({ friend: 'kafka', teams }), { '1': ['kafka'] })
   const r = reduce(p, { type: 'setFriend', charId: 'ff' })
   expect(r.teams[2][1]).toBe('ff')
-  expect(r.slots['1'][0]).toBeNull()
+  expect(r.slots['1'][0]).toBe('ff')
   expect(r.roster).toEqual([])
 })
 test('a new friend goes into the chosen team', () => {
@@ -183,13 +183,13 @@ test('placeTeam action replaces the stage from a team box', () => {
   expect(reduce(p, { type: 'placeTeam', team: 0, stageId: '3' }).slots['3']).toEqual(['kafka', 'ff', null, null])
 })
 
-test('swapIntoTeam replaces the occupant, who leaves the roster and every stage', () => {
+test('swapIntoTeam replaces the occupant, who leaves the roster; the newcomer takes their stage places', () => {
   const teams = boxes(); teams[0] = ['c01', 'c02', 'c03', 'c04']
   const p = withSlots(fxPlan({ teams, roster: ['c01', 'c02', 'c03', 'c04'] }), { '1': ['c02'] })
   const r = reduce(p, { type: 'swapIntoTeam', charId: 'kafka', team: 0, spot: 1 })
   expect(r.teams[0]).toEqual(['c01', 'kafka', 'c03', 'c04'])
   expect(r.roster).toEqual(['c01', 'kafka', 'c03', 'c04'])
-  expect(r.slots['1'][0]).toBeNull()
+  expect(r.slots['1'][0]).toBe('kafka')
 })
 test('swapIntoTeam works when the roster is full', () => {
   const teams = boxes().map((_, t) => fxIds(24).slice(t * 4, t * 4 + 4) as (string | null)[])
@@ -212,4 +212,56 @@ test('swapIntoTeam with an ineligible character returns the same plan', () => {
   const p = fxPlan({ roster: ['ff'] })
   expect(reduce(p, { type: 'swapIntoTeam', charId: 'danheng', team: 0, spot: 0 })).toBe(p)
   expect(canSwapIntoTeam(p, fx.period, fx.catalog, owned, 'danheng', { team: 0, spot: 0 })).toEqual({ ok: false, reason: 'Imaginary is banned' })
+})
+
+// A team spot keeps its stage places: whoever fills it next takes them over.
+const fullTeam0 = () => { const t = boxes(); t[0] = ['c01', 'c02', 'c03', 'c04']; return t }
+test('swapIntoTeam: the new character takes the old one\'s stage places', () => {
+  const p = withSlots(fxPlan({ teams: fullTeam0(), roster: ['c01', 'c02', 'c03', 'c04'] }), { '1': ['c01', 'c02'], '4': [null, null, 'c02'] })
+  const r = reduce(p, { type: 'swapIntoTeam', charId: 'kafka', team: 0, spot: 1 })
+  expect(r.slots['1']).toEqual(['c01', 'kafka', null, null])
+  expect(r.slots['4']).toEqual([null, null, 'kafka', null])
+})
+test('tapping a member out, then a new one into that spot, refills their stage places', () => {
+  const p = withSlots(fxPlan({ teams: fullTeam0(), roster: ['c01', 'c02', 'c03', 'c04'] }), { '1': ['c01', 'c02'] })
+  const out = reduce(p, { type: 'toggleRoster', charId: 'c02' })
+  expect(out.slots['1']).toEqual(['c01', null, null, null])
+  const back = reduce(out, { type: 'addToTeam', charId: 'kafka', team: 0 })
+  expect(back.teams[0]).toEqual(['c01', 'kafka', 'c03', 'c04'])
+  expect(back.slots['1']).toEqual(['c01', 'kafka', null, null])
+  expect(back.gaps ?? {}).toEqual({})
+})
+test('a refilled spot skips stage places taken in the meantime', () => {
+  const p = withSlots(fxPlan({ teams: fullTeam0(), roster: ['c01', 'c02', 'c03', 'c04'] }), { '1': ['c01', 'c02'], '2': ['c02'] })
+  let r = reduce(p, { type: 'toggleRoster', charId: 'c02' })
+  r = reduce(r, { type: 'place', stageId: '1', slot: 1, charId: 'c03' })
+  r = reduce(r, { type: 'addToTeam', charId: 'kafka', team: 0 })
+  expect(r.slots['1']).toEqual(['c01', 'c03', null, null])
+  expect(r.slots['2']).toEqual(['kafka', null, null, null])
+})
+test('changing the friend hands their stage places to the new friend', () => {
+  const t = boxes(); t[0] = ['kafka', null, null, null]
+  const p = withSlots(fxPlan({ friend: 'kafka', teams: t }), { '1': ['kafka'] })
+  expect(reduce(p, { type: 'setFriend', charId: 'ff' }).slots['1'][0]).toBe('ff')
+})
+test('moving a team spot carries its open stage places with it', () => {
+  const p = withSlots(fxPlan({ teams: fullTeam0(), roster: ['c01', 'c02', 'c03', 'c04', 'c05'] }), { '1': ['c02'] })
+  let r = reduce(p, { type: 'toggleRoster', charId: 'c02' })
+  r = reduce(r, { type: 'moveTeamSpot', from: { team: 0, spot: 2 }, to: { team: 0, spot: 1 } })
+  r = reduce(r, { type: 'addToTeam', charId: 'kafka', team: 0 })
+  expect(r.teams[0]).toEqual(['c01', 'c03', 'kafka', 'c04'])
+  expect(r.slots['1'][0]).toBe('kafka')
+})
+test('clearRoster empties teams, friend, stages and open places', () => {
+  const p = withSlots(fxPlan({ teams: fullTeam0(), roster: ['c01', 'c02', 'c03', 'c04'] }), { '1': ['c01'] })
+  const r = reduce(reduce(p, { type: 'toggleRoster', charId: 'c02' }), { type: 'clearRoster' })
+  expect(r.roster).toEqual([])
+  expect(r.friend).toBeNull()
+  expect(r.slots['1']).toEqual([null, null, null, null])
+  expect(r.gaps ?? {}).toEqual({})
+})
+test('open stage places survive a save and reload', () => {
+  const p = reduce(withSlots(fxPlan({ teams: fullTeam0(), roster: ['c01', 'c02', 'c03', 'c04'] }), { '1': ['c02'] }), { type: 'toggleRoster', charId: 'c02' })
+  const back = normalizePlan(JSON.parse(JSON.stringify(p)), fx.period)!
+  expect(back.gaps).toEqual({ '0:1': [{ stageId: '1', slot: 0 }] })
 })

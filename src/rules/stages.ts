@@ -114,8 +114,22 @@ export function moveTeam(plan: Plan, period: Period, catalog: Catalog, from: str
   return placeTeam(emptied, period, catalog, team, to)
 }
 
-/** Dropping a team on another stage: copy it if everyone has a use left, otherwise move it. */
-export function dropTeam(plan: Plan, period: Period, catalog: Catalog, from: string, to: string): (CopyResult & { kind?: 'copy' | 'move' }) {
+/** Swaps the teams of stages `from` and `to`. */
+export function swapTeams(plan: Plan, period: Period, catalog: Catalog, from: string, to: string): CopyResult {
+  if (from === to) return { ok: false, reason: 'Pick a different stage' }
+  const a = teamOf(plan, from)
+  const b = teamOf(plan, to)
+  const emptied: Plan = { ...plan, slots: { ...plan.slots, [from]: a.map(() => null), [to]: b.map(() => null) } }
+  const r = placeTeam(emptied, period, catalog, a, to)
+  return r.ok ? placeTeam(r.plan, period, catalog, b, from) : r
+}
+
+/** Dropping a team on another stage: swap with the team there; on an empty stage, copy it if everyone has a use left, otherwise move it. */
+export function dropTeam(plan: Plan, period: Period, catalog: Catalog, from: string, to: string): (CopyResult & { kind?: 'copy' | 'move' | 'swap' }) {
+  if (from !== to && teamOf(plan, from).some(Boolean) && teamOf(plan, to).some(Boolean)) {
+    const w = swapTeams(plan, period, catalog, from, to)
+    return w.ok ? { ...w, kind: 'swap' } : w
+  }
   const c = copyTeam(plan, period, catalog, from, to)
   if (c.ok) return { ...c, kind: 'copy' }
   if (c.reason !== 'No uses left') return c

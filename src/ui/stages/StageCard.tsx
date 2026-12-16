@@ -56,7 +56,7 @@ function TeamHandle({ stageId }: { stageId: string }) {
   const { setNodeRef, attributes, listeners } = useDraggable({ id: teamDragId(stageId), data })
   return (
     <button type="button" ref={setNodeRef} {...attributes} {...listeners} className="team-handle"
-      aria-label={`Drag stage ${stageId}'s team to another stage`} title="Drag this team onto another stage: copies it, or moves it if no uses are left">
+      aria-label={`Drag stage ${stageId}'s team to another stage`} title="Drag this team onto another stage: swaps with the team there; on an empty stage, copies it (or moves it if no uses are left)">
       <svg viewBox="0 0 10 16" aria-hidden><circle cx="3" cy="3" r="1.4" /><circle cx="7" cy="3" r="1.4" /><circle cx="3" cy="8" r="1.4" /><circle cx="7" cy="8" r="1.4" /><circle cx="3" cy="13" r="1.4" /><circle cx="7" cy="13" r="1.4" /></svg>
     </button>
   )
