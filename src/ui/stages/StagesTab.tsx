@@ -83,8 +83,8 @@ export default function StagesTab(props: TabProps & { problems?: Problem[] }) {
       return
     }
     if (r.kind === 'swap') { dispatch({ type: 'swapTeams', from, to }); toast(`Swapped the teams of stages ${from} and ${to}`); return }
-    dispatch({ type: r.kind === 'move' ? 'moveTeam' : 'copyTeam', from, to })
-    toast(r.kind === 'move' ? `Moved stage ${from}'s team to stage ${to} (no uses left to copy)` : `Copied stage ${from}'s team to stage ${to}`)
+    dispatch({ type: 'moveTeam', from, to })
+    toast(`Moved stage ${from}'s team to stage ${to}`)
   }
 
   // Places a team box on a stage: who is used up is skipped, their slot outlined, and named in the toast.

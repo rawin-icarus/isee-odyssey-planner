@@ -124,15 +124,12 @@ export function swapTeams(plan: Plan, period: Period, catalog: Catalog, from: st
   return r.ok ? placeTeam(r.plan, period, catalog, b, from) : r
 }
 
-/** Dropping a team on another stage: swap with the team there; on an empty stage, copy it if everyone has a use left, otherwise move it. */
-export function dropTeam(plan: Plan, period: Period, catalog: Catalog, from: string, to: string): (CopyResult & { kind?: 'copy' | 'move' | 'swap' }) {
+/** Dropping a team on another stage: swap with the team there, or move it onto an empty stage. */
+export function dropTeam(plan: Plan, period: Period, catalog: Catalog, from: string, to: string): (CopyResult & { kind?: 'move' | 'swap' }) {
   if (from !== to && teamOf(plan, from).some(Boolean) && teamOf(plan, to).some(Boolean)) {
     const w = swapTeams(plan, period, catalog, from, to)
     return w.ok ? { ...w, kind: 'swap' } : w
   }
-  const c = copyTeam(plan, period, catalog, from, to)
-  if (c.ok) return { ...c, kind: 'copy' }
-  if (c.reason !== 'No uses left') return c
   const m = moveTeam(plan, period, catalog, from, to)
   return m.ok ? { ...m, kind: 'move' } : m
 }

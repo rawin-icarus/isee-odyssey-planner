@@ -84,10 +84,11 @@ test('moveTeam empties the source and puts the team in the target', () => {
     expect(r.plan.slots['3']).toEqual(['kafka', 'ff', null, null])
   }
 })
-test('dropTeam copies when there are uses left', () => {
+test('dropTeam onto an empty stage moves the team, even with uses left', () => {
   const p = withSlots(fxPlan({ roster: ['kafka', 'ff'] }), { '1': ['kafka', 'ff'] })
   const r = dropTeam(p, fx.period, fx.catalog, '1', '2')
-  expect(r).toMatchObject({ ok: true, kind: 'copy' })
+  expect(r).toMatchObject({ ok: true, kind: 'move' })
+  if (r.ok) expect(r.plan.slots['1']).toEqual([null, null, null, null])
 })
 test('dropTeam moves the team when copying would run out of uses', () => {
   const p = withSlots(fxPlan({ roster: ['kafka', 'ff'] }), { '9': ['kafka', 'ff'], '8': ['kafka', 'ff'] })
