@@ -74,6 +74,28 @@ function placeTeam(plan: Plan, period: Period, catalog: Catalog, team: (string |
   return { ok: true, plan: next }
 }
 
+export type PartialResult =
+  | { ok: true; plan: Plan; skipped: { charId: string; reason: string }[] }
+  | { ok: false; reason: string }
+
+/** Puts `team` into stage `to` (replacing it). Members who break a rule are skipped and their slot left empty. */
+export function placeTeamPartial(plan: Plan, period: Period, catalog: Catalog, team: (string | null)[], to: string): PartialResult {
+  const target = layoutOf(plan, period).stages.find(s => s.id === to)
+  if (!target) return { ok: false, reason: 'Pick a different stage' }
+  let next: Plan = { ...plan, slots: { ...plan.slots, [to]: Array(target.slots).fill(null) } }
+  const skipped: { charId: string; reason: string }[] = []
+  for (let i = 0; i < Math.min(team.length, target.slots); i++) {
+    const charId = team[i]
+    if (!charId) continue
+    const r = canPlace(next, period, catalog, { stageId: to, slot: i }, charId)
+    if (!r.ok) { skipped.push({ charId, reason: r.reason }); continue }
+    const arr = [...next.slots[to]]
+    arr[i] = charId
+    next = { ...next, slots: { ...next.slots, [to]: arr } }
+  }
+  return { ok: true, plan: next, skipped }
+}
+
 const teamOf = (plan: Plan, id: string) => plan.slots[id] ?? []
 
 /** Copies stage `from`'s team into stage `to`, replacing what was there. */

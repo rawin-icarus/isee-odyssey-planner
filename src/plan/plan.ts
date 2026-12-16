@@ -1,6 +1,6 @@
 import type { Catalog, Period } from '../data/types'
 import { canAddToRoster, canSetFriend, layoutOf } from '../rules/roster'
-import { canPlace, copyTeam, moveTeam, type SlotRef } from '../rules/stages'
+import { canPlace, copyTeam, moveTeam, placeTeamPartial, type SlotRef } from '../rules/stages'
 import { emptyTeams, firstEmpty, packTeams, rosterFromTeams, teamOf, teamShape, type SpotRef, type Teams } from '../rules/teams'
 import { OK, fail, type Result } from '../rules/result'
 
@@ -80,6 +80,7 @@ export type PlanAction =
   | { type: 'toggleRoster'; charId: string }
   | { type: 'addToTeam'; charId: string; team?: number; spot?: number }
   | { type: 'moveTeamSpot'; from: SpotRef; to: SpotRef }
+  | { type: 'placeTeam'; team: number; stageId: string }
   | { type: 'setFriend'; charId: string | null; team?: number }
   | { type: 'setFriendEidolon'; eidolon: number | null }
   | { type: 'place'; stageId: string; slot: number; charId: string; from?: SlotRef }
@@ -151,6 +152,11 @@ export function planReducer(ctx: PlanCtx) {
         if (!moving || plan.teams[to.team]?.[to.spot] === undefined || (from.team === to.team && from.spot === to.spot)) return plan
         const occupant = plan.teams[to.team][to.spot]
         return withTeams(plan, setSpot(setSpot(plan.teams, to, moving), from, occupant))
+      }
+      case 'placeTeam': {
+        const team = plan.teams[action.team]
+        const r = team ? placeTeamPartial(plan, period, catalog, team, action.stageId) : null
+        return r?.ok ? r.plan : plan
       }
       case 'setFriend': {
         const old = plan.friend

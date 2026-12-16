@@ -1,5 +1,5 @@
 import { fx, fxIds, fxPlan, withSlots } from '../test/fixtures'
-import { canPlace, copyTeam, dropTeam, isPlayed, moveTeam, planStatus, playedStages, useCount, usesLeft } from './stages'
+import { canPlace, placeTeamPartial, copyTeam, dropTeam, isPlayed, moveTeam, planStatus, playedStages, useCount, usesLeft } from './stages'
 
 const stages = fx.period.difficulties['4'].stages
 const roster = ['kafka', 'ff', ...fxIds(10)]
@@ -104,3 +104,18 @@ test('dropTeam refuses when even moving would break a rule, naming the character
   expect(dropTeam(p, fx.period, fx.catalog, '2', '3')).toMatchObject({ ok: true, kind: 'move' })
   expect(dropTeam(p, fx.period, fx.catalog, '2', '2').ok).toBe(false)
 })
+
+test('placeTeamPartial places who can go and reports the used-up one', () => {
+  const p = withSlots(fxPlan({ roster: ['kafka', 'ff', 'c01', 'c02'] }), { '1': ['c02'], '2': ['c02'] })
+  const r = placeTeamPartial(p, fx.period, fx.catalog, ['kafka', 'ff', 'c01', 'c02'], '4')
+  expect(r.ok && r.plan.slots['4']).toEqual(['kafka', 'ff', 'c01', null])
+  expect(r.ok && r.skipped).toEqual([{ charId: 'c02', reason: 'No uses left' }])
+})
+test('placeTeamPartial on the unchosen fork route uses no uses', () => {
+  const p = withSlots(fxPlan({ roster: ['c02'] }), { '1': ['c02'], '2': ['c02'] })
+  const r = placeTeamPartial(p, fx.period, fx.catalog, ['c02', null, null, null], '7B')
+  expect(r.ok && r.plan.slots['7B'][0]).toBe('c02')
+  expect(r.ok && r.skipped).toEqual([])
+})
+test('placeTeamPartial on an unknown stage fails', () =>
+  expect(placeTeamPartial(fxPlan(), fx.period, fx.catalog, [], 'nope')).toEqual({ ok: false, reason: 'Pick a different stage' }))

@@ -178,3 +178,7 @@ test('clearStages keeps the teams', () => {
   const r = reduce(withSlots(fxPlan({ roster: ['kafka'] }), { '1': ['kafka'] }), { type: 'clearStages' })
   expect(r.teams[0][0]).toBe('kafka')
 })
+test('placeTeam action replaces the stage from a team box', () => {
+  const p = withSlots(fxPlan({ roster: ['kafka', 'ff'] }), { '3': ['c09'] })
+  expect(reduce(p, { type: 'placeTeam', team: 0, stageId: '3' }).slots['3']).toEqual(['kafka', 'ff', null, null])
+})
