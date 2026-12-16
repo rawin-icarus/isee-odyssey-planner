@@ -30,6 +30,6 @@ To update a period or add a character, see [UPDATING.md](UPDATING.md).
 - Character data and icons: [Mar-7th/StarRailRes](https://github.com/Mar-7th/StarRailRes).
 - Enemy pictures: [Honkai: Star Rail Wiki](https://honkai-star-rail.fandom.com/) (Fandom), cropped and resized.
 - Mode rules: [HoYoLAB Developer Radio](https://www.hoyolab.com/article/47788144). They were still in development when this was written.
-- Made by [ihsr](https://www.youtube.com/@ihsr).
+- Made by [ihsr](https://www.youtube.com/@ihsr-q5r).
 
 Unofficial fan tool. Not affiliated with HoYoverse. Game assets © HoYoverse.
