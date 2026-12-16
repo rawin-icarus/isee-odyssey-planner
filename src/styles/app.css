@@ -294,3 +294,19 @@ code, kbd { background: #2a2c32; border-radius: 4px; padding: 0 5px; font-family
 .mk-f { background: #3f8cf0; color: #fff; }
 .mk-e { background: #111214; color: var(--gold-strong); border: 1px solid #3a3c43; }
 .mk-ban { width: 16px; background: #2a2b30; border: 1px solid #3a3c43; background-image: linear-gradient(135deg, transparent 45%, #6b6d75 45% 55%, transparent 55%); }
+/* select-a-stage */
+.stage { cursor: pointer; transition: border-color 120ms ease-out, box-shadow 120ms ease-out; }
+.stage:hover { border-color: #34353b; }
+.stage.active { border-color: var(--gold); box-shadow: 0 0 0 1px var(--gold), 0 0 14px rgba(217, 182, 110, .18); }
+.stage .slot, .stage .note, .stage button { cursor: auto; }
+.stage .slot { cursor: pointer; }
+.stage button { cursor: pointer; }
+.pick-stage { display: flex; align-items: center; gap: 8px; background: none; border: 0; padding: 0; color: inherit; font: inherit; text-align: left; flex: 1; min-width: 0; border-radius: 8px; }
+.pick-stage:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+.cname > span { display: block; }
+.stage.active .sn { color: var(--gold-strong); }
+.foe svg .dot { fill: var(--elite); stroke: none; }
+.foe.boss svg { fill: none; stroke: var(--boss); stroke-width: 1.7; }
+.foe.boss svg path:first-child { fill: rgba(232, 93, 117, .25); }
+@media (prefers-reduced-motion: reduce) { .stage { transition: none; } }
+.foe svg { width: 22px; height: 22px; }

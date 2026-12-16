@@ -99,3 +99,57 @@ test('rejected placement marks the target slot', async () => {
   await user.click(slot('3', 0))
   expect(slot('3', 0).closest('.slot')).toHaveClass('reject')
 })
+
+const selectStage = (stage: string) => screen.getByRole('button', { name: `Select stage ${stage}` })
+
+test('select a stage, then each character tap fills its next empty slot', async () => {
+  const user = setup()
+  await user.click(selectStage('1'))
+  expect(card('1')).toHaveClass('active')
+  await user.click(poolPortrait('kafka'))
+  await user.click(poolPortrait('ff'))
+  expect(slot('1', 0)).toHaveAccessibleName(/kafka-name/)
+  expect(slot('1', 1)).toHaveAccessibleName(/ff-name/)
+  expect(card('1')).toHaveClass('active')
+})
+
+test('a full stage hands the highlight to the next stage', async () => {
+  const user = setup()
+  await user.click(selectStage('1'))
+  for (const id of ['kafka', 'ff', 'c01', 'c02']) await user.click(poolPortrait(id))
+  expect(card('1')).not.toHaveClass('active')
+  expect(card('2')).toHaveClass('active')
+  await user.click(poolPortrait('kafka'))
+  expect(slot('2', 0)).toHaveAccessibleName(/kafka-name/)
+})
+
+test('selecting the active stage again turns it off', async () => {
+  const user = setup()
+  await user.click(selectStage('3'))
+  await user.click(selectStage('3'))
+  expect(card('3')).not.toHaveClass('active')
+  await user.click(poolPortrait('kafka'))
+  expect(slot('3', 0)).toHaveAccessibleName(/empty/)
+})
+
+test('a rule break while a stage is selected is refused with the reason', async () => {
+  const user = setup()
+  await user.click(selectStage('1'))
+  await user.click(poolPortrait('kafka'))
+  await user.click(poolPortrait('kafka'))
+  expect(await screen.findByText('Already in this stage', { selector: '.toast' })).toBeInTheDocument()
+  expect(slot('1', 1)).toHaveAccessibleName(/empty/)
+})
+
+test('stage cards show a type icon', () => {
+  setup()
+  expect(card('1').querySelector('.foe svg[data-icon="normal"]')).not.toBeNull()
+})
+
+test('a character picked before selecting a stage does not block filling it', async () => {
+  const user = setup()
+  await user.click(poolPortrait('ff'))
+  await user.click(selectStage('1'))
+  await user.click(poolPortrait('kafka'))
+  expect(slot('1', 0)).toHaveAccessibleName(/kafka-name/)
+})

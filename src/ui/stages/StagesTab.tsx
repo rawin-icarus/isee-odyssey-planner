@@ -42,30 +42,50 @@ export default function StagesTab(props: TabProps & { problems?: Problem[] }) {
   const [sel, setSel] = useState<Selection>(null)
   const [dragging, setDragging] = useState<string | null>(null)
   const [rejected, setRejected] = useState<SlotRef | null>(null)
+  // Stage picked by clicking its card: tapping a character then fills its next empty slot.
+  const [active, setActive] = useState<string | null>(null)
   const layout = layoutOf(plan, period)
   const played = useMemo(() => new Set(playedStages(layout.stages, plan.route).map(s => s.id)), [layout, plan.route])
   const problems = useMemo(() => props.problems ?? findProblems(plan, period, catalog), [props.problems, plan, period, catalog])
   const status = planStatus(plan, period)
 
   useEffect(() => {
-    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') setSel(null) }
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') { setSel(null); setActive(null) } }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
   }, [])
 
-  const tryPlace = (target: SlotRef, charId: string, from?: SlotRef) => {
-    if (from && from.stageId === target.stageId && from.slot === target.slot) return
+  const tryPlace = (target: SlotRef, charId: string, from?: SlotRef): boolean => {
+    if (from && from.stageId === target.stageId && from.slot === target.slot) return false
     const r = canPlace(plan, period, catalog, target, charId, from)
     if (!r.ok) {
       toast(r.reason)
       setRejected(target)
       window.setTimeout(() => setRejected(cur => (cur === target ? null : cur)), 400)
-      return
+      return false
     }
     dispatch({ type: 'place', stageId: target.stageId, slot: target.slot, charId, from })
+    return true
   }
 
-  const tapPool = (id: string) => setSel(s => (s && !s.from && s.charId === id ? null : { charId: id }))
+  const emptySlots = (s: Stage) => Array.from({ length: s.slots }, (_, i) => i).filter(i => !plan.slots[s.id]?.[i])
+  const fillActive = (stageId: string, charId: string) => {
+    const stage = layout.stages.find(s => s.id === stageId)
+    if (!stage) { setActive(null); return }
+    const empty = emptySlots(stage)
+    if (empty.length === 0) { toast(`Stage ${stageId} is full`); return }
+    if (!tryPlace({ stageId, slot: empty[0] }, charId)) return
+    if (empty.length > 1) return
+    // That filled it: hand the highlight to the next stage on the route that still has room.
+    const after = layout.stages.slice(layout.stages.indexOf(stage) + 1)
+    setActive(after.find(s => played.has(s.id) && emptySlots(s).length > 0)?.id ?? null)
+  }
+  const selectStage = (id: string) => { setSel(null); setActive(a => (a === id ? null : id)) }
+
+  const tapPool = (id: string) => {
+    if (active && !sel?.from) { setSel(null); fillActive(active, id); return }
+    setSel(s => (s && !s.from && s.charId === id ? null : { charId: id }))
+  }
   const tapSlot = (ref: SlotRef) => {
     const occupant = plan.slots[ref.stageId]?.[ref.slot] ?? null
     if (sel) {
@@ -119,7 +139,8 @@ export default function StagesTab(props: TabProps & { problems?: Problem[] }) {
               <div className="stage-grid">
                 {sec.stages.map(s => (
                   <StageCard key={s.id} stage={s} played={played.has(s.id)} plan={plan} period={period} catalog={catalog} owned={owned}
-                    problems={problems} selected={sel?.from ?? null} rejected={rejected} onTapSlot={tapSlot} dispatch={dispatch} />
+                    problems={problems} selected={sel?.from ?? null} rejected={rejected} onTapSlot={tapSlot} dispatch={dispatch}
+                    active={active === s.id} onSelectStage={selectStage} />
                 ))}
               </div>
             </section>
