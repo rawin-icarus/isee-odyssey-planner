@@ -1,0 +1,35 @@
+import type { Period } from '../data/types'
+import { emptyPlan, normalizePlan, type Plan } from './plan'
+
+/** Owned character id → Eidolon (null when unknown, e.g. ticked by hand). */
+export type OwnedMap = Record<string, number | null>
+
+const OWNED_KEY = 'iop.owned.v1'
+const planKey = (periodId: string) => `iop.plan.v1.${periodId}`
+
+function read(key: string): unknown {
+  try {
+    const s = localStorage.getItem(key)
+    return s === null ? undefined : JSON.parse(s)
+  } catch {
+    return undefined
+  }
+}
+function write(key: string, value: unknown) {
+  try { localStorage.setItem(key, JSON.stringify(value)) } catch { /* storage full or blocked: keep working in memory */ }
+}
+
+export function loadOwned(): OwnedMap | null {
+  const v = read(OWNED_KEY)
+  if (!v || typeof v !== 'object' || Array.isArray(v)) return null
+  const out: OwnedMap = {}
+  for (const [id, e] of Object.entries(v)) out[id] = typeof e === 'number' && Number.isInteger(e) && e >= 0 && e <= 6 ? e : null
+  return out
+}
+export const saveOwned = (o: OwnedMap) => write(OWNED_KEY, o)
+export const ownedSet = (o: OwnedMap | null) => new Set(Object.keys(o ?? {}))
+
+export function loadPlan(period: Period): Plan {
+  return normalizePlan(read(planKey(period.id)), period) ?? emptyPlan(period)
+}
+export const savePlan = (plan: Plan) => write(planKey(plan.periodId), plan)
