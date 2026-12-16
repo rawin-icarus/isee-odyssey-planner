@@ -1,0 +1,59 @@
+export type Element = 'Physical' | 'Fire' | 'Ice' | 'Lightning' | 'Wind' | 'Quantum' | 'Imaginary'
+export type Path =
+  | 'Destruction' | 'The Hunt' | 'Erudition' | 'Harmony' | 'Nihility'
+  | 'Preservation' | 'Abundance' | 'Remembrance' | 'Elation'
+
+export const ELEMENTS: Element[] = ['Physical', 'Fire', 'Ice', 'Lightning', 'Wind', 'Quantum', 'Imaginary']
+export const PATHS: Path[] = [
+  'Destruction', 'The Hunt', 'Erudition', 'Harmony', 'Nihility', 'Preservation', 'Abundance', 'Remembrance', 'Elation',
+]
+
+export interface Character {
+  id: string
+  name: string
+  rarity: 4 | 5
+  element: Element
+  path: Path
+  /** `/icons/characters/${id}.png` */
+  icon: string
+}
+
+export type StageType = 'normal' | 'elite' | 'boss'
+export interface Enemy {
+  name: string
+  /** filename inside /enemies/ */
+  icon?: string
+  weaknesses?: Element[]
+}
+export interface Stage {
+  id: string
+  type: StageType
+  slots: number
+  routeGroup?: string
+  enemy?: Enemy
+}
+export interface DifficultyLayout {
+  roster: number
+  maxUses: number
+  stages: Stage[]
+}
+export interface PeriodRules {
+  trialsCountTowardRoster: boolean
+  friendCountsTowardRoster: boolean
+  friendObeysRules: boolean
+}
+export interface Period {
+  id: string
+  name: string
+  status: 'preview' | 'live'
+  start: string | null
+  end: string | null
+  bannedElements: Element[]
+  bannedPaths: Path[]
+  trials: string[]
+  fortune: string[]
+  fairwind: string[]
+  rules: PeriodRules
+  difficulties: Record<string, DifficultyLayout>
+}
+export type Catalog = Map<string, Character>
