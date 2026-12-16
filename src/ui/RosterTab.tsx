@@ -1,0 +1,114 @@
+import { useMemo, useState } from 'react'
+import type { Catalog, Character, Period } from '../data/types'
+import type { Plan, PlanAction } from '../plan/plan'
+import type { OwnedMap } from '../plan/storage'
+import { eligibility } from '../rules/eligibility'
+import { canAddToRoster, canSetFriend, layoutOf, rosterCount } from '../rules/roster'
+import Filters, { applyFilter, noFilter } from './Filters'
+import Portrait, { portraitLabel } from './Portrait'
+import { useToast } from './Toast'
+
+export interface TabProps {
+  period: Period; catalog: Catalog; allCharacters: Character[]
+  plan: Plan; dispatch: (a: PlanAction) => void; owned: OwnedMap; ownedIds: Set<string>
+}
+
+const byRarityThenName = (a: Character, b: Character) => b.rarity - a.rarity || a.name.localeCompare(b.name)
+
+export default function RosterTab({ period, catalog, allCharacters, plan, dispatch, owned, ownedIds }: TabProps) {
+  const toast = useToast()
+  const [filter, setFilter] = useState(noFilter)
+  const [picking, setPicking] = useState(false)
+  const [friendFilter, setFriendFilter] = useState(noFilter)
+  const max = layoutOf(plan, period).roster
+  const count = rosterCount(plan, period)
+
+  const trials = period.trials.map(id => catalog.get(id)).filter((c): c is Character => !!c)
+  const mine = useMemo(
+    () => applyFilter([...ownedIds].filter(id => !period.trials.includes(id)).map(id => catalog.get(id)).filter((c): c is Character => !!c), filter)
+      .sort(byRarityThenName),
+    [ownedIds, period, catalog, filter])
+
+  const toggle = (id: string) => {
+    if (!plan.roster.includes(id)) {
+      const r = canAddToRoster(plan, period, id, ownedIds, catalog)
+      if (!r.ok) { toast(r.reason); return }
+    }
+    dispatch({ type: 'toggleRoster', charId: id })
+  }
+  const pickFriend = (id: string) => {
+    const r = canSetFriend(plan, period, id, catalog)
+    if (!r.ok) { toast(r.reason); return }
+    dispatch({ type: 'setFriend', charId: id })
+    setPicking(false)
+  }
+
+  const tile = (c: Character, onClick: () => void, pressed: boolean) => {
+    const elig = eligibility(c.id, period, catalog)
+    const reason = elig.ok ? undefined : elig.reason
+    return (
+      <Portrait
+        key={c.id} id={c.id} char={c} size={48}
+        role="button" tabIndex={0} aria-pressed={pressed}
+        aria-label={portraitLabel(c.id, c, [reason, pressed ? 'in roster' : undefined])}
+        className={pressed ? 'picked' : undefined}
+        dimmed={!elig.ok}
+        trial={period.trials.includes(c.id)}
+        fortune={period.fortune.includes(c.id)}
+        fairwind={period.fairwind.includes(c.id)}
+        eidolon={owned[c.id]}
+        onClick={onClick}
+        onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onClick() } }}
+      />
+    )
+  }
+
+  const friend = plan.friend ? catalog.get(plan.friend) : undefined
+
+  return (
+    <div className="roster-tab">
+      <div className="roster-bar card">
+        <span className={`counter${count >= max ? ' full' : ''}`}>{count}/{max}</span>
+        <span className="muted">Click to add or remove. Trials and your friend pick count toward the {max}.</span>
+        <button type="button" className="btn ghost" disabled={count === 0}
+          onClick={() => { if (confirm('Clear your roster and friend pick? Stage teams stay, but get flagged.')) { plan.roster.forEach(id => dispatch({ type: 'toggleRoster', charId: id })); dispatch({ type: 'setFriend', charId: null }) } }}>
+          Clear roster
+        </button>
+      </div>
+
+      <div className="roster-top">
+        <section>
+          <h3 className="sec-title">Trial characters</h3>
+          <div className="tile-row">{trials.map(c => tile(c, () => toggle(c.id), plan.roster.includes(c.id)))}</div>
+        </section>
+        <section>
+          <h3 className="sec-title">Friend</h3>
+          <div className="tile-row">
+            {plan.friend && (
+              <Portrait id={plan.friend} char={friend} size={48} friend fortune={period.fortune.includes(plan.friend)} fairwind={period.fairwind.includes(plan.friend)} />
+            )}
+            <button type="button" className="btn" aria-label="Pick a friend character" onClick={() => setPicking(p => !p)}>
+              {plan.friend ? 'Change' : '+ Pick friend'}
+            </button>
+            {plan.friend && <button type="button" className="btn ghost" onClick={() => dispatch({ type: 'setFriend', charId: null })}>Remove</button>}
+          </div>
+        </section>
+      </div>
+
+      {picking && (
+        <section className="picker card">
+          <h3 className="sec-title">Borrow any character from a friend</h3>
+          <Filters value={friendFilter} onChange={setFriendFilter} />
+          <div className="tile-grid">{applyFilter(allCharacters, friendFilter).sort(byRarityThenName).map(c => tile(c, () => pickFriend(c.id), plan.friend === c.id))}</div>
+        </section>
+      )}
+
+      <section>
+        <h3 className="sec-title">Your characters</h3>
+        {ownedIds.size === 0 && <p className="muted">No characters yet. Open “My characters” at the top to tick the ones you own or import them from HoYoLAB.</p>}
+        <Filters value={filter} onChange={setFilter} />
+        <div className="tile-grid">{mine.map(c => tile(c, () => toggle(c.id), plan.roster.includes(c.id)))}</div>
+      </section>
+    </div>
+  )
+}

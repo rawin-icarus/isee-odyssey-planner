@@ -110,3 +110,17 @@ code, kbd { background: #2a2c32; border-radius: 4px; padding: 0 5px; font-family
 .confirm { background: #2a2516; border: 1px solid #4a4128; border-radius: 8px; padding: 8px 10px; }
 .err { color: var(--danger); }
 .ok { color: var(--ok); }
+
+/* ---------- roster tab ---------- */
+.roster-bar { display: flex; align-items: center; gap: 14px; padding: 10px 14px; flex-wrap: wrap; }
+.roster-bar .btn { margin-left: auto; }
+.counter { font-size: 20px; font-weight: 700; color: var(--gold-strong); font-variant-numeric: tabular-nums; }
+.counter.full { color: var(--ok); }
+.roster-top { display: flex; gap: 32px; flex-wrap: wrap; }
+.tile-row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+.tile-grid { display: grid; grid-template-columns: repeat(auto-fill, 48px); gap: 12px; }
+.tile-grid .portrait, .tile-row .portrait[role=button] { cursor: pointer; }
+.portrait.picked { border-color: var(--gold); }
+.portrait.picked::after { content: '✓'; position: absolute; right: -5px; top: -5px; background: var(--gold); color: #1b1506; font-size: 10px; font-weight: 800; border-radius: 50%; width: 15px; height: 15px; display: grid; place-items: center; }
+.picker { padding: 12px 14px; margin-top: 12px; }
+.picker .sec-title { margin-top: 0; }
