@@ -30,6 +30,19 @@ Each challenge period (about every 6 weeks) needs one new JSON file. Pushing it 
    Then save a square PNG at `public/icons/characters/1601.png`. Use the same ID the game uses: it's the `id` in the HoYoLAB `avatar/info` response, and the import matches characters by it.
 3. Manual entries replace generated ones with the same ID, so you can delete a manual entry once StarRailRes catches up.
 
+### Preview characters (before their patch)
+To let everyone plan with a character before the patch (no game ID yet), add a manual entry with a temporary ID starting `pre-`, an empty `icon` and `"preview": "<patch>"`:
+```json
+{ "id": "pre-ellen", "name": "Ellen", "rarity": 5, "element": "Ice", "path": "Destruction", "icon": "", "preview": "4.8" }
+```
+Preview characters count as owned for everyone (never saved to anyone's list), show a gold "4.8" chip and their initials, and get a line in the roster legend. Ellen (`pre-ellen`) and Astra Yao (`pre-astra`) are in now for 4.8.
+
+**On patch day:**
+1. Run `npm run data:characters`. Check that the real characters arrived (search their names in `characters.json`, note their IDs).
+2. Delete the `pre-*` entries from `characters.manual.json`.
+3. In `src/plan/aliases.ts`, fill `ALIASES`: `{ 'pre-ellen': '<real id>', 'pre-astra': '<real id>' }`. Plans and links made during the preview then load with the real characters, and anyone who had them in a team (not as the friend pick) gets them added to their owned list.
+4. Run `npm test`, then commit and push. Keep the aliases there for good: old links can be opened any time.
+
 ## 3. Enemy icons and weaknesses
 
 - Put enemy PNGs in `public/enemies/` (for example `argenti.png`) and set `"enemy": { "name": "Argenti", "icon": "argenti.png" }` in the period file.
