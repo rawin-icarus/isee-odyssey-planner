@@ -9,8 +9,10 @@ export function applyFilter(chars: Character[], f: FilterState): Character[] {
   return chars.filter(c => (!f.element || c.element === f.element) && (!f.path || c.path === f.path) && (!q || c.name.toLowerCase().includes(q)))
 }
 
-export default function Filters({ value, onChange, placeholder = 'Search characters…', characters = allCharacters }:
-  { value: FilterState; onChange: (f: FilterState) => void; placeholder?: string; characters?: Character[] }) {
+export default function Filters({ value, onChange, placeholder = 'Search characters…', characters = allCharacters, hideBanned }:
+  { value: FilterState; onChange: (f: FilterState) => void; placeholder?: string; characters?: Character[]
+    /** Shows a "Hide banned" chip at the end of the row when given. */
+    hideBanned?: { on: boolean; onToggle: () => void } }) {
   // A path gets a filter once a released character has it (a new path with only upcoming characters waits for its patch).
   const paths = PATHS.filter(p => characters.some(c => c.path === p && !c.preview))
   return (
@@ -30,6 +32,15 @@ export default function Filters({ value, onChange, placeholder = 'Search charact
             <img src={encodeURI(`/icons/paths/${p}.png`)} alt="" />
           </button>
         ))}
+        {hideBanned && (
+          <>
+            <span className="chip-sep" />
+            <button type="button" className={`chip chip-text${hideBanned.on ? ' on' : ''}`} aria-pressed={hideBanned.on}
+              title="Hide characters that are banned this period (Fairwind characters stay)" onClick={hideBanned.onToggle}>
+              Hide banned
+            </button>
+          </>
+        )}
       </div>
     </div>
   )

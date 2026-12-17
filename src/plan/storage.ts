@@ -55,3 +55,13 @@ export function loadRosterView(): RosterView {
 export function saveRosterView(view: RosterView) {
   write(ROSTER_VIEW_KEY, view)
 }
+
+/** "Hide banned" chip on the roster: one setting for Your characters, one for the friend picker. */
+export type HideBannedList = 'mine' | 'friend'
+const HIDE_BANNED_KEY: Record<HideBannedList, string> = { mine: 'iop.hideBanned.v1', friend: 'iop.hideBannedFriend.v1' }
+export function loadHideBanned(list: HideBannedList): boolean {
+  return read(HIDE_BANNED_KEY[list]) === true
+}
+export function saveHideBanned(list: HideBannedList, on: boolean) {
+  write(HIDE_BANNED_KEY[list], on)
+}

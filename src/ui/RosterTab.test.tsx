@@ -233,3 +233,32 @@ test('the friend picker leaves out upcoming characters', async () => {
   expect(screen.getAllByRole('button', { name: /^Pre X/ })).toHaveLength(1) // only the Upcoming tile
   expect(screen.getByRole('heading', { name: 'Upcoming' }).closest('section')).toContainElement(screen.getByRole('button', { name: /^Pre X/ }))
 })
+
+describe('hide banned', () => {
+  test('Your characters: the chip hides banned characters but keeps Fairwind ones, and is remembered', async () => {
+    const user = setup(['danheng', 'kafka'])
+    const chip = screen.getAllByRole('button', { name: 'Hide banned' })[0]
+    expect(chip).toHaveAttribute('aria-pressed', 'false')
+    await user.click(chip)
+    expect(chip).toHaveAttribute('aria-pressed', 'true')
+    expect(screen.queryByRole('button', { name: /^danheng-name/ })).toBeNull()
+    expect(screen.getByRole('button', { name: /^kafka-name/ })).toBeInTheDocument()
+    expect(localStorage.getItem('iop.hideBanned.v1')).toBe('true')
+  })
+  test('starts on when it was saved', () => {
+    localStorage.setItem('iop.hideBanned.v1', 'true')
+    setup(['danheng'])
+    expect(screen.queryByRole('button', { name: /^danheng-name/ })).toBeNull()
+  })
+  test('friend picker has its own chip', async () => {
+    const user = setup([])
+    await user.click(screen.getByRole('button', { name: 'Pick a friend character' }))
+    const chips = screen.getAllByRole('button', { name: 'Hide banned' })
+    expect(chips).toHaveLength(2)
+    await user.click(chips[0])
+    expect(screen.queryByRole('button', { name: /^topaz-name/ })).toBeNull()
+    expect(screen.getByRole('button', { name: /^sw999-name/ })).toBeInTheDocument()
+    expect(localStorage.getItem('iop.hideBannedFriend.v1')).toBe('true')
+    expect(localStorage.getItem('iop.hideBanned.v1')).toBeNull()
+  })
+})

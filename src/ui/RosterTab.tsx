@@ -5,7 +5,7 @@ import {
 import { useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import type { Catalog, Character, Period } from '../data/types'
 import { canAddToTeam, canSwapIntoTeam, type Plan, type PlanAction } from '../plan/plan'
-import { loadRosterView, saveRosterView, type OwnedMap, type RosterView } from '../plan/storage'
+import { loadHideBanned, loadRosterView, saveHideBanned, saveRosterView, type HideBannedList, type OwnedMap, type RosterView } from '../plan/storage'
 import { eligibility } from '../rules/eligibility'
 import { canSetFriend, layoutOf, rosterCount } from '../rules/roster'
 import { teamOf } from '../rules/teams'
@@ -45,6 +45,13 @@ export default function RosterTab({ period, catalog, allCharacters, plan, dispat
   const [filter, setFilter] = useState(noFilter)
   const [picking, setPicking] = useState(false)
   const [friendFilter, setFriendFilter] = useState(noFilter)
+  const [hideBanned, setHideBanned] = useState(() => ({ mine: loadHideBanned('mine'), friend: loadHideBanned('friend') }))
+  const hideChip = (list: HideBannedList) => ({
+    on: hideBanned[list],
+    onToggle: () => { const on = !hideBanned[list]; setHideBanned(h => ({ ...h, [list]: on })); saveHideBanned(list, on) },
+  })
+  // Fairwind characters ignore the ban, so they stay visible.
+  const notHidden = (list: HideBannedList) => (c: Character) => !hideBanned[list] || eligibility(c.id, period, catalog).ok
   // Team box picked by tapping its header: tapped characters go into it.
   const [selTeam, setSelTeam] = useState<number | null>(null)
   const [view, setView] = useState<RosterView>(loadRosterView)
@@ -90,8 +97,8 @@ export default function RosterTab({ period, catalog, allCharacters, plan, dispat
   const upcoming = allCharacters.filter(c => c.preview).sort((a, b) => a.preview!.localeCompare(b.preview!, undefined, { numeric: true }))
   const mine = useMemo(
     () => applyFilter([...ownedIds].map(id => catalog.get(id)).filter((c): c is Character => !!c && !c.preview), filter)
-      .sort(byRarityThenName),
-    [ownedIds, period, catalog, filter])
+      .filter(notHidden('mine')).sort(byRarityThenName),
+    [ownedIds, period, catalog, filter, hideBanned.mine])
 
   // In the roster but neither a trial nor owned (a saved shared plan, a re-import, removed data): show them so they can be taken out.
   // One legend line per patch that has preview characters (e.g. 4.8 and 5.0).
@@ -227,8 +234,8 @@ export default function RosterTab({ period, catalog, allCharacters, plan, dispat
       {picking && (
         <section className="picker card">
           <h3 className="sec-title">Borrow any character from a friend</h3>
-          <Filters value={friendFilter} onChange={setFriendFilter} />
-          <div className="tile-grid">{applyFilter(allCharacters.filter(c => !c.preview), friendFilter).sort(byRarityThenName).map(c => tile(c, () => pickFriend(c.id), plan.friend === c.id))}</div>
+          <Filters value={friendFilter} onChange={setFriendFilter} hideBanned={hideChip('friend')} />
+          <div className="tile-grid">{applyFilter(allCharacters.filter(c => !c.preview), friendFilter).filter(notHidden('friend')).sort(byRarityThenName).map(c => tile(c, () => pickFriend(c.id), plan.friend === c.id))}</div>
         </section>
       )}
 
@@ -254,7 +261,7 @@ export default function RosterTab({ period, catalog, allCharacters, plan, dispat
       <section>
         <h3 className="sec-title">Your characters</h3>
         {Object.keys(owned).length === 0 && <p className="muted">No characters yet. Open “My characters” at the top to tick the ones you own or import them from HoYoLAB.</p>}
-        <Filters value={filter} onChange={setFilter} />
+        <Filters value={filter} onChange={setFilter} hideBanned={hideChip('mine')} />
         <GridDrop><div className="tile-grid">{mine.map(c => draggable(c, tile(c, () => toggle(c.id, true), inAs(c.id, true), isTrialCopy(c.id) ? 'own' : undefined), true))}</div></GridDrop>
       </section>
 
