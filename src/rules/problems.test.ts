@@ -40,3 +40,10 @@ test('problemsFor matches char-wide and slot problems', () => {
   expect(problemsFor(ps, 'kafka', '1').map(p => p.kind)).toEqual(['notInRoster'])
   expect(problemsFor(ps, 'kafka', '2')).toEqual([])
 })
+
+test('an upcoming character as the friend pick (e.g. from an old link) is flagged', () => {
+  const pre = { id: 'pre-x', name: 'Pre X', rarity: 5 as const, element: 'Ice' as const, path: 'Harmony' as const, icon: '', preview: '4.8' }
+  const cat = new Map([...fx.catalog, [pre.id, pre]])
+  const problems = findProblems(fxPlan({ friend: 'pre-x' }), fx.period, cat, new Set(['pre-x']))
+  expect(problems).toContainEqual({ kind: 'notOut', charId: 'pre-x', message: "Pre X isn't out until 4.8, so no friend can lend them yet" })
+})

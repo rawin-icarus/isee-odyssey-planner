@@ -103,15 +103,9 @@ test('Clear all is disabled when nothing is owned', () => {
   expect(screen.getByRole('button', { name: 'Clear all' })).toBeDisabled()
 })
 
-test('preview characters show as owned, cannot be unticked, and say why', async () => {
-  const { ToastProvider } = await import('./Toast')
-  const setOwned = vi.fn()
-  render(<ToastProvider><MyCharacters owned={{ '1310': 0 }} setOwned={setOwned} onClose={vi.fn()} /></ToastProvider>)
-  const ellen = screen.getByRole('button', { name: /^Ellen ·.*Coming in 4\.8/ })
-  expect(ellen).toHaveClass('owned')
-  expect(screen.queryByRole('combobox', { name: 'Eidolon for Ellen' })).toBeNull()
-  expect(screen.getByText(/^1 owned/)).toBeInTheDocument()
-  await userEvent.setup().click(ellen)
-  expect(setOwned).not.toHaveBeenCalled()
-  expect(await screen.findByText('Everyone can plan with Ellen until 4.8 is out', { selector: '.toast' })).toBeInTheDocument()
+test('upcoming characters are not listed in My characters', () => {
+  setup({})
+  expect(screen.queryByRole('button', { name: /^Ellen ·/ })).toBeNull()
+  expect(screen.queryByRole('button', { name: /Coming in/ })).toBeNull()
+  expect(screen.getByRole('button', { name: /^Firefly · Fire ·/ })).toBeInTheDocument()
 })

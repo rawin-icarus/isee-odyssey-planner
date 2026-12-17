@@ -221,3 +221,15 @@ test('preview characters sit in their own Upcoming section, not under Your chara
   expect(within(mine).queryByRole('button', { name: /^Pre X/ })).toBeNull()
   expect(within(mine).getByRole('button', { name: /^kafka-name/ })).toBeInTheDocument()
 })
+
+test('the friend picker leaves out upcoming characters', async () => {
+  const pre = { id: 'pre-x', name: 'Pre X', rarity: 5 as const, element: 'Ice' as const, path: 'Harmony' as const, icon: '', preview: '4.8' }
+  render(
+    <Harness owned={{}}>
+      {api => <RosterTab period={fx.period} catalog={new Map([...fx.catalog, [pre.id, pre]])} allCharacters={[...fx.chars, pre]} {...api} />}
+    </Harness>,
+  )
+  await userEvent.setup().click(screen.getByRole('button', { name: 'Pick a friend character' }))
+  expect(screen.getAllByRole('button', { name: /^Pre X/ })).toHaveLength(1) // only the Upcoming tile
+  expect(screen.getByRole('heading', { name: 'Upcoming' }).closest('section')).toContainElement(screen.getByRole('button', { name: /^Pre X/ }))
+})

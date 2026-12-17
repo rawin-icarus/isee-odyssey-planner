@@ -4,7 +4,6 @@ import type { Character } from '../data/types'
 import { loadEidolonMemory, saveEidolonMemory, type OwnedMap } from '../plan/storage'
 import Filters, { applyFilter, noFilter } from './Filters'
 import ImportBox from './ImportBox'
-import { useToast } from './Toast'
 import Portrait, { portraitLabel } from './Portrait'
 
 interface Props { owned: OwnedMap | null; setOwned: (o: OwnedMap) => void; onClose: () => void; characters?: Character[] }
@@ -13,8 +12,8 @@ const byRarityThenName = (a: Character, b: Character) => b.rarity - a.rarity || 
 
 export default function MyCharacters({ owned, setOwned, onClose, characters = allCharacters }: Props) {
   const [filter, setFilter] = useState(noFilter)
-  const toast = useToast()
-  const list = useMemo(() => applyFilter(characters, filter).sort(byRarityThenName), [characters, filter])
+  // Upcoming characters only live in the roster's Upcoming row: they can't be owned before their patch.
+  const list = useMemo(() => applyFilter(characters.filter(c => !c.preview), filter).sort(byRarityThenName), [characters, filter])
   const own = owned ?? {}
   const count = Object.keys(own).length
 
@@ -75,9 +74,8 @@ export default function MyCharacters({ owned, setOwned, onClose, characters = al
         <Filters value={filter} onChange={setFilter} />
         <div className="char-grid">
           {list.map(c => {
-            // Preview characters are owned by everyone until their patch: shown lit, not toggleable.
-            const lit = !!c.preview || c.id in own
-            const press = () => (c.preview ? toast(`Everyone can plan with ${c.name} until ${c.preview} is out`) : toggle(c.id))
+            const lit = c.id in own
+            const press = () => toggle(c.id)
             return (
             <div key={c.id} className="char-cell">
               <Portrait
@@ -91,7 +89,7 @@ export default function MyCharacters({ owned, setOwned, onClose, characters = al
                 onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); press() } }}
               />
               <span className="char-name">{c.name}</span>
-              {c.id in own && !c.preview && (
+              {c.id in own && (
                 <select className="e-pick" aria-label={`Eidolon for ${c.name}`} value={own[c.id] ?? ''}
                   onChange={e => setEidolon(c.id, e.target.value)}>
                   <option value="">E?</option>

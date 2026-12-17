@@ -35,7 +35,7 @@ To let everyone plan with a character before its patch (no game ID yet), add a m
 ```json
 { "id": "pre-ellen", "name": "Ellen", "rarity": 5, "element": "Ice", "path": "Destruction", "icon": "/icons/characters/pre-ellen.png", "preview": "4.8" }
 ```
-Preview characters count as owned for everyone (never saved to anyone's list), sit in the **Upcoming** row on the roster with a gold patch chip, and get one legend line per patch.
+Preview characters count as owned for everyone (never saved to anyone's list), sit only in the **Upcoming** row on the roster with a gold patch chip (not in My characters or the friend picker: no friend can lend a character before it's out), and get one legend line per patch.
 
 In now (icons from Game8, 17/12/2026):
 - 4.8: Ellen `pre-ellen`, Astra Yao `pre-astra`

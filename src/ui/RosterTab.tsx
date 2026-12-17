@@ -228,7 +228,7 @@ export default function RosterTab({ period, catalog, allCharacters, plan, dispat
         <section className="picker card">
           <h3 className="sec-title">Borrow any character from a friend</h3>
           <Filters value={friendFilter} onChange={setFriendFilter} />
-          <div className="tile-grid">{applyFilter(allCharacters, friendFilter).sort(byRarityThenName).map(c => tile(c, () => pickFriend(c.id), plan.friend === c.id))}</div>
+          <div className="tile-grid">{applyFilter(allCharacters.filter(c => !c.preview), friendFilter).sort(byRarityThenName).map(c => tile(c, () => pickFriend(c.id), plan.friend === c.id))}</div>
         </section>
       )}
 

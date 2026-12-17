@@ -1,10 +1,10 @@
 import type { Catalog, Period } from '../data/types'
 import type { Plan } from '../plan/plan'
 import { eligibility } from './eligibility'
-import { layoutOf, rosterCount, rosterMembers } from './roster'
+import { layoutOf, notOutMessage, rosterCount, rosterMembers } from './roster'
 import { useCount } from './stages'
 
-export type ProblemKind = 'unknown' | 'banned' | 'overUse' | 'notInRoster' | 'rosterOver' | 'notOwned'
+export type ProblemKind = 'unknown' | 'banned' | 'overUse' | 'notInRoster' | 'rosterOver' | 'notOwned' | 'notOut'
 export interface Problem { kind: ProblemKind; charId?: string; stageId?: string; message: string }
 
 /** Pure: reports what breaks the current rules. Never changes the plan. */
@@ -25,6 +25,8 @@ export function findProblems(plan: Plan, period: Period, catalog: Catalog, owned
   for (const [stageId, arr] of Object.entries(plan.slots)) {
     for (const id of arr) if (id && !members.includes(id)) out.push({ kind: 'notInRoster', charId: id, stageId, message: 'Not in your roster' })
   }
+  const friend = plan.friend ? catalog.get(plan.friend) : undefined
+  if (friend?.preview) out.push({ kind: 'notOut', charId: friend.id, message: notOutMessage(friend.name, friend.preview) })
   const count = rosterCount(plan, period)
   if (count > layout.roster) out.push({ kind: 'rosterOver', message: `Roster has ${count} (max ${layout.roster})` })
   if (owned) {
