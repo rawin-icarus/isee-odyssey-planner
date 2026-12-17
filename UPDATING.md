@@ -40,7 +40,7 @@ Preview characters count as owned for everyone (never saved to anyone's list), s
 In now (icons from Game8, 17/12/2026):
 - 4.8: Ellen `pre-ellen`, Astra Yao `pre-astra`
 - 5.0: Firefly · Afterflare `pre-afterflare`, Trailblazer (Finality) `pre-tb-finality`, Hearthlorn `pre-hearthlorn`
-- New path **Finality** (added to `PATHS`; its icon `public/icons/paths/Finality.png` is a cleaned-up copy of Game8's).
+- New path **Finality** (added to `PATHS`; its icon `public/icons/paths/Finality.png` is a cleaned-up copy of Game8's). Its filter button stays hidden until a released character has the path, so it appears by itself once the real 5.0 data is in.
 
 **On each patch day (4.8, then 5.0):**
 1. For 5.0 only: StarRailRes will name the Finality path with its own internal key. `npm run data:characters` stops with `Unknown path: <key>` until you add `<key>: 'Finality'` to `PATH_MAP` in `src/data/mapping.ts`. Also delete `public/icons/paths/Finality.png` first, so the official icon downloads (the script skips files that exist).

@@ -1,3 +1,4 @@
+import { allCharacters } from '../data/catalog'
 import { ELEMENTS, PATHS, type Character, type Element, type Path } from '../data/types'
 
 export interface FilterState { element: Element | null; path: Path | null; q: string }
@@ -8,8 +9,10 @@ export function applyFilter(chars: Character[], f: FilterState): Character[] {
   return chars.filter(c => (!f.element || c.element === f.element) && (!f.path || c.path === f.path) && (!q || c.name.toLowerCase().includes(q)))
 }
 
-export default function Filters({ value, onChange, placeholder = 'Search characters…' }:
-  { value: FilterState; onChange: (f: FilterState) => void; placeholder?: string }) {
+export default function Filters({ value, onChange, placeholder = 'Search characters…', characters = allCharacters }:
+  { value: FilterState; onChange: (f: FilterState) => void; placeholder?: string; characters?: Character[] }) {
+  // A path gets a filter once a released character has it (a new path with only upcoming characters waits for its patch).
+  const paths = PATHS.filter(p => characters.some(c => c.path === p && !c.preview))
   return (
     <div className="filters">
       <input className="search" type="search" placeholder={placeholder} value={value.q} onChange={e => onChange({ ...value, q: e.target.value })} />
@@ -21,7 +24,7 @@ export default function Filters({ value, onChange, placeholder = 'Search charact
           </button>
         ))}
         <span className="chip-sep" />
-        {PATHS.map(p => (
+        {paths.map(p => (
           <button key={p} type="button" className={`chip${value.path === p ? ' on' : ''}`} title={p} aria-label={`Filter ${p}`}
             aria-pressed={value.path === p} onClick={() => onChange({ ...value, path: value.path === p ? null : p })}>
             <img src={encodeURI(`/icons/paths/${p}.png`)} alt="" />
