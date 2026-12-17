@@ -1,5 +1,5 @@
 import type { Catalog, Character, Element, Path, Period, Stage } from '../data/types'
-import type { Plan } from '../plan/plan'
+import { deriveSlots, type Plan } from '../plan/plan'
 import { packTeams } from '../rules/teams'
 
 const ch = (id: string, element: Element, path: Path, rarity: 4 | 5 = 5): Character =>
@@ -41,10 +41,17 @@ export const fxIds = (n: number) => filler.slice(0, n).map(c => c.id)
 export function fxPlan(over: Partial<Plan> = {}): Plan {
   const slots: Plan['slots'] = Object.fromEntries(stageIds.map(id => [id, [null, null, null, null]]))
   const teams = over.teams ?? packTeams([...(over.roster ?? []), ...(over.friend ? [over.friend] : [])], { count: 6, size: 4 })
-  return { v: 1, periodId: 'fx', difficulty: '4', roster: [], friend: null, slots, route: { '7': '7A' }, notes: {}, ...over, teams }
+  const stageTeams = { ...Object.fromEntries(stageIds.map(id => [id, null])), ...over.stageTeams }
+  return { v: 1, periodId: 'fx', difficulty: '4', roster: [], friend: null, slots, route: { '7': '7A' }, notes: {}, ...over, teams, stageTeams }
 }
 
-/** Return a copy of plan with slots filled: { '1': ['kafka', null, ...] } merged over the empty slots. */
+/** Return a copy of plan with stages pointing at teams: { '1': 0 } puts Team 1 on stage 1. Slots are derived. */
+export function withStages(plan: Plan, map: Record<string, number>): Plan {
+  const next = { ...plan, stageTeams: { ...plan.stageTeams, ...map } }
+  return { ...next, slots: deriveSlots(next) }
+}
+
+/** Legacy (pre-v3) stage copies, for load tests only. Return a copy of plan with slots filled: { '1': ['kafka', null, ...] } merged over the empty slots. */
 export function withSlots(plan: Plan, fill: Record<string, (string | null)[]>): Plan {
   const slots = { ...plan.slots }
   for (const [id, arr] of Object.entries(fill)) slots[id] = [...arr, null, null, null, null].slice(0, 4)

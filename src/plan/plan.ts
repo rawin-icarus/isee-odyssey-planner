@@ -1,6 +1,5 @@
 import type { Catalog, Period } from '../data/types'
-import { canAddToRoster, canSetFriend, layoutOf, rosterMembers } from '../rules/roster'
-import { canPlace, copyTeam, moveTeam, placeTeamPartial, swapTeams, type SlotRef } from '../rules/stages'
+import { canAddToRoster, canSetFriend, layoutOf } from '../rules/roster'
 import { emptyTeams, firstEmpty, packTeams, rosterFromTeams, teamOf, teamShape, type SpotRef, type Teams } from '../rules/teams'
 import { OK, fail, type Result } from '../rules/result'
 
@@ -17,14 +16,34 @@ export interface Plan {
   notes: Record<string, string>
   /** Team boxes (6 × 4 for D4). The source of truth for the roster: `roster` is always derived from it. */
   teams: Teams
-  /**
-   * Stage places left open when someone left a team spot, keyed `team:spot`. Whoever fills that spot next
-   * takes them over, so a team keeps its stages when a member is replaced. Optional (older plans have none).
-   */
-  gaps?: Record<string, SlotRef[]>
+  /** Which team each stage uses (index into `teams`), or null. The source of truth for stages. */
+  stageTeams: Record<string, number | null>
+  /** Custom team names; '' or missing = the default "Team N". Only present when one is set. */
+  teamNames?: string[]
 }
 
 export const NOTE_MAX = 60
+export const TEAM_NAME_MAX = 20
+
+export const teamName = (plan: Plan, team: number): string => plan.teamNames?.[team] || `Team ${team + 1}`
+
+/**
+ * Each stage's lineup, worked out from its team. `slots` is only ever rebuilt by this, never edited,
+ * so stages can't drift from the teams on page 1.
+ */
+export function deriveSlots(plan: Plan): Plan['slots'] {
+  return Object.fromEntries(Object.entries(plan.slots).map(([stageId, arr]) => {
+    const t = plan.stageTeams[stageId]
+    const box = t === null || t === undefined ? undefined : plan.teams[t]
+    return [stageId, arr.map((_, i) => box?.[i] ?? null)]
+  }))
+}
+
+/** Team names trimmed and capped; returns undefined when every name is the default. */
+function cleanNames(names: unknown[]): string[] | undefined {
+  const out = names.map(n => (typeof n === 'string' ? n.trim().slice(0, TEAM_NAME_MAX) : ''))
+  return out.some(Boolean) ? out : undefined
+}
 
 export function emptyPlan(period: Period, difficulty = '4'): Plan {
   const stages = period.difficulties[difficulty].stages
@@ -32,7 +51,8 @@ export function emptyPlan(period: Period, difficulty = '4'): Plan {
   const route: Record<string, string> = {}
   for (const s of stages) if (s.routeGroup && !route[s.routeGroup]) route[s.routeGroup] = s.id
   const teams = emptyTeams(teamShape(period.difficulties[difficulty]))
-  return { v: 1, periodId: period.id, difficulty, roster: [], friend: null, slots, route, notes: {}, teams }
+  const stageTeams = Object.fromEntries(stages.map(s => [s.id, null]))
+  return { v: 1, periodId: period.id, difficulty, roster: [], friend: null, slots, route, notes: {}, teams, stageTeams }
 }
 
 const isStrArr = (x: unknown): x is string[] => Array.isArray(x) && x.every(i => typeof i === 'string')
@@ -50,19 +70,6 @@ function readTeams(raw: unknown, size: number): Teams {
   }))
 }
 
-/** Reads saved open stage places, keeping only refs to slots that exist. */
-function readGaps(raw: unknown, slots: Plan['slots']): Plan['gaps'] | undefined {
-  if (!isRecord(raw)) return undefined
-  const out: Record<string, SlotRef[]> = {}
-  for (const [k, refs] of Object.entries(raw)) {
-    if (!/^\d+:\d+$/.test(k) || !Array.isArray(refs)) continue
-    const ok = refs.filter((r): r is SlotRef => isRecord(r) && typeof r.stageId === 'string' && Number.isInteger(r.slot)
-      && (r.slot as number) >= 0 && (r.slot as number) < (slots[r.stageId as string]?.length ?? 0))
-    if (ok.length) out[k] = ok.map(r => ({ stageId: r.stageId, slot: r.slot }))
-  }
-  return Object.keys(out).length ? out : undefined
-}
-
 /** For each filled stage, the team that shares the most characters with it; null if no overlap or a tie. */
 export function matchStageTeams(slots: Plan['slots'], teams: Teams): Record<string, number | null> {
   return Object.fromEntries(Object.entries(slots).flatMap(([stageId, arr]) => {
@@ -73,21 +80,6 @@ export function matchStageTeams(slots: Plan['slots'], teams: Teams): Record<stri
     const winners = counts.flatMap((n, t) => (n === best ? [t] : []))
     return [[stageId, best > 0 && winners.length === 1 ? winners[0] : null]]
   }))
-}
-
-/**
- * Older plans keep a copy of each stage's characters, which roster edits could leave stale.
- * Each stage is rebuilt from its best-matching team, placed the way dropping that team places it.
- */
-function repairStages(slots: Plan['slots'], teams: Teams): Plan['slots'] {
-  const out = { ...slots }
-  for (const [stageId, t] of Object.entries(matchStageTeams(slots, teams))) {
-    if (t === null) continue
-    const team = teams[t].filter(Boolean), now = slots[stageId].filter(Boolean)
-    if (team.length === now.length && team.every(id => now.includes(id))) continue
-    out[stageId] = slots[stageId].map((_, i) => teams[t][i] ?? null)
-  }
-  return out
 }
 
 /**
@@ -103,8 +95,6 @@ export function normalizePlan(raw: unknown, period: Period): Plan | null {
   if (!isRecord(raw.slots) || !isRecord(raw.route) || !isRecord(raw.notes)) return null
   const base = emptyPlan(period, difficulty)
   for (const s of period.difficulties[difficulty].stages) {
-    const arr = raw.slots[s.id]
-    if (Array.isArray(arr)) base.slots[s.id] = base.slots[s.id].map((_, i) => (typeof arr[i] === 'string' && arr[i] ? arr[i] : null))
     const r = s.routeGroup && raw.route[s.routeGroup]
     if (r === s.id) base.route[s.routeGroup!] = s.id
     const n = raw.notes[s.id]
@@ -118,8 +108,23 @@ export function normalizePlan(raw: unknown, period: Period): Plan | null {
   const start = [...saved, ...emptyTeams(shape).slice(saved.length)]
   const teams = packTeams([...raw.roster, ...(raw.friend ? [raw.friend] : [])], shape, start)
   const friend = raw.friend
-  const gaps = readGaps(raw.gaps, base.slots)
-  return { ...base, slots: repairStages(base.slots, teams), roster: rosterFromTeams(teams, friend), friend, teams, ...(friendE !== null ? { friendE } : {}), ...(gaps ? { gaps } : {}) }
+  // Stages point to teams. Older plans stored a copy of each stage's characters: match each to its best team.
+  const stageTeams = { ...base.stageTeams }
+  if (isRecord(raw.stageTeams)) {
+    for (const id of Object.keys(stageTeams)) {
+      const t = raw.stageTeams[id]
+      stageTeams[id] = Number.isInteger(t) && (t as number) >= 0 && (t as number) < teams.length ? (t as number) : null
+    }
+  } else {
+    const legacy = Object.fromEntries(Object.keys(base.slots).map(id => {
+      const arr = (raw.slots as Record<string, unknown>)[id]
+      return [id, Array.isArray(arr) ? arr.map(x => (typeof x === 'string' && x ? x : null)) : []]
+    }))
+    Object.assign(stageTeams, matchStageTeams(legacy, teams))
+  }
+  const teamNames = Array.isArray(raw.teamNames) ? cleanNames(raw.teamNames.slice(0, teams.length)) : undefined
+  const plan: Plan = { ...base, roster: rosterFromTeams(teams, friend), friend, teams, stageTeams, ...(friendE !== null ? { friendE } : {}), ...(teamNames ? { teamNames } : {}) }
+  return { ...plan, slots: deriveSlots(plan) }
 }
 
 export type PlanAction =
@@ -129,62 +134,21 @@ export type PlanAction =
   | { type: 'moveTeamSpot'; from: SpotRef; to: SpotRef }
   | { type: 'clearRoster' }
   | { type: 'placeTeam'; team: number; stageId: string }
+  | { type: 'clearStage'; stageId: string }
+  | { type: 'renameTeam'; team: number; name: string }
   | { type: 'setFriend'; charId: string | null; team?: number }
   | { type: 'setFriendEidolon'; eidolon: number | null }
-  | { type: 'place'; stageId: string; slot: number; charId: string; from?: SlotRef }
-  | { type: 'clear'; stageId: string; slot: number }
   | { type: 'setRoute'; group: string; stageId: string }
   | { type: 'setNote'; stageId: string; text: string }
   | { type: 'clearStages' }
-  | { type: 'copyTeam'; from: string; to: string }
   | { type: 'moveTeam'; from: string; to: string }
   | { type: 'swapTeams'; from: string; to: string }
   | { type: 'replace'; plan: Plan }
 
 export interface PlanCtx { period: Period; catalog: Catalog; owned: Set<string> }
 
-const setSlot = (slots: Plan['slots'], ref: SlotRef, id: string | null): Plan['slots'] => {
-  const arr = [...(slots[ref.stageId] ?? [])]
-  arr[ref.slot] = id
-  return { ...slots, [ref.stageId]: arr }
-}
-
-/** Takes a character out of every stage slot (used when it leaves the roster or stops being the friend). */
-const dropEverywhere = (slots: Plan['slots'], id: string): Plan['slots'] =>
-  Object.fromEntries(Object.entries(slots).map(([k, arr]) => [k, arr.map(x => (x === id ? null : x))]))
-
 /** New teams, with the roster re-derived from them. */
 const withTeams = (plan: Plan, teams: Teams): Plan => ({ ...plan, teams, roster: rosterFromTeams(teams, plan.friend) })
-
-const gapKey = (at: SpotRef) => `${at.team}:${at.spot}`
-
-const withGaps = (plan: Plan, gaps: Record<string, SlotRef[]>): Plan => {
-  const { gaps: _old, ...rest } = plan // eslint-disable-line @typescript-eslint/no-unused-vars
-  return Object.keys(gaps).length ? { ...rest, gaps } : rest
-}
-
-/** Remembers the stage places `id` holds as open places of spot `at` (call before they are cleared). */
-function vacate(plan: Plan, at: SpotRef, id: string): Plan {
-  const refs = Object.entries(plan.slots).flatMap(([stageId, arr]) => arr.flatMap((x, slot) => (x === id ? [{ stageId, slot }] : [])))
-  const gaps = { ...plan.gaps }
-  if (refs.length) gaps[gapKey(at)] = refs
-  else delete gaps[gapKey(at)]
-  return withGaps(plan, gaps)
-}
-
-/** `id` has just filled spot `at`: it takes that spot's open stage places that are still empty and allowed. */
-function fillGap(plan: Plan, at: SpotRef, id: string, ctx: PlanCtx): Plan {
-  const refs = plan.gaps?.[gapKey(at)]
-  if (!refs) return plan
-  const gaps = { ...plan.gaps }
-  delete gaps[gapKey(at)]
-  let next = withGaps(plan, gaps)
-  for (const ref of refs) {
-    if (next.slots[ref.stageId]?.[ref.slot] !== null) continue
-    if (canPlace(next, ctx.period, ctx.catalog, ref, id).ok) next = { ...next, slots: setSlot(next.slots, ref, id) }
-  }
-  return next
-}
 
 const setSpot = (teams: Teams, at: SpotRef, id: string | null): Teams =>
   teams.map((box, t) => (t === at.team ? box.map((x, i) => (i === at.spot ? id : x)) : box))
@@ -211,7 +175,7 @@ export function canAddToTeam(plan: Plan, period: Period, catalog: Catalog, owned
 function withoutOccupant(plan: Plan, at: SpotRef, ctx: PlanCtx): Plan {
   const occupant = plan.teams[at.team]?.[at.spot]
   if (!occupant) return plan
-  return planReducer(ctx)(plan, occupant === plan.friend ? { type: 'setFriend', charId: null } : { type: 'toggleRoster', charId: occupant })
+  return reduceInner(ctx)(plan, occupant === plan.friend ? { type: 'setFriend', charId: null } : { type: 'toggleRoster', charId: occupant })
 }
 
 /** Can `charId` take spot `at`, sending its occupant (if any) back out of the roster? */
@@ -220,114 +184,99 @@ export function canSwapIntoTeam(plan: Plan, period: Period, catalog: Catalog, ow
   return canAddToTeam(withoutOccupant(plan, at, { period, catalog, owned }), period, catalog, owned, charId, at.team)
 }
 
-/** Enforces the rules: an action that breaks them returns the same plan object. */
+/** Enforces the rules: an action that breaks them returns the same plan object. Stage lineups are re-derived after every change. */
 export function planReducer(ctx: PlanCtx) {
+  const inner = reduceInner(ctx)
+  return (plan: Plan, action: PlanAction): Plan => {
+    const next = inner(plan, action)
+    return next === plan || action.type === 'replace' ? next : { ...next, slots: deriveSlots(next) }
+  }
+}
+
+const hasStage = (plan: Plan, id: string) => id in plan.stageTeams
+const withStageTeams = (plan: Plan, changes: Record<string, number | null>): Plan => ({ ...plan, stageTeams: { ...plan.stageTeams, ...changes } })
+
+function reduceInner(ctx: PlanCtx) {
   return (plan: Plan, action: PlanAction): Plan => {
     const { period, catalog, owned } = ctx
     switch (action.type) {
       case 'toggleRoster': {
         if (plan.roster.includes(action.charId)) {
           const at = teamOf(plan.teams, action.charId)
-          const teams = at ? setSpot(plan.teams, at, null) : plan.teams
-          const kept = at ? vacate(plan, at, action.charId) : plan
-          return { ...withTeams(kept, teams), slots: dropEverywhere(plan.slots, action.charId) }
+          return withTeams(plan, at ? setSpot(plan.teams, at, null) : plan.teams)
         }
-        return planReducer(ctx)(plan, { type: 'addToTeam', charId: action.charId })
+        return reduceInner(ctx)(plan, { type: 'addToTeam', charId: action.charId })
       }
       case 'addToTeam': {
         if (!canAddToTeam(plan, period, catalog, owned, action.charId, action.team).ok) return plan
         const at = spotFor(plan.teams, action.team, action.spot)!
-        return fillGap(withTeams(plan, setSpot(plan.teams, at, action.charId)), at, action.charId, ctx)
+        return withTeams(plan, setSpot(plan.teams, at, action.charId))
       }
       case 'swapIntoTeam': {
         const at = { team: action.team, spot: action.spot }
         if (plan.teams[at.team]?.[at.spot] === undefined) return plan
         if (!canSwapIntoTeam(plan, period, catalog, owned, action.charId, at).ok) return plan
-        return planReducer(ctx)(withoutOccupant(plan, at, ctx), { type: 'addToTeam', charId: action.charId, team: at.team, spot: at.spot })
+        return reduceInner(ctx)(withoutOccupant(plan, at, ctx), { type: 'addToTeam', charId: action.charId, team: at.team, spot: at.spot })
       }
       case 'moveTeamSpot': {
         const { from, to } = action
         const moving = plan.teams[from.team]?.[from.spot]
         if (!moving || plan.teams[to.team]?.[to.spot] === undefined || (from.team === to.team && from.spot === to.spot)) return plan
         const occupant = plan.teams[to.team][to.spot]
-        // Open stage places belong to the empty spot, so they move with it.
-        const gaps = { ...plan.gaps }
-        const [gf, gt] = [gaps[gapKey(from)], gaps[gapKey(to)]]
-        delete gaps[gapKey(from)]; delete gaps[gapKey(to)]
-        if (gt) gaps[gapKey(from)] = gt
-        if (gf) gaps[gapKey(to)] = gf
-        return withTeams(withGaps(plan, gaps), setSpot(setSpot(plan.teams, to, moving), from, occupant))
+        return withTeams(plan, setSpot(setSpot(plan.teams, to, moving), from, occupant))
       }
-      case 'clearRoster': {
-        const slots = rosterMembers(plan).reduce(dropEverywhere, plan.slots)
-        const teams = plan.teams.map(box => box.map(() => null))
-        return withGaps({ ...plan, roster: [], friend: null, friendE: null, teams, slots }, {})
+      case 'clearRoster':
+        return { ...plan, roster: [], friend: null, friendE: null, teams: plan.teams.map(box => box.map(() => null)) }
+      case 'placeTeam':
+        if (!plan.teams[action.team] || !hasStage(plan, action.stageId)) return plan
+        return withStageTeams(plan, { [action.stageId]: action.team })
+      case 'clearStage':
+        return hasStage(plan, action.stageId) ? withStageTeams(plan, { [action.stageId]: null }) : plan
+      case 'moveTeam': {
+        const { from, to } = action
+        if (from === to || !hasStage(plan, from) || !hasStage(plan, to) || plan.stageTeams[from] === null) return plan
+        return withStageTeams(plan, { [to]: plan.stageTeams[from], [from]: null })
       }
-      case 'placeTeam': {
-        const team = plan.teams[action.team]
-        const r = team ? placeTeamPartial(plan, period, catalog, team, action.stageId) : null
-        return r?.ok ? r.plan : plan
+      case 'swapTeams': {
+        const { from, to } = action
+        if (from === to || !hasStage(plan, from) || !hasStage(plan, to)) return plan
+        return withStageTeams(plan, { [to]: plan.stageTeams[from], [from]: plan.stageTeams[to] })
+      }
+      case 'clearStages':
+        return { ...plan, stageTeams: Object.fromEntries(Object.keys(plan.stageTeams).map(k => [k, null])) }
+      case 'renameTeam': {
+        if (!plan.teams[action.team]) return plan
+        const names = plan.teams.map((_, t) => plan.teamNames?.[t] ?? '')
+        names[action.team] = action.name
+        const { teamNames: _old, ...rest } = plan // eslint-disable-line @typescript-eslint/no-unused-vars
+        const teamNames = cleanNames(names)
+        return teamNames ? { ...rest, teamNames } : rest
       }
       case 'setFriend': {
         const old = plan.friend
-        const freed = (slots: Plan['slots']) => (old && old !== action.charId && !plan.roster.includes(old) ? dropEverywhere(slots, old) : slots)
         const oldSpot = old ? teamOf(plan.teams, old) : null
         if (action.charId === null) {
           const teams = oldSpot ? setSpot(plan.teams, oldSpot, null) : plan.teams
-          const kept = oldSpot && old ? vacate(plan, oldSpot, old) : plan
-          return { ...kept, friend: null, friendE: null, teams, slots: freed(plan.slots) }
+          return { ...plan, friend: null, friendE: null, teams }
         }
         if (!canSetFriend(plan, period, action.charId, catalog).ok) return plan
         if (action.charId === plan.friend) return plan
         const id = action.charId
         const at = oldSpot ?? spotFor(plan.teams, action.team) ?? firstEmpty(plan.teams)
         const teams = at ? setSpot(plan.teams, at, id) : packTeams([id], teamShape(layoutOf(plan, period)), plan.teams)
-        const kept = oldSpot && old ? vacate(plan, oldSpot, old) : plan
-        const next = { ...kept, friend: id, friendE: null, teams, slots: freed(plan.slots) }
-        return at ? fillGap(next, at, id, ctx) : next
+        return { ...plan, friend: id, friendE: null, teams }
       }
       case 'setFriendEidolon': {
         const e = action.eidolon
         if (!plan.friend || (e !== null && !(Number.isInteger(e) && e >= 0 && e <= 6))) return plan
         return { ...plan, friendE: e }
       }
-      case 'place': {
-        const target = { stageId: action.stageId, slot: action.slot }
-        if (!canPlace(plan, period, catalog, target, action.charId, action.from).ok) return plan
-        const occupant = plan.slots[action.stageId]?.[action.slot] ?? null
-        let slots = setSlot(plan.slots, target, action.charId)
-        if (action.from) {
-          const swapBack = occupant && occupant !== action.charId ? occupant : null
-          if (swapBack) {
-            const after = { ...plan, slots: setSlot(slots, action.from, null) }
-            if (!canPlace(after, period, catalog, action.from, swapBack).ok) return plan
-          }
-          slots = setSlot(slots, action.from, swapBack)
-        }
-        return { ...plan, slots }
-      }
-      case 'clear':
-        return { ...plan, slots: setSlot(plan.slots, action, null) }
       case 'setRoute': {
         const ok = layoutOf(plan, period).stages.some(s => s.id === action.stageId && s.routeGroup === action.group)
         return ok ? { ...plan, route: { ...plan.route, [action.group]: action.stageId } } : plan
       }
       case 'setNote':
         return { ...plan, notes: { ...plan.notes, [action.stageId]: action.text.slice(0, NOTE_MAX) } }
-      case 'copyTeam': {
-        const r = copyTeam(plan, period, catalog, action.from, action.to)
-        return r.ok ? r.plan : plan
-      }
-      case 'moveTeam': {
-        const r = moveTeam(plan, period, catalog, action.from, action.to)
-        return r.ok ? r.plan : plan
-      }
-      case 'swapTeams': {
-        const r = swapTeams(plan, period, catalog, action.from, action.to)
-        return r.ok ? r.plan : plan
-      }
-      case 'clearStages':
-        return { ...withGaps(plan, {}), slots: Object.fromEntries(Object.entries(plan.slots).map(([k, arr]) => [k, arr.map(() => null)])) }
       case 'replace':
         return action.plan
     }
