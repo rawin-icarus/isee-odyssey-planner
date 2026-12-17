@@ -153,7 +153,18 @@ test('clicking anywhere on a team box selects that team', async () => {
   await user.click(box.querySelector('.spots')!)
   expect(screen.getByRole('button', { name: 'Select team 3' })).toHaveAttribute('aria-pressed', 'true')
 })
-test('the tip says characters can be dragged onto team spots too', () => {
+test('the how-to tip sits behind an info button and mentions dragging', () => {
   setup(['kafka'])
-  expect(screen.getByText(/drag/i, { selector: '.roster-bar .muted' })).toBeInTheDocument()
+  const info = screen.getByRole('button', { name: 'How to build teams' })
+  const tip = screen.getByRole('tooltip')
+  expect(info).toHaveAttribute('aria-describedby', tip.id)
+  expect(tip).toHaveTextContent(/drag/i)
+  expect(tip).toHaveTextContent(/count toward the 24/)
+  expect(document.querySelector('.roster-bar > .muted')).toBeNull()
+})
+test('the bar and team boxes are pinned together', () => {
+  setup(['kafka'])
+  const pin = document.querySelector('.roster-pin')!
+  expect(pin.querySelector('.roster-bar')).not.toBeNull()
+  expect(pin.querySelector('.team-boxes')).not.toBeNull()
 })

@@ -142,9 +142,17 @@ export default function RosterTab({ period, catalog, allCharacters, plan, dispat
   return (
     <DndContext sensors={sensors} onDragStart={onDragStart} onDragEnd={onDragEnd} onDragCancel={() => setDragging(null)}>
     <div className="roster-tab">
+      <div className="roster-pin">
       <div className="roster-bar card">
         <span className={`counter${count >= max ? ' full' : ''}`}>{count}/{max}</span>
-        <span className="muted">Tap a team, then tap characters to fill it, or drag characters onto a team spot. Tap again to remove. Trials and your friend count toward the {max}.</span>
+        <span className="tip-wrap">
+          <button type="button" className="tip-i" aria-label="How to build teams" aria-describedby="roster-tip">i</button>
+          <span role="tooltip" id="roster-tip" className="tip-pop">
+            Tap a team, then tap characters to fill it, or drag them onto a team spot. Tap a character again to remove it.
+            Trials and your friend count toward the {max}.
+          </span>
+        </span>
+        <span className="bar-space" />
         <button type="button" className="btn ghost" disabled={count === 0}
           onClick={() => { if (confirm('Clear your roster and friend pick? They will also be taken out of every stage.')) { dispatch({ type: 'clearRoster' }) } }}>
           Clear roster
@@ -156,6 +164,7 @@ export default function RosterTab({ period, catalog, allCharacters, plan, dispat
         notOwned={id => id !== plan.friend && !period.trials.includes(id) && !ownedIds.has(id)}
         selected={selTeam} onSelect={setSelTeam} onRemove={remove}
         onRename={(team, name) => dispatch({ type: 'renameTeam', team, name })} />
+      </div>
 
       <div className="roster-top">
         <section>

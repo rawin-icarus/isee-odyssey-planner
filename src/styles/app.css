@@ -116,8 +116,13 @@ code, kbd { background: #2a2c32; border-radius: 4px; padding: 0 5px; font-family
 .ok { color: var(--ok); }
 
 /* ---------- roster tab ---------- */
-.roster-bar { display: flex; align-items: center; gap: 14px; padding: 10px 14px; flex-wrap: wrap; }
-.roster-bar .btn { margin-left: auto; }
+.roster-bar { display: flex; align-items: center; gap: 12px; padding: 8px 14px; }
+.roster-bar .bar-space { flex: 1; }
+.tip-wrap { position: relative; display: inline-flex; }
+.tip-i { width: 20px; height: 20px; border-radius: 50%; border: 1px solid var(--faint); background: transparent; color: var(--mute); font: italic 600 12px/1 Georgia, serif; cursor: help; padding: 0; }
+.tip-i:hover, .tip-i:focus-visible { border-color: var(--gold); color: var(--gold); outline: none; }
+.tip-pop { display: none; position: absolute; top: 28px; left: -8px; width: 280px; z-index: 20; background: var(--panel-2); border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; font-size: 12px; line-height: 1.45; color: var(--text); box-shadow: 0 10px 24px rgba(0,0,0,.5); }
+.tip-wrap:hover .tip-pop, .tip-wrap:focus-within .tip-pop { display: block; }
 .counter { font-size: 20px; font-weight: 700; color: var(--gold-strong); font-variant-numeric: tabular-nums; }
 .counter.full { color: var(--ok); }
 /* Team boxes (Roster tab) */
@@ -304,6 +309,12 @@ code, kbd { background: #2a2c32; border-radius: 4px; padding: 0 5px; font-family
 }
 .crash { max-width: 420px; margin: 80px auto; padding: 20px; display: grid; gap: 12px; text-align: center; }
 .roster-bar { position: sticky; top: 8px; z-index: 5; }
+/* Wide screens: the bar and the team boxes stay pinned together while the character list scrolls. */
+@media (min-width: 901px) {
+  .roster-pin { position: sticky; top: 0; z-index: 5; background: var(--bg); padding-top: 8px; margin-top: -8px; box-shadow: 0 10px 12px -12px rgba(0,0,0,.8); }
+  .roster-pin .roster-bar { position: static; margin-bottom: 10px; }
+  .roster-pin .team-boxes { margin-bottom: 0; padding-bottom: 10px; }
+}
 .next-row { display: flex; justify-content: flex-end; padding: 8px 0 24px; }
 .e-pick { background: var(--panel-2); color: var(--text); border: 1px solid var(--line); border-radius: 6px; font-size: 11px; padding: 1px 2px; width: 52px; }
 .e-pick:focus-visible { outline: 2px solid var(--gold); }

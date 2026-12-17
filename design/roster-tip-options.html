@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Roster tip options</title>
+<style>
+  :root { --bg:#111214; --panel:#18191c; --panel-2:#1f2024; --line:#26272c; --text:#e6e7ea; --mute:#8b8d96; --faint:#6c6e77; --gold:#d9b66e; }
+  * { box-sizing: border-box; }
+  body { margin: 0; padding: 24px; background: var(--bg); color: var(--text); font: 14px "Segoe UI", Inter, system-ui, sans-serif; }
+  h1 { font-size: 18px; margin: 0 0 4px; } .lead { color: var(--mute); margin: 0 0 20px; }
+  .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; }
+  .opt { border: 1px solid var(--line); border-radius: 12px; padding: 14px; background: #0d0e10; }
+  .opt h2 { font-size: 15px; margin: 0 0 4px; color: var(--gold); } .opt p.why { color: var(--mute); font-size: 12px; margin: 0 0 12px; min-height: 48px; }
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; }
+  .bar { display: flex; align-items: center; gap: 10px; padding: 8px 12px; margin-bottom: 10px; }
+  .count { color: var(--gold); font-weight: 700; font-size: 18px; }
+  .tip { color: var(--mute); font-size: 12px; }
+  .sp { flex: 1; }
+  .btn { border: 1px solid var(--line); border-radius: 8px; padding: 5px 10px; font-size: 12px; color: var(--text); background: transparent; white-space: nowrap; }
+  .i { width: 18px; height: 18px; border-radius: 50%; border: 1px solid var(--faint); color: var(--mute); font-size: 11px; display: inline-grid; place-items: center; position: relative; cursor: help; }
+  .pop { position: absolute; top: 24px; left: -6px; width: 230px; background: var(--panel-2); border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; color: var(--text); font-size: 12px; line-height: 1.4; z-index: 2; box-shadow: 0 8px 20px rgba(0,0,0,.5); }
+  .teams { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 12px; }
+  .team { padding: 8px; } .team.sel { border-color: var(--gold); box-shadow: 0 0 0 1px var(--gold); }
+  .th { display: flex; justify-content: space-between; font-size: 11px; margin-bottom: 6px; } .team.sel .th { color: var(--gold); }
+  .spots { display: flex; gap: 4px; } .spot { width: 22px; height: 22px; border: 1px dashed var(--line); border-radius: 5px; } .spot.f { border: 0; background: #3b3d46; }
+  .hint { font-size: 10px; color: var(--faint); margin-top: 6px; }
+  .sec { font-size: 11px; color: var(--gold); margin: 6px 0; }
+  .chars { display: flex; flex-wrap: wrap; gap: 4px; } .ch { width: 22px; height: 22px; border-radius: 5px; background: #2c2e35; }
+  .legend { font-size: 10px; color: var(--faint); margin-top: 10px; border-top: 1px solid var(--line); padding-top: 6px; }
+  .tag { display: inline-block; font-size: 10px; color: var(--bg); background: var(--gold); border-radius: 4px; padding: 0 5px; margin-left: 4px; }
+  .now { margin-top: 26px; } .now .bar { flex-wrap: wrap; }
+</style>
+</head>
+<body>
+<h1>Roster tip: three fixes</h1>
+<p class="lead">All three keep the bar on one short row, so the teams and characters move back up. Grey squares stand in for portraits.</p>
+
+<div class="grid">
+  <section class="opt">
+    <h2>A · One short line</h2>
+    <p class="why">The tip gets cut to one short sentence on the same row as the buttons. "Trials and your friend count toward the 24" moves to the legend at the bottom.</p>
+    <div class="card bar"><span class="count">3/24</span><span class="tip">Tap a team, then tap or drag characters in.</span><span class="sp"></span><span class="btn">Clear roster</span><span class="btn">Next: Stages →</span></div>
+    <div class="teams">
+      <div class="card team sel"><div class="th"><span>Team 1</span><span>3/4</span></div><div class="spots"><i class="spot f"></i><i class="spot f"></i><i class="spot f"></i><i class="spot"></i></div></div>
+      <div class="card team"><div class="th"><span>Team 2</span><span>0/4</span></div><div class="spots"><i class="spot"></i><i class="spot"></i><i class="spot"></i><i class="spot"></i></div></div>
+      <div class="card team"><div class="th"><span>Team 3</span><span>0/4</span></div><div class="spots"><i class="spot"></i><i class="spot"></i><i class="spot"></i><i class="spot"></i></div></div>
+    </div>
+    <div class="sec">Your characters</div><div class="chars"><i class="ch"></i><i class="ch"></i><i class="ch"></i><i class="ch"></i><i class="ch"></i><i class="ch"></i><i class="ch"></i><i class="ch"></i></div>
+    <div class="legend">✓ In roster · T Trial · F Friend · Trials and your friend count toward the 24</div>
+  </section>
+
+  <section class="opt">
+    <h2>B · Tip behind an ⓘ <span class="tag">Recommended</span></h2>
+    <p class="why">The bar shows only the count and the buttons. Hover or tap the ⓘ to read the full tip (shown open below). Cleanest look, and nothing is lost.</p>
+    <div class="card bar"><span class="count">3/24</span><span class="i">i<span class="pop">Tap a team, then tap characters to fill it, or drag them onto a spot. Tap a character again to remove it. Trials and your friend count toward the 24.</span></span><span class="sp"></span><span class="btn">Clear roster</span><span class="btn">Next: Stages →</span></div>
+    <div class="teams">
+      <div class="card team sel"><div class="th"><span>Team 1</span><span>3/4</span></div><div class="spots"><i class="spot f"></i><i class="spot f"></i><i class="spot f"></i><i class="spot"></i></div></div>
+      <div class="card team"><div class="th"><span>Team 2</span><span>0/4</span></div><div class="spots"><i class="spot"></i><i class="spot"></i><i class="spot"></i><i class="spot"></i></div></div>
+      <div class="card team"><div class="th"><span>Team 3</span><span>0/4</span></div><div class="spots"><i class="spot"></i><i class="spot"></i><i class="spot"></i><i class="spot"></i></div></div>
+    </div>
+    <div class="sec">Your characters</div><div class="chars"><i class="ch"></i><i class="ch"></i><i class="ch"></i><i class="ch"></i><i class="ch"></i><i class="ch"></i><i class="ch"></i><i class="ch"></i></div>
+  </section>
+
+  <section class="opt">
+    <h2>C · Tip inside the teams</h2>
+    <p class="why">There's no tip in the bar. Each empty team box shows a faint "Tap or drag characters here", which disappears once it has someone. The rule about trials goes to the legend.</p>
+    <div class="card bar"><span class="count">3/24</span><span class="sp"></span><span class="btn">Clear roster</span><span class="btn">Next: Stages →</span></div>
+    <div class="teams">
+      <div class="card team sel"><div class="th"><span>Team 1</span><span>3/4</span></div><div class="spots"><i class="spot f"></i><i class="spot f"></i><i class="spot f"></i><i class="spot"></i></div></div>
+      <div class="card team"><div class="th"><span>Team 2</span><span>0/4</span></div><div class="spots"><i class="spot"></i><i class="spot"></i><i class="spot"></i><i class="spot"></i></div><div class="hint">Tap or drag characters here</div></div>
+      <div class="card team"><div class="th"><span>Team 3</span><span>0/4</span></div><div class="spots"><i class="spot"></i><i class="spot"></i><i class="spot"></i><i class="spot"></i></div><div class="hint">Tap or drag characters here</div></div>
+    </div>
+    <div class="sec">Your characters</div><div class="chars"><i class="ch"></i><i class="ch"></i><i class="ch"></i><i class="ch"></i><i class="ch"></i><i class="ch"></i><i class="ch"></i><i class="ch"></i></div>
+    <div class="legend">✓ In roster · T Trial · F Friend · Trials and your friend count toward the 24</div>
+  </section>
+</div>
+
+<section class="opt now">
+  <h2>Now (for comparison)</h2>
+  <div class="card bar" style="max-width:520px"><span class="count">3/24</span><span class="tip">Tap a team, then tap characters to fill it, or drag characters onto a team spot. Tap again to remove. Trials and your friend count toward the 24.</span><span class="btn">Clear roster</span><span class="btn">Next: Stages →</span></div>
+</section>
+</body>
+</html>
