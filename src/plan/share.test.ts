@@ -1,14 +1,13 @@
 import LZString from 'lz-string'
-import { fx, fxIds, withSlots, fxPlan } from '../test/fixtures'
+import { fx, fxIds, fxPlan, withStages } from '../test/fixtures'
 import { decodePlan, decodeShare, encodePlan, readShareHash, shareUrl } from './share'
 
 const periods = [fx.period]
 const ids = fxIds(24)
 const full = (() => {
-  const fill: Record<string, string[]> = {}
   const stages = ['1', '2', '3', '4', '5', '6', '7A', '7B', '8', '9', '10', '11', '12']
-  stages.forEach((s, i) => { fill[s] = [0, 1, 2, 3].map(k => ids[(i * 4 + k) % 20]) })
-  const p = withSlots(fxPlan({ roster: ids.slice(0, 23), friend: 'kafka', route: { '7': '7B' } }), fill)
+  const p = withStages(fxPlan({ roster: ids.slice(0, 23), friend: 'kafka', route: { '7': '7B' }, teamNames: ['Boss DPS', '', 'Wave clear'] }),
+    Object.fromEntries(stages.map((s, i) => [s, i % 6])))
   return { ...p, notes: Object.fromEntries(stages.map(s => [s, `note for ${s} — needs E1`])) }
 })()
 
@@ -25,7 +24,7 @@ test('garbage hash', () => {
   expect(decodePlan('', periods)).toBeNull()
 })
 test('wrong version', () => {
-  const bad = LZString.compressToEncodedURIComponent(JSON.stringify({ v: 3, p: 'fx', d: '4', r: [], f: null, s: {}, rt: {}, n: {} }))
+  const bad = LZString.compressToEncodedURIComponent(JSON.stringify({ v: 4, p: 'fx', d: '4', r: [], f: null, s: {}, rt: {}, n: {} }))
   expect(decodePlan(bad, periods)).toBeNull()
 })
 test('unknown period', () => {
@@ -36,14 +35,14 @@ test('full plan link stays short', () => {
 })
 test('the box travels in o', () => {
   const raw = LZString.decompressFromEncodedURIComponent(encodePlan(full, { a: 0 }))
-  expect(Object.keys(JSON.parse(raw))).toEqual(['v', 'p', 'd', 'r', 'f', 's', 'rt', 'n', 'o'])
+  expect(Object.keys(JSON.parse(raw))).toEqual(['v', 'p', 'd', 'r', 'f', 'st', 'tn', 'rt', 'n', 'o'])
 })
 test('box round trip', () => {
   expect(decodeShare(encodePlan(full, { a: 0, b: 6, c: null, d: 6 }), periods)?.owned).toEqual({ a: 0, b: 6, c: null, d: 6 })
 })
-test('no box: v2 link without o, decodes to null', () => {
+test('no box: v3 link without o, decodes to null', () => {
   const raw = JSON.parse(LZString.decompressFromEncodedURIComponent(encodePlan(full, null)))
-  expect(raw.v).toBe(2)
+  expect(raw.v).toBe(3)
   expect('o' in raw).toBe(false)
   expect(decodeShare(encodePlan(full, null), periods)?.owned).toBeNull()
 })
@@ -80,7 +79,7 @@ describe('currentPlanLink', () => {
   it('always points at the site root, whatever page the visitor is on', async () => {
     const { currentPlanLink, encodePlan } = await import('./share')
     history.replaceState(null, '', '/some/page?x=1')
-    const plan = { periodId: 'p1', difficulty: '4', roster: ['1'], teams: [['1', null, null, null]], friend: null, friendE: null, slots: {}, route: {}, notes: {} } as never
+    const plan = { periodId: 'p1', difficulty: '4', roster: ['1'], teams: [['1', null, null, null]], friend: null, friendE: null, slots: {}, stageTeams: {}, route: {}, notes: {} } as never
     expect(currentPlanLink(plan, null)).toBe(`${location.origin}/#plan=${encodePlan(plan, null)}`)
   })
 })
@@ -101,9 +100,8 @@ test('an old link (flat roster, friend only in f) packs in order', () => {
   expect(p.teams[1]).toEqual(['c05', 'kafka', null, null])
 })
 
-describe('old links: stale stage copies are rebuilt from the best-matching team', () => {
+describe('old links: each stage copy becomes the best-matching team', () => {
   const ids16 = fxIds(16) // packs into Team 1..4: c01–c04, c05–c08, c09–c12, c13–c16
-  const team4 = ids16.slice(12, 16)
   // Like the reported Stage 1: three of Team 4 plus one Team 2 character left over from roster edits.
   const stale = [ids16[12], ids16[13], ids16[14], ids16[4]]
   const oldLink = (s: Record<string, string[]>) => LZString.compressToEncodedURIComponent(JSON.stringify({
@@ -112,18 +110,23 @@ describe('old links: stale stage copies are rebuilt from the best-matching team'
 
   test('Stage 1 and Stage 6 open as Team 4', () => {
     const plan = decodePlan(oldLink({ '1': stale, '6': stale }), periods)!
-    expect(plan.slots['1']).toEqual(team4)
-    expect(plan.slots['6']).toEqual(team4)
+    expect([plan.stageTeams['1'], plan.stageTeams['6']]).toEqual([3, 3])
+    expect(plan.slots['1']).toEqual(ids16.slice(12, 16))
   })
-  test('a stage already matching its team keeps its order', () => {
-    const shuffled = [ids16[3], ids16[2], ids16[1], ids16[0]]
-    expect(decodePlan(oldLink({ '2': shuffled }), periods)!.slots['2']).toEqual(shuffled)
+  test('a tie or no overlap opens empty', () => {
+    const plan = decodePlan(oldLink({ '3': [ids16[0], ids16[1], ids16[4], ids16[5]], '4': ['zz1', 'zz2', '', ''] }), periods)!
+    expect([plan.stageTeams['3'], plan.stageTeams['4']]).toEqual([null, null])
+    expect(plan.slots['4']).toEqual([null, null, null, null])
   })
-  test('a tie or no overlap leaves the stage as it is', () => {
-    const tie = [ids16[0], ids16[1], ids16[4], ids16[5]]
-    const none = ['zz1', 'zz2', '', '']
-    const plan = decodePlan(oldLink({ '3': tie, '4': none }), periods)!
-    expect(plan.slots['3']).toEqual(tie)
-    expect(plan.slots['4']).toEqual(['zz1', 'zz2', null, null])
-  })
+})
+
+test('team names are left out of the link when all are default', () => {
+  const raw = JSON.parse(LZString.decompressFromEncodedURIComponent(encodePlan(fxPlan({ roster: ['kafka'] }), null)))
+  expect('tn' in raw).toBe(false)
+  expect('s' in raw).toBe(false)
+})
+test('a v3 link with a bad stage team opens that stage empty', () => {
+  const bad = LZString.compressToEncodedURIComponent(JSON.stringify({ v: 3, p: 'fx', d: '4', r: ['kafka'], f: null, st: { '1': 0, '2': 42, '3': -1 }, rt: {}, n: {} }))
+  const plan = decodePlan(bad, periods)!
+  expect([plan.stageTeams['1'], plan.stageTeams['2'], plan.stageTeams['3']]).toEqual([0, null, null])
 })

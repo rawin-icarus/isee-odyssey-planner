@@ -3,10 +3,13 @@ import type { Period } from '../data/types'
 import { NOTE_MAX, normalizePlan, type Plan } from './plan'
 import type { OwnedMap } from './storage'
 
-/** v2 adds o: the sharer's box, ids joined with '.' grouped by Eidolon ('0'..'6', 'u' = unknown). */
+/**
+ * v2 adds o: the sharer's box, ids joined with '.' grouped by Eidolon ('0'..'6', 'u' = unknown).
+ * v3 replaces s (each stage's characters) with st (stage → team index, -1 = none) and adds tn (team names, only when set).
+ */
 export interface Compact {
-  v: 1 | 2; p: string; o?: Record<string, string>; d: string; r: string[]; f: string | null; fe?: number
-  s: Record<string, string[]>; rt: Record<string, string>; n: Record<string, string>
+  v: 1 | 2 | 3; p: string; o?: Record<string, string>; d: string; r: string[]; f: string | null; fe?: number
+  s?: Record<string, string[]>; st?: Record<string, number>; tn?: string[]; rt: Record<string, string>; n: Record<string, string>
 }
 
 function packBox(owned: OwnedMap): Record<string, string> {
@@ -31,8 +34,9 @@ function unpackBox(o: unknown): OwnedMap | null {
 export function encodePlan(plan: Plan, owned: OwnedMap | null): string {
   const compact: Compact = {
     // r is written in team order ('' = empty spot, friend at its spot) so teams rebuild on open.
-    v: 2, p: plan.periodId, d: plan.difficulty, r: plan.teams.flat().map(id => id ?? ''), f: plan.friend,
-    s: Object.fromEntries(Object.entries(plan.slots).map(([k, arr]) => [k, arr.map(id => id ?? '')])),
+    v: 3, p: plan.periodId, d: plan.difficulty, r: plan.teams.flat().map(id => id ?? ''), f: plan.friend,
+    st: Object.fromEntries(Object.entries(plan.stageTeams).map(([k, t]) => [k, t ?? -1])),
+    ...(plan.teamNames ? { tn: plan.teamNames } : {}),
     rt: plan.route,
     ...(plan.friend && plan.friendE != null ? { fe: plan.friendE } : {}),
     n: Object.fromEntries(Object.entries(plan.notes).filter(([, t]) => t).map(([k, t]) => [k, t.slice(0, NOTE_MAX)])),
@@ -46,7 +50,7 @@ export function unpack(encoded: string): Compact | null {
     const json = LZString.decompressFromEncodedURIComponent(encoded)
     if (!json) return null
     const c = JSON.parse(json)
-    return c && typeof c === 'object' && (c.v === 1 || c.v === 2) && typeof c.p === 'string' ? c : null
+    return c && typeof c === 'object' && (c.v === 1 || c.v === 2 || c.v === 3) && typeof c.p === 'string' ? c : null
   } catch {
     return null
   }
@@ -56,9 +60,11 @@ const toRaw = (c: Compact) => ({
   v: 1, periodId: c.p, difficulty: c.d, friend: c.f ?? null, friendE: c.fe ?? null,
   roster: Array.isArray(c.r) ? c.r.filter(Boolean) : c.r,
   teams: Array.isArray(c.r) ? Array.from({ length: Math.ceil(c.r.length / 4) }, (_, i) => c.r.slice(i * 4, i * 4 + 4).map(id => id || null)) : undefined,
-  slots: c.s && typeof c.s === 'object'
+  slots: c.s === undefined ? {} : c.s && typeof c.s === 'object'
     ? Object.fromEntries(Object.entries(c.s).map(([k, arr]) => [k, Array.isArray(arr) ? arr.map(id => id || null) : arr]))
     : c.s,
+  ...(c.st && typeof c.st === 'object' ? { stageTeams: Object.fromEntries(Object.entries(c.st).map(([k, t]) => [k, t === -1 ? null : t])) } : {}),
+  ...(Array.isArray(c.tn) ? { teamNames: c.tn } : {}),
   route: c.rt, notes: c.n,
 })
 
