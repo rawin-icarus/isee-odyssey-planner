@@ -309,11 +309,21 @@ code, kbd { background: #2a2c32; border-radius: 4px; padding: 0 5px; font-family
 }
 .crash { max-width: 420px; margin: 80px auto; padding: 20px; display: grid; gap: 12px; text-align: center; }
 .roster-bar { position: sticky; top: 8px; z-index: 5; }
-/* Wide screens: teams in a left column (like the Stages pool), characters on the right. */
+/* Layout switch in the roster bar (wide screens only). */
+.view-toggle { display: none; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+.view-toggle button { display: grid; place-items: center; width: 32px; height: 28px; padding: 0; border: 0; background: transparent; color: var(--mute); cursor: pointer; }
+.view-toggle button + button { border-left: 1px solid var(--line); }
+.view-toggle button:hover { color: var(--text); }
+.view-toggle button.on { background: var(--panel-2); color: var(--gold); }
+.view-toggle svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.4; }
 @media (min-width: 901px) {
-  .roster-cols { display: grid; grid-template-columns: minmax(270px, 300px) minmax(0, 1fr); gap: 16px; align-items: start; }
-  .roster-left { position: sticky; top: 64px; max-height: calc(100vh - 76px); overflow: auto; padding-right: 2px; }
-  .roster-left .team-boxes { grid-template-columns: 1fr; gap: 8px; margin-bottom: 0; }
+  .view-toggle { display: inline-flex; }
+  /* Stacked: teams on top; the character box scrolls on its own (height set in RosterTab). */
+  .roster-cols.view-stack .roster-chars { overflow: auto; padding-right: 6px; overscroll-behavior: contain; }
+  /* Side by side: characters left, teams right, so dragging goes left to right like the Stages page. */
+  .roster-cols.view-side { display: grid; grid-template-columns: minmax(0, 1fr) minmax(270px, 300px); gap: 16px; align-items: start; }
+  .roster-cols.view-side .roster-teams { position: sticky; top: 64px; max-height: calc(100vh - 76px); overflow: auto; padding-right: 2px; }
+  .roster-cols.view-side .team-boxes { grid-template-columns: 1fr; gap: 8px; margin-bottom: 0; }
 }
 .next-row { display: flex; justify-content: flex-end; padding: 8px 0 24px; }
 .e-pick { background: var(--panel-2); color: var(--text); border: 1px solid var(--line); border-radius: 6px; font-size: 11px; padding: 1px 2px; width: 52px; }

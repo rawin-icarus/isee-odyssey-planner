@@ -2,10 +2,10 @@ import {
   DndContext, DragOverlay, KeyboardSensor, PointerSensor, TouchSensor, useDraggable, useDroppable, useSensor, useSensors,
   type DragEndEvent, type DragStartEvent,
 } from '@dnd-kit/core'
-import { useMemo, useState, type ReactNode } from 'react'
+import { useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import type { Catalog, Character, Period } from '../data/types'
 import { canAddToTeam, canSwapIntoTeam, type Plan, type PlanAction } from '../plan/plan'
-import type { OwnedMap } from '../plan/storage'
+import { loadRosterView, saveRosterView, type OwnedMap, type RosterView } from '../plan/storage'
 import { eligibility } from '../rules/eligibility'
 import { canSetFriend, layoutOf, rosterCount } from '../rules/roster'
 import { teamOf } from '../rules/teams'
@@ -46,6 +46,24 @@ export default function RosterTab({ period, catalog, allCharacters, plan, dispat
   const [friendFilter, setFriendFilter] = useState(noFilter)
   // Team box picked by tapping its header: tapped characters go into it.
   const [selTeam, setSelTeam] = useState<number | null>(null)
+  const [view, setView] = useState<RosterView>(loadRosterView)
+  const pickView = (v: RosterView) => { setView(v); saveRosterView(v) }
+  // Stacked view on wide screens: the character box fills the rest of the window and scrolls on its own,
+  // so the teams above it never scroll away.
+  const charsRef = useRef<HTMLDivElement>(null)
+  useLayoutEffect(() => {
+    const el = charsRef.current
+    if (!el) return
+    const fit = () => {
+      const wide = typeof window.matchMedia === 'function' && window.matchMedia('(min-width: 901px)').matches
+      if (view !== 'stack' || !wide) { el.style.maxHeight = ''; return }
+      const top = el.getBoundingClientRect().top + window.scrollY
+      el.style.maxHeight = `${Math.max(280, window.innerHeight - top - 16)}px`
+    }
+    fit()
+    window.addEventListener('resize', fit)
+    return () => window.removeEventListener('resize', fit)
+  }, [view])
   const max = layoutOf(plan, period).roster
   const count = rosterCount(plan, period)
 
@@ -139,34 +157,16 @@ export default function RosterTab({ period, catalog, allCharacters, plan, dispat
   const draggable = (c: Character, el: ReactNode, asOwn = false) =>
     (plan.roster.includes(c.id) || plan.friend === c.id ? el : <GridDrag key={c.id} id={c.id} asOwn={asOwn && isTrialCopy(c.id)}>{el}</GridDrag>)
 
-  return (
-    <DndContext sensors={sensors} onDragStart={onDragStart} onDragEnd={onDragEnd} onDragCancel={() => setDragging(null)}>
-    <div className="roster-tab">
-      <div className="roster-bar card">
-        <span className={`counter${count >= max ? ' full' : ''}`}>{count}/{max}</span>
-        <span className="tip-wrap">
-          <button type="button" className="tip-i" aria-label="How to build teams" aria-describedby="roster-tip">i</button>
-          <span role="tooltip" id="roster-tip" className="tip-pop">
-            Tap a team, then tap characters to fill it, or drag them onto a team spot. Tap a character again to remove it.
-            Trials and your friend count toward the {max}.
-          </span>
-        </span>
-        <span className="bar-space" />
-        <button type="button" className="btn ghost" disabled={count === 0}
-          onClick={() => { if (confirm('Clear your roster and friend pick? They will also be taken out of every stage.')) { dispatch({ type: 'clearRoster' }) } }}>
-          Clear roster
-        </button>
-        {onNext && <button type="button" className={`btn ${count >= max ? 'primary' : ''}`} onClick={onNext}>Next: Stages →</button>}
-      </div>
-
-      <div className="roster-cols">
-      <div className="roster-left">
+  const teamsCol = (
+      <div className="roster-teams" key="teams">
       <TeamBoxes plan={plan} period={period} catalog={catalog} owned={owned}
         notOwned={id => id !== plan.friend && !period.trials.includes(id) && !ownedIds.has(id)}
         selected={selTeam} onSelect={setSelTeam} onRemove={remove}
         onRename={(team, name) => dispatch({ type: 'renameTeam', team, name })} />
       </div>
-      <div className="roster-right">
+  )
+  const charsCol = (
+      <div className="roster-chars" key="chars" ref={charsRef}>
 
       <div className="roster-top">
         <section>
@@ -240,6 +240,42 @@ export default function RosterTab({ period, catalog, allCharacters, plan, dispat
         <li><span className="mk mk-ban" />Banned this period</li>
       </ul>
       </div>
+  )
+
+  return (
+    <DndContext sensors={sensors} onDragStart={onDragStart} onDragEnd={onDragEnd} onDragCancel={() => setDragging(null)}>
+    <div className="roster-tab">
+      <div className="roster-bar card">
+        <span className={`counter${count >= max ? ' full' : ''}`}>{count}/{max}</span>
+        <span className="tip-wrap">
+          <button type="button" className="tip-i" aria-label="How to build teams" aria-describedby="roster-tip">i</button>
+          <span role="tooltip" id="roster-tip" className="tip-pop">
+            Tap a team, then tap characters to fill it, or drag them onto a team spot. Tap a character again to remove it.
+            Trials and your friend count toward the {max}.
+          </span>
+        </span>
+        <span className="bar-space" />
+        <span className="view-toggle" role="radiogroup" aria-label="Layout">
+          <button type="button" role="radio" aria-checked={view === 'stack'} aria-label="Stacked view" title="Teams on top"
+            className={view === 'stack' ? 'on' : ''} onClick={() => pickView('stack')}>
+            <svg viewBox="0 0 16 16" aria-hidden="true"><rect x="1.5" y="2" width="13" height="4" rx="1" /><rect x="1.5" y="8" width="13" height="6" rx="1" /></svg>
+          </button>
+          <button type="button" role="radio" aria-checked={view === 'side'} aria-label="Side by side view" title="Characters left, teams right"
+            className={view === 'side' ? 'on' : ''} onClick={() => pickView('side')}>
+            <svg viewBox="0 0 16 16" aria-hidden="true"><rect x="1.5" y="2" width="8" height="12" rx="1" /><rect x="11" y="2" width="3.5" height="12" rx="1" /></svg>
+          </button>
+        </span>
+        <button type="button" className="btn ghost" disabled={count === 0}
+          onClick={() => { if (confirm('Clear your roster and friend pick? They will also be taken out of every stage.')) { dispatch({ type: 'clearRoster' }) } }}>
+          Clear roster
+        </button>
+        {onNext && <button type="button" className={`btn ${count >= max ? 'primary' : ''}`} onClick={onNext}>Next: Stages →</button>}
+      </div>
+
+      <div className={`roster-cols view-${view}`}>
+        {view === 'side' && charsCol}
+        {teamsCol}
+        {view === 'stack' && charsCol}
       </div>
     </div>
       <DragOverlay dropAnimation={{ duration: 180, easing: 'cubic-bezier(.2,.8,.2,1)' }}>

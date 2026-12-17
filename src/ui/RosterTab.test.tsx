@@ -162,11 +162,29 @@ test('the how-to tip sits behind an info button and mentions dragging', () => {
   expect(tip).toHaveTextContent(/count toward the 24/)
   expect(document.querySelector('.roster-bar > .muted')).toBeNull()
 })
-test('teams and characters sit in two columns: teams left, characters right', () => {
+test('the roster starts in the stacked view: teams on top, characters in their own scrolling box', () => {
   setup(['kafka'])
-  expect(document.querySelector('.roster-pin')).toBeNull()
-  expect(document.querySelector('.roster-cols > .roster-left .team-boxes')).not.toBeNull()
-  const right = document.querySelector('.roster-cols > .roster-right')!
-  expect(right).toHaveTextContent('Trial characters')
-  expect(right).toHaveTextContent('Your characters')
+  const cols = document.querySelector('.roster-cols')!
+  expect(cols).toHaveClass('view-stack')
+  expect(screen.getByRole('radio', { name: 'Stacked view' })).toBeChecked()
+  expect(cols.querySelector('.roster-teams .team-boxes')).not.toBeNull()
+  expect(cols.querySelector('.roster-chars')).toHaveTextContent('Your characters')
+})
+test('side by side view puts characters first (left) and teams second (right), and is remembered', async () => {
+  const user = setup(['kafka'])
+  await user.click(screen.getByRole('radio', { name: 'Side by side view' }))
+  const cols = document.querySelector('.roster-cols')!
+  expect(cols).toHaveClass('view-side')
+  expect(screen.getByRole('radio', { name: 'Side by side view' })).toBeChecked()
+  expect(localStorage.getItem('iop.rosterView.v1')).toBe('"side"')
+})
+test('a saved side by side choice is used on the next visit; junk falls back to stacked', () => {
+  localStorage.setItem('iop.rosterView.v1', '"side"')
+  setup(['kafka'])
+  expect(document.querySelector('.roster-cols')).toHaveClass('view-side')
+})
+test('an unknown saved view falls back to stacked', () => {
+  localStorage.setItem('iop.rosterView.v1', '"grid"')
+  setup(['kafka'])
+  expect(document.querySelector('.roster-cols')).toHaveClass('view-stack')
 })

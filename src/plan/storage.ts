@@ -45,3 +45,13 @@ export function loadPlan(period: Period): Plan {
   return normalizePlan(read(planKey(period.id)), period) ?? emptyPlan(period)
 }
 export const savePlan = (plan: Plan) => write(planKey(plan.periodId), plan)
+
+/** How the Roster page is laid out on wide screens: teams on top (stack) or characters and teams side by side. */
+export type RosterView = 'stack' | 'side'
+const ROSTER_VIEW_KEY = 'iop.rosterView.v1'
+export function loadRosterView(): RosterView {
+  return read(ROSTER_VIEW_KEY) === 'side' ? 'side' : 'stack'
+}
+export function saveRosterView(view: RosterView) {
+  write(ROSTER_VIEW_KEY, view)
+}
