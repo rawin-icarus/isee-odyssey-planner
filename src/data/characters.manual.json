@@ -1,1 +1,4 @@
-[]
+[
+  { "id": "pre-ellen", "name": "Ellen", "rarity": 5, "element": "Ice", "path": "Destruction", "icon": "", "preview": "4.8" },
+  { "id": "pre-astra", "name": "Astra Yao", "rarity": 5, "element": "Quantum", "path": "Harmony", "icon": "", "preview": "4.8" }
+]

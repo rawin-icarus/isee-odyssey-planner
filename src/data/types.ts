@@ -14,8 +14,10 @@ export interface Character {
   rarity: 4 | 5
   element: Element
   path: Path
-  /** `/icons/characters/${id}.png` */
+  /** `/icons/characters/${id}.png`; '' while there is no icon yet (the tile shows initials). */
   icon: string
+  /** Patch the character arrives in (e.g. '4.8'). Until then everyone can plan with them; shown as a chip. */
+  preview?: string
 }
 
 export type StageType = 'normal' | 'elite' | 'boss'
