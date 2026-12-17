@@ -3,8 +3,10 @@ import { catalog as defaultCatalog } from '../data/catalog'
 import { periods as defaultPeriods, pickDefaultPeriod } from '../data/periods'
 import type { Catalog, Period } from '../data/types'
 import { planReducer, type Plan, type PlanAction } from '../plan/plan'
+import { ALIASES, migrateAliases } from '../plan/aliases'
 import { readShareHash } from '../plan/share'
 import { loadOwned, loadPlan, ownedSet, saveOwned, savePlan, type OwnedMap } from '../plan/storage'
+import { withPreview } from '../data/preview'
 import { findProblems } from '../rules/problems'
 import { useToast } from './Toast'
 
@@ -14,18 +16,33 @@ function clearHash() {
   if (location.hash) history.replaceState(null, '', location.pathname + location.search)
 }
 
-export function usePlanner(periods: Period[] = defaultPeriods, catalog: Catalog = defaultCatalog) {
+/** Your saved plan for a period, with temporary preview ids swapped for real ones (and saved back). */
+function loadOwnPlan(period: Period, owned: OwnedMap | null, aliases: Record<string, string>) {
+  const m = migrateAliases(loadPlan(period), owned, aliases)
+  if (m.changed) {
+    savePlan(m.plan)
+    if (m.owned) saveOwned(m.owned)
+  }
+  return m
+}
+
+export function usePlanner(periods: Period[] = defaultPeriods, catalog: Catalog = defaultCatalog, aliases: Record<string, string> = ALIASES) {
   const toast = useToast()
   // Read the share link once, on first render.
   const [initialShare] = useState(() => readShareHash(location.hash, periods))
   const [periodId, setPeriodIdState] = useState(() =>
     initialShare.status === 'ok' ? initialShare.plan.periodId : pickDefaultPeriod(periods, todayIso()).id)
   const period = periods.find(p => p.id === periodId) ?? periods[0]
-  const [owned, setOwnedState] = useState<OwnedMap | null>(() => loadOwned())
-  const [ownPlan, setOwnPlan] = useState<Plan>(() => loadPlan(period))
-  const [shared, setShared] = useState<Plan | null>(() => (initialShare.status === 'ok' ? initialShare.plan : null))
+  const [boot] = useState(() => {
+    const own = loadOwnPlan(period, loadOwned(), aliases)
+    const link = initialShare.status === 'ok' ? migrateAliases(initialShare.plan, initialShare.owned, aliases) : null
+    return { own, link, linkHasBox: initialShare.status === 'ok' && initialShare.owned !== null }
+  })
+  const [owned, setOwnedState] = useState<OwnedMap | null>(boot.own.owned)
+  const [ownPlan, setOwnPlan] = useState<Plan>(boot.own.plan)
+  const [shared, setShared] = useState<Plan | null>(boot.link?.plan ?? null)
   // The sharer's box (owned + Eidolons). Only in memory: your own box is never touched.
-  const [theirBox, setTheirBox] = useState<OwnedMap | null>(() => (initialShare.status === 'ok' ? initialShare.owned : null))
+  const [theirBox, setTheirBox] = useState<OwnedMap | null>(boot.linkHasBox ? boot.link!.owned : null)
 
   useEffect(() => {
     if (initialShare.status === 'broken') toast('This share link is broken or from a newer version.')
@@ -35,7 +52,8 @@ export function usePlanner(periods: Period[] = defaultPeriods, catalog: Catalog 
   }, [initialShare, toast])
 
   const box = shared && theirBox ? theirBox : owned
-  const owned$ = useMemo(() => ownedSet(box), [box])
+  // Preview characters are added here, never stored: everyone can plan with them until their patch.
+  const owned$ = useMemo(() => withPreview(ownedSet(box), catalog), [box, catalog])
   const plan = shared ?? ownPlan
   const reducer = useMemo(() => planReducer({ period, catalog, owned: owned$ }), [period, catalog, owned$])
 
@@ -55,8 +73,10 @@ export function usePlanner(periods: Period[] = defaultPeriods, catalog: Catalog 
     setTheirBox(null)
     clearHash()
     setPeriodIdState(id)
-    setOwnPlan(loadPlan(p))
-  }, [periods])
+    const m = loadOwnPlan(p, owned, aliases)
+    if (m.owned !== owned) setOwnedState(m.owned)
+    setOwnPlan(m.plan)
+  }, [periods, owned, aliases])
 
   const setOwned = useCallback((o: OwnedMap) => { saveOwned(o); setOwnedState(o) }, [])
 

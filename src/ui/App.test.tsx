@@ -60,3 +60,14 @@ test('footer link opens the feedback form', async () => {
   expect(await screen.findByRole('dialog', { name: 'Send feedback' })).toBeInTheDocument()
   vi.unstubAllGlobals()
 })
+
+test('preview characters are plannable with an empty box, and the empty-box hint still shows', async () => {
+  localStorage.setItem('iop.owned.v1', JSON.stringify({}))
+  const userEvent = (await import('@testing-library/user-event')).default
+  render(<App />)
+  expect(screen.getByText(/No characters yet/)).toBeInTheDocument()
+  await userEvent.setup().click(screen.getByRole('button', { name: /^Ellen ·/ }))
+  expect(screen.getByRole('tab', { name: '1 · Roster 1/24' })).toBeInTheDocument()
+  expect(screen.queryByRole('button', { name: /^Ellen ·.*Not owned by you/ })).toBeNull()
+  expect(JSON.parse(localStorage.getItem('iop.owned.v1')!)).toEqual({})
+})

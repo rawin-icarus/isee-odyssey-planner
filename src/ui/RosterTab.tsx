@@ -243,7 +243,7 @@ export default function RosterTab({ period, catalog, allCharacters, plan, dispat
 
       <section>
         <h3 className="sec-title">Your characters</h3>
-        {ownedIds.size === 0 && <p className="muted">No characters yet. Open “My characters” at the top to tick the ones you own or import them from HoYoLAB.</p>}
+        {Object.keys(owned).length === 0 && <p className="muted">No characters yet. Open “My characters” at the top to tick the ones you own or import them from HoYoLAB.</p>}
         <Filters value={filter} onChange={setFilter} />
         <GridDrop><div className="tile-grid">{mine.map(c => draggable(c, tile(c, () => toggle(c.id, true), inAs(c.id, true), isTrialCopy(c.id) ? 'own' : undefined), true))}</div></GridDrop>
       </section>
