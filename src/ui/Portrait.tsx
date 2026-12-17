@@ -1,5 +1,6 @@
 import { useRef, type HTMLAttributes } from 'react'
 import type { Character } from '../data/types'
+import { initials } from '../data/preview'
 import { useToast } from './Toast'
 
 export interface PortraitProps extends Omit<HTMLAttributes<HTMLDivElement>, 'id'> {
@@ -25,7 +26,8 @@ export interface PortraitProps extends Omit<HTMLAttributes<HTMLDivElement>, 'id'
 
 export function portraitLabel(id: string, char: Character | undefined, extra: (string | undefined)[] = []) {
   if (!char) return `Unknown character (id ${id})`
-  return [`${char.name} · ${char.element} · ${char.path}`, ...extra.filter(Boolean)].join(' · ')
+  const preview = char.preview ? `Coming in ${char.preview} (preview)` : undefined
+  return [`${char.name} · ${char.element} · ${char.path}`, preview, ...extra].filter(Boolean).join(' · ')
 }
 
 export default function Portrait(props: PortraitProps) {
@@ -55,7 +57,10 @@ export default function Portrait(props: PortraitProps) {
       onPointerUp={e => { endPress(); rest.onPointerUp?.(e) }}
       onPointerLeave={e => { endPress(); rest.onPointerLeave?.(e) }}
     >
-      {char ? <img src={char.icon} alt="" draggable={false} loading="lazy" /> : <span className="q">?</span>}
+      {!char ? <span className="q">?</span>
+        : char.icon ? <img src={char.icon} alt="" draggable={false} loading="lazy" />
+        : <span className="ini" style={{ fontSize: Math.round(size * 0.34) }} aria-hidden>{initials(char.name)}</span>}
+      {char?.preview && !trial && !friend && <span className="b b-pre" aria-hidden>{char.preview}</span>}
       {trial && <span className="b b-t" aria-hidden>T</span>}
       {friend && <span className="b b-f" aria-hidden>F</span>}
       {usesLeft !== undefined && <span className={`b b-n${usesLeft <= 0 ? ' zero' : ''}`} aria-hidden>{usesLeft}</span>}

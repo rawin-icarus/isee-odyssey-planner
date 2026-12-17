@@ -92,6 +92,7 @@ export default function RosterTab({ period, catalog, allCharacters, plan, dispat
     [ownedIds, period, catalog, filter])
 
   // In the roster but neither a trial nor owned (a saved shared plan, a re-import, removed data): show them so they can be taken out.
+  const previewTag = allCharacters.find(c => c.preview)?.preview
   const strays = plan.roster.filter(id => !period.trials.includes(id) && !ownedIds.has(id))
 
   const remove = (id: string) => dispatch(plan.friend === id ? { type: 'setFriend', charId: null } : { type: 'toggleRoster', charId: id })
@@ -253,6 +254,7 @@ export default function RosterTab({ period, catalog, allCharacters, plan, dispat
         <li><span className="mk mk-fortune">▲</span>Fortune (buffed)</li>
         <li><span className="mk mk-fairwind">▲</span>Fairwind (ignores ban)</li>
         <li><span className="mk mk-t">T</span>Trial character</li>
+        {previewTag && <li><span className="mk mk-pre">{previewTag}</span>Coming in {previewTag} (preview)</li>}
         <li><span className="mk mk-f">F</span>Friend pick</li>
         <li><span className="mk mk-e">E2</span>Eidolon</li>
         <li><span className="mk mk-ban" />Banned this period</li>

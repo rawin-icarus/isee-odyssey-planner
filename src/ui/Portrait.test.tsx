@@ -32,3 +32,19 @@ test('Fortune and Fairwind show a corner badge, not a border', () => {
   expect(container.querySelector('.b-up.fairwind')).toHaveTextContent('▲')
   expect(container.querySelector('.portrait.fortune, .portrait.fairwind')).toBeNull()
 })
+
+const preview = { id: 'pre-x', name: 'Astra Yao', rarity: 5 as const, element: 'Quantum' as const, path: 'Harmony' as const, icon: '', preview: '4.8' }
+
+test('preview character: 4.8 chip, preview label, initials instead of an icon', () => {
+  render(<Portrait id="pre-x" char={preview} />)
+  const el = screen.getByLabelText('Astra Yao · Quantum · Harmony · Coming in 4.8 (preview)')
+  expect(el.querySelector('.b-pre')).toHaveTextContent('4.8')
+  expect(el.querySelector('img')).toBeNull()
+  expect(el.querySelector('.ini')).toHaveTextContent('AY')
+})
+test('preview character as the friend pick shows F, not the chip, and keeps the preview label', () => {
+  render(<Portrait id="pre-x" char={preview} friend />)
+  const el = screen.getByLabelText(/Coming in 4\.8 \(preview\)/)
+  expect(el.querySelector('.b-f')).not.toBeNull()
+  expect(el.querySelector('.b-pre')).toBeNull()
+})

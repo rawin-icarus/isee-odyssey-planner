@@ -188,3 +188,16 @@ test('an unknown saved view falls back to stacked', () => {
   setup(['kafka'])
   expect(document.querySelector('.roster-cols')).toHaveClass('view-stack')
 })
+
+test('legend has the preview line only when a preview character exists', () => {
+  const pre = { id: 'pre-x', name: 'Pre X', rarity: 5 as const, element: 'Ice' as const, path: 'Harmony' as const, icon: '', preview: '4.8' }
+  const { unmount } = render(
+    <Harness owned={{}}>
+      {api => <RosterTab period={fx.period} catalog={new Map([...fx.catalog, [pre.id, pre]])} allCharacters={[...fx.chars, pre]} {...api} />}
+    </Harness>,
+  )
+  expect(screen.getByRole('list', { name: 'What the markers mean' })).toHaveTextContent('Coming in 4.8 (preview)')
+  unmount()
+  setup(['kafka'])
+  expect(screen.getByRole('list', { name: 'What the markers mean' })).not.toHaveTextContent('preview')
+})
