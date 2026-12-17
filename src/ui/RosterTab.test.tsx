@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react'
+import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { fx, fxIds, fxPlan } from '../test/fixtures'
 import { Harness, ownedOf } from '../test/harness'
@@ -200,4 +200,19 @@ test('legend has the preview line only when a preview character exists', () => {
   unmount()
   setup(['kafka'])
   expect(screen.getByRole('list', { name: 'What the markers mean' })).not.toHaveTextContent('preview')
+})
+
+test('preview characters sit in their own Upcoming section, not under Your characters', async () => {
+  const pre = { id: 'pre-x', name: 'Pre X', rarity: 5 as const, element: 'Ice' as const, path: 'Harmony' as const, icon: '', preview: '4.8' }
+  const cat = new Map([...fx.catalog, [pre.id, pre]])
+  render(
+    <Harness owned={ownedOf(['kafka'])}>
+      {api => <RosterTab period={fx.period} catalog={cat} allCharacters={[...fx.chars, pre]} {...api} ownedIds={new Set([...api.ownedIds, 'pre-x'])} />}
+    </Harness>,
+  )
+  const upcoming = screen.getByRole('heading', { name: 'Upcoming · 4.8' }).closest('section')!
+  const mine = screen.getByRole('heading', { name: 'Your characters' }).closest('section')!
+  expect(within(upcoming).getByRole('button', { name: /^Pre X/ })).toBeInTheDocument()
+  expect(within(mine).queryByRole('button', { name: /^Pre X/ })).toBeNull()
+  expect(within(mine).getByRole('button', { name: /^kafka-name/ })).toBeInTheDocument()
 })

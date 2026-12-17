@@ -86,8 +86,10 @@ export default function RosterTab({ period, catalog, allCharacters, plan, dispat
   const count = rosterCount(plan, period)
 
   const trials = period.trials.map(id => catalog.get(id)).filter((c): c is Character => !!c)
+  // Preview characters (before their patch) get their own Upcoming row, always shown like the trials.
+  const upcoming = allCharacters.filter(c => c.preview)
   const mine = useMemo(
-    () => applyFilter([...ownedIds].map(id => catalog.get(id)).filter((c): c is Character => !!c), filter)
+    () => applyFilter([...ownedIds].map(id => catalog.get(id)).filter((c): c is Character => !!c && !c.preview), filter)
       .sort(byRarityThenName),
     [ownedIds, period, catalog, filter])
 
@@ -192,6 +194,12 @@ export default function RosterTab({ period, catalog, allCharacters, plan, dispat
           <h3 className="sec-title">Trial characters</h3>
           <div className="tile-row">{trials.map(c => draggable(c, tile(c, () => toggle(c.id), inAs(c.id, false), ownedIds.has(c.id) ? 'trial' : undefined)))}</div>
         </section>
+        {upcoming.length > 0 && (
+          <section>
+            <h3 className="sec-title">Upcoming · {previewTag}</h3>
+            <div className="tile-row">{upcoming.map(c => draggable(c, tile(c, () => toggle(c.id), inAs(c.id, false))))}</div>
+          </section>
+        )}
         <section>
           <h3 className="sec-title">Friend</h3>
           <div className="tile-row">
