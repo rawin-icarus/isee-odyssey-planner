@@ -2,7 +2,9 @@ import { toBlob, toPng } from 'html-to-image'
 import { useMemo, useRef, useState } from 'react'
 import { teamName } from '../plan/plan'
 import { encodePlan, shareUrl } from '../plan/share'
+import { loadShowBench, saveShowBench } from '../plan/storage'
 import { createShortLink } from '../plan/shortLink'
+import { benchOf } from '../rules/bench'
 import { findProblems, problemsFor, type Problem } from '../rules/problems'
 import { layoutOf } from '../rules/roster'
 import { playedStages } from '../rules/stages'
@@ -13,10 +15,13 @@ import { useToast } from './Toast'
 import { eidolonFor, showTrial } from './eidolon'
 
 export default function OverviewTab(props: TabProps & { problems?: Problem[] }) {
-  const { period, catalog, plan, owned } = props
+  const { period, catalog, plan, owned, ownedIds } = props
   const toast = useToast()
   const ref = useRef<HTMLDivElement>(null)
   const [busy, setBusy] = useState(false)
+  const [showBench, setShowBench] = useState(loadShowBench)
+  const toggleBench = () => { setShowBench(!showBench); saveShowBench(!showBench) }
+  const bench = useMemo(() => (showBench ? benchOf(plan, period, catalog, ownedIds) : []), [showBench, plan, period, catalog, ownedIds])
   const layout = layoutOf(plan, period)
   const stages = playedStages(layout.stages, plan.route)
   const problems = useMemo(() => props.problems ?? findProblems(plan, period, catalog), [props.problems, plan, period, catalog])
@@ -98,6 +103,10 @@ export default function OverviewTab(props: TabProps & { problems?: Problem[] }) 
         <button type="button" className="btn primary" onClick={copyImage} disabled={busy}>{busy ? 'Creating…' : 'Copy image'}</button>
         <button type="button" className="btn" onClick={exportPng} disabled={busy}>Save PNG</button>
         <button type="button" className="btn" onClick={copyLink}>Copy share link</button>
+        <button type="button" role="switch" aria-checked={showBench} className={`switch${showBench ? ' on' : ''}`} onClick={toggleBench}
+          title="Add the owned characters that aren't in a team (banned ones left out) to the card, so others can suggest swaps">
+          <span className="switch-track" aria-hidden />Show bench
+        </button>
         <span className="muted">The link holds your plan and your characters. Short links last a year.</span>
       </div>
       <div ref={ref} className="overview card">
@@ -125,6 +134,16 @@ export default function OverviewTab(props: TabProps & { problems?: Problem[] }) 
             </li>
           ))}
         </ol>
+        {showBench && (
+          <section className="ov-bench" aria-label="Bench">
+            <div className="ov-bench-head"><b>BENCH</b>
+              <span>{bench.length ? `${bench.length} owned, not in a team` : 'Everyone you own is in a team.'}</span></div>
+            {bench.length > 0 && <div className="ov-bench-grid">{bench.map(c => (
+              <Portrait key={c.id} id={c.id} char={c} size={32} eidolon={owned[c.id]}
+                fortune={period.fortune.includes(c.id)} fairwind={period.fairwind.includes(c.id)} />
+            ))}</div>}
+          </section>
+        )}
         <div className="ov-foot">Made with Isee's Odyssey Planner · unofficial fan tool</div>
       </div>
     </div>

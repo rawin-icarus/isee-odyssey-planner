@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Overview: Bench toggle mockup</title>
+<style>
+  :root { --bg:#111214; --panel:#18191c; --panel-2:#1f2024; --line:#26272c; --text:#e6e7ea; --mute:#8b8d96; --faint:#6c6e77; --gold:#d9b66e; --gold-strong:#ecd08e; --danger:#e06a78; --ok:#6fcf97; }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--text); font:14px/1.45 system-ui, "Segoe UI", sans-serif; padding:24px; }
+  h1 { font-size:16px; margin:0 0 4px; color:var(--gold-strong); }
+  .lead { color:var(--mute); margin:0 0 20px; font-size:13px; }
+  .cols { display:grid; grid-template-columns:1fr 1fr; gap:28px; align-items:start; }
+  .opt-label { font-size:13px; font-weight:600; color:var(--gold); margin-bottom:8px; }
+  .opt-label span { color:var(--mute); font-weight:400; }
+
+  .overview-actions { display:flex; gap:8px; align-items:center; flex-wrap:wrap; margin-bottom:12px; }
+  .btn { background:var(--panel-2); border:1px solid #2e3036; border-radius:6px; padding:6px 12px; font-size:13px; color:var(--text); }
+  .btn.primary { background:var(--gold); border-color:var(--gold); color:#1b1506; font-weight:600; }
+  .toggle { display:inline-flex; align-items:center; gap:7px; font-size:13px; color:var(--mute); margin-left:4px; }
+  .sw { width:30px; height:17px; border-radius:9px; background:#34363c; position:relative; }
+  .sw::after { content:''; position:absolute; top:2px; left:2px; width:13px; height:13px; border-radius:50%; background:#8b8d96; }
+  .toggle.on { color:var(--text); }
+  .toggle.on .sw { background:var(--gold); }
+  .toggle.on .sw::after { left:15px; background:#1b1506; }
+
+  .card { background:var(--panel); border:1px solid var(--line); border-radius:10px; }
+  .overview { padding:18px 20px 14px; }
+  .ov-head { margin-bottom:14px; padding-bottom:12px; border-bottom:1px solid var(--line); }
+  .ov-title { font-size:16px; font-weight:600; color:var(--gold-strong); display:flex; gap:8px; align-items:center; }
+  .status { border-radius:4px; padding:1px 6px; font-size:10.5px; font-weight:600; color:var(--ok); background:#1c2a22; }
+  .ov-bans { font-size:12px; color:var(--danger); margin-top:4px; }
+  .ov-rows { list-style:none; margin:0; padding:0; display:flex; flex-direction:column; gap:4px; }
+  .ov-row { display:grid; grid-template-columns:56px 130px auto 1fr; align-items:center; gap:10px; background:var(--panel-2); border-radius:8px; padding:6px 10px 6px 0; overflow:hidden; }
+  .ov-label { align-self:stretch; display:flex; flex-direction:column; align-items:center; justify-content:center; background:#2a2c32; line-height:1.1; }
+  .ov-label b { font-size:18px; }
+  .ov-label span { font-size:9.5px; text-transform:uppercase; letter-spacing:.06em; color:var(--mute); }
+  .ov-row.elite .ov-label { background:#2a2545; } .ov-row.elite .ov-label span { color:#b3a8f7; }
+  .ov-row.boss .ov-label { background:#3a2026; } .ov-row.boss .ov-label span { color:var(--danger); }
+  .ov-enemy { display:flex; align-items:center; gap:8px; font-size:13px; font-weight:600; }
+  .foe { width:30px; height:30px; border-radius:50%; overflow:hidden; background:#2a2c32; flex:none; }
+  .foe img { width:100%; height:100%; object-fit:cover; }
+  .ov-team { display:flex; gap:6px; align-items:center; }
+  .ov-team-name { font-size:12px; color:var(--gold); width:4.5em; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .ov-note { font-size:12px; color:var(--mute); }
+  .ov-foot { margin-top:12px; font-size:10.5px; color:var(--faint); text-align:right; }
+
+  .p { position:relative; border-radius:8px; background:#222328; flex:none; }
+  .p img { width:100%; height:100%; border-radius:7px; display:block; object-fit:cover; }
+  .p48 { width:44px; height:44px; } .p32 { width:32px; height:32px; }
+  .b-e { position:absolute; left:-4px; bottom:-4px; font-size:9px; line-height:13px; padding:0 3px; border-radius:4px; background:#111214; color:var(--gold-strong); border:1px solid #3a3c43; font-weight:700; }
+
+  /* the new part */
+  .ov-bench { margin-top:10px; padding:10px 12px; background:var(--panel-2); border-radius:8px; border:1px dashed #34363c; }
+  .ov-bench-head { display:flex; align-items:baseline; gap:8px; margin-bottom:8px; }
+  .ov-bench-head b { color:var(--gold); font-size:12px; letter-spacing:.04em; }
+  .ov-bench-head span { color:var(--mute); font-size:11.5px; }
+  .ov-bench-grid { display:flex; flex-wrap:wrap; gap:7px; }
+  .new-tag { position:absolute; margin:-26px 0 0 -2px; }
+  .callout { font-size:11.5px; color:var(--gold); margin:6px 0 0 2px; }
+</style>
+</head>
+<body>
+  <h1>Overview: "Show bench" toggle</h1>
+  <p class="lead">Left: what the card looks like today (toggle off, the default). Right: toggle on. One extra strip under the stages lists owned characters that aren't in any team. It's included when you copy or save the image.</p>
+  <div class="cols">
+    <div>
+      <div class="opt-label">A · Toggle off <span>(default, same as today)</span></div>
+      <div id="a"></div>
+    </div>
+    <div>
+      <div class="opt-label">B · Toggle on <span>(bench strip added)</span></div>
+      <div id="b"></div>
+      <div class="callout">↑ Only owned characters not used in any team, as small icons with their Eidolon. Sorted by rarity, then newest.</div>
+    </div>
+  </div>
+<script>
+const P = '/icons/characters/';
+const stages = [
+  { id:1, type:'normal', enemy:'Normal wave', icon:'/icons/normal-wave.png', team:'Team 1', ids:[1310,1309,1303,1304], note:'Firefly break' },
+  { id:2, type:'elite',  enemy:'Abundant Ebon Deer', icon:'/enemies/abundant-ebon-deer.webp', team:'Team 2', ids:[1407,1402,1401,1409], note:'' },
+  { id:3, type:'elite',  enemy:'Yabuli', icon:'/enemies/yabuli.webp', team:'Team 3', ids:[1501,1413,1502,1415], note:'Save ult for wave 2' },
+  { id:4, type:'boss',   enemy:'Argenti', icon:'/enemies/argenti.webp', team:'Team 4', ids:[1212,1306,1308,1217], note:'' },
+];
+let bench = [1005,1205,1006,1102,1112,1204,1208,1213,1302,1305,1307,1314,1317,1405,1408,1412,1414,1101,1103,1106,1108,1110,1111,1202,1206,1209,1210,1301,8001];
+// ?worst = 12 stages + a whale-sized bench (every character not in a team)
+if (location.search.includes('worst')) {
+  const all = [1001,1002,1003,1004,1005,1006,1008,1009,1013,1014,1015,1101,1102,1103,1104,1105,1106,1107,1108,1109,1110,1111,1112,1201,1202,1203,1204,1205,1206,1207,1208,1209,1210,1211,1212,1213,1214,1215,1217,1218,1220,1221,1222,1223,1224,1225,1301,1302,1303,1304,1305,1306,1307,1308,1309,1310,1312,1313,1314,1315,1317,1321,1401,1402,1403,1404,1405,1406,1407,1408,1409,1410,1412,1413,1414,1415,1501,1502,1503,1504,1505,1506,1507,1508,1509,1510,1511,1512,1513,8001];
+  const enemies = [['normal','Normal wave','/icons/normal-wave.png'],['elite','Abundant Ebon Deer','/enemies/abundant-ebon-deer.webp'],['elite','Yabuli','/enemies/yabuli.webp'],['boss','Argenti','/enemies/argenti.webp'],['elite','Cocolia','/enemies/cocolia.webp'],['boss','Sam','/enemies/sam.webp']];
+  const pool = all.slice(30); // teams pull from the newer half
+  stages.length = 0;
+  for (let i = 0; i < 12; i++) {
+    const [type, enemy, icon] = enemies[i % enemies.length];
+    stages.push({ id:i+1, type, enemy, icon, team:`Team ${(i % 6) + 1}`, ids: pool.slice((i % 6) * 4, (i % 6) * 4 + 4), note: i % 3 ? '' : 'Note here' });
+  }
+  const used = new Set(stages.flatMap(s => s.ids));
+  bench = all.filter(id => !used.has(id));
+  document.querySelector('h1').textContent = 'Worst case: 12 stages + a big bench';
+  document.querySelector('.lead').textContent = `Same card at full length. Bench = ${bench.length} characters (everyone owned that isn't in a team).`;
+  document.querySelector('.callout').remove();
+}
+const ei = n => n % 3 === 0 ? 'E1' : n % 7 === 0 ? 'E2' : 'E0';
+const face = (id, size) => `<span class="p ${size}"><img src="${P}${id}.png" alt=""><span class="b-e">${ei(id)}</span></span>`;
+const card = showBench => `
+  <div class="overview-actions">
+    <button class="btn primary">Copy image</button><button class="btn">Save PNG</button><button class="btn">Copy share link</button>
+    <span class="toggle ${showBench ? 'on' : ''}"><span class="sw"></span>Show bench</span>
+  </div>
+  <div class="overview card">
+    <div class="ov-head">
+      <div class="ov-title">Isee's Odyssey · Period 1 <span class="status">LIVE</span></div>
+      <div class="ov-bans">Banned: Ice, Nihility</div>
+    </div>
+    <ol class="ov-rows">${stages.map(s => `
+      <li class="ov-row ${s.type}">
+        <div class="ov-label"><b>${s.id}</b><span>${s.type}</span></div>
+        <div class="ov-enemy"><span class="foe"><img src="${s.icon}" alt=""></span><span>${s.enemy}</span></div>
+        <div class="ov-team"><span class="ov-team-name">${s.team}</span>${s.ids.map(i => face(i, 'p48')).join('')}</div>
+        <div class="ov-note">${s.note}</div>
+      </li>`).join('')}
+    </ol>
+    ${showBench ? `<div class="ov-bench">
+      <div class="ov-bench-head"><b>BENCH</b><span>${bench.length} owned, not in a team</span></div>
+      <div class="ov-bench-grid">${bench.map(i => face(i, 'p32')).join('')}</div>
+    </div>` : ''}
+    <div class="ov-foot">Made with Isee's Odyssey Planner · unofficial fan tool</div>
+  </div>`;
+document.getElementById('a').innerHTML = card(false);
+document.getElementById('b').innerHTML = card(true);
+</script>
+</body>
+</html>

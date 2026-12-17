@@ -56,6 +56,11 @@ export function saveRosterView(view: RosterView) {
   write(ROSTER_VIEW_KEY, view)
 }
 
+/** "Show bench" switch on the Overview (off unless turned on). */
+const SHOW_BENCH_KEY = 'iop.showBench.v1'
+export const loadShowBench = () => read(SHOW_BENCH_KEY) === true
+export const saveShowBench = (on: boolean) => write(SHOW_BENCH_KEY, on)
+
 /** "Hide banned" chip on the roster: one setting for Your characters, one for the friend picker. */
 export type HideBannedList = 'mine' | 'friend'
 const HIDE_BANNED_KEY: Record<HideBannedList, string> = { mine: 'iop.hideBanned.v1', friend: 'iop.hideBannedFriend.v1' }

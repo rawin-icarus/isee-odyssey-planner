@@ -204,6 +204,44 @@ test('Copy image explains when the browser cannot copy images', async () => {
   vi.unstubAllGlobals()
 })
 
+describe('Show bench toggle', () => {
+  const setupBench = () => {
+    render(
+      <Harness owned={ownedOf([...fxIds(6), 'danheng', 'sw999'])} initial={withStages(fxPlan({ roster: fxIds(4) }), { '1': 0 })}>
+        {api => <OverviewTab period={fx.period} catalog={fx.catalog} allCharacters={fx.chars} {...api} />}
+      </Harness>,
+    )
+    return userEvent.setup()
+  }
+
+  test('off by default: no bench on the card', () => {
+    setupBench()
+    expect(screen.getByRole('switch', { name: 'Show bench' })).not.toBeChecked()
+    expect(screen.queryByRole('region', { name: 'Bench' })).toBeNull()
+  })
+
+  test('on: lists owned, allowed characters not in a team, and remembers the choice', async () => {
+    const user = setupBench()
+    await user.click(screen.getByRole('switch', { name: 'Show bench' }))
+    const bench = screen.getByRole('region', { name: 'Bench' })
+    expect(within(bench).getByText('3 owned, not in a team')).toBeInTheDocument()
+    expect(within(bench).getAllByRole('img').map(i => i.getAttribute('aria-label')?.split(':')[0].split(' ·')[0]))
+      .toEqual(['sw999-name', 'c05-name', 'c06-name'])
+    expect(document.querySelector('.overview.card')).toContainElement(bench)
+    expect(localStorage.getItem('iop.showBench.v1')).toBe('true')
+  })
+
+  test('says so when everyone owned is already in a team', async () => {
+    render(
+      <Harness owned={ownedOf(fxIds(4))} initial={fxPlan({ roster: fxIds(4) })}>
+        {api => <OverviewTab period={fx.period} catalog={fx.catalog} allCharacters={fx.chars} {...api} />}
+      </Harness>,
+    )
+    await userEvent.click(screen.getByRole('switch', { name: 'Show bench' }))
+    expect(within(screen.getByRole('region', { name: 'Bench' })).getByText('Everyone you own is in a team.')).toBeInTheDocument()
+  })
+})
+
 test('each stage row shows its team name', () => {
   setupOverview(withStages(fxPlan({ roster: fxIds(8), teamNames: ['', 'Wave clear'] }), { '1': 0, '2': 1 }))
   const rows = within(screen.getByRole('list', { name: 'Stages in route order' })).getAllByRole('listitem')
