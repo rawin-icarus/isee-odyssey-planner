@@ -16,18 +16,18 @@ function setup(owned: OwnedMap | null = {}) {
 
 test('click toggles owned', async () => {
   const { setOwned, user } = setup({})
-  await user.click(screen.getByRole('button', { name: /^Firefly ·/ }))
+  await user.click(screen.getByRole('button', { name: /^Firefly · Fire ·/ }))
   expect(setOwned).toHaveBeenCalledWith({ '1310': null })
 })
 test('unticking keeps the rest', async () => {
   const { setOwned, user } = setup({ '1310': 2, '1005': 0 })
-  await user.click(screen.getByRole('button', { name: /^Firefly ·/ }))
+  await user.click(screen.getByRole('button', { name: /^Firefly · Fire ·/ }))
   expect(setOwned).toHaveBeenCalledWith({ '1005': 0 })
 })
 test('search filters the grid', async () => {
   const { user } = setup({})
   await user.type(screen.getByPlaceholderText('Search characters…'), 'firef')
-  expect(screen.getByRole('button', { name: /^Firefly ·/ })).toBeInTheDocument()
+  expect(screen.getByRole('button', { name: /^Firefly · Fire ·/ })).toBeInTheDocument()
   expect(screen.queryByRole('button', { name: /^Kafka ·/ })).toBeNull()
 })
 test('paste shows diff then replaces', async () => {
@@ -65,10 +65,10 @@ function Live({ initial }: { initial: OwnedMap }) {
 test('re-ticking a character brings its Eidolon back, even after a reload', async () => {
   const user = userEvent.setup()
   const { unmount } = render(<Live initial={{ '1310': 2 }} />)
-  await user.click(screen.getByRole('button', { name: /^Firefly ·/ }))
+  await user.click(screen.getByRole('button', { name: /^Firefly · Fire ·/ }))
   unmount()
   render(<Live initial={{}} />)
-  await user.click(screen.getByRole('button', { name: /^Firefly ·/ }))
+  await user.click(screen.getByRole('button', { name: /^Firefly · Fire ·/ }))
   expect(screen.getByLabelText('Eidolon for Firefly')).toHaveValue('2')
 })
 

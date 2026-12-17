@@ -31,17 +31,23 @@ Each challenge period (about every 6 weeks) needs one new JSON file. Pushing it 
 3. Manual entries replace generated ones with the same ID, so you can delete a manual entry once StarRailRes catches up.
 
 ### Preview characters (before their patch)
-To let everyone plan with a character before the patch (no game ID yet), add a manual entry with a temporary ID starting `pre-`, an empty `icon` and `"preview": "<patch>"`:
+To let everyone plan with a character before its patch (no game ID yet), add a manual entry with a temporary ID starting `pre-` and `"preview": "<patch>"`, and save a square 256×256 PNG icon at `public/icons/characters/<id>.png` (leave `icon` as `""` if there's no art yet: the tile then shows initials):
 ```json
-{ "id": "pre-ellen", "name": "Ellen", "rarity": 5, "element": "Ice", "path": "Destruction", "icon": "", "preview": "4.8" }
+{ "id": "pre-ellen", "name": "Ellen", "rarity": 5, "element": "Ice", "path": "Destruction", "icon": "/icons/characters/pre-ellen.png", "preview": "4.8" }
 ```
-Preview characters count as owned for everyone (never saved to anyone's list), show a gold "4.8" chip and their initials, and get a line in the roster legend. Ellen (`pre-ellen`) and Astra Yao (`pre-astra`) are in now for 4.8.
+Preview characters count as owned for everyone (never saved to anyone's list), sit in the **Upcoming** row on the roster with a gold patch chip, and get one legend line per patch.
 
-**On patch day:**
-1. Run `npm run data:characters`. Check that the real characters arrived (search their names in `characters.json`, note their IDs).
-2. Delete the `pre-*` entries from `characters.manual.json`.
-3. In `src/plan/aliases.ts`, fill `ALIASES`: `{ 'pre-ellen': '<real id>', 'pre-astra': '<real id>' }`. Plans and links made during the preview then load with the real characters, and anyone who had them in a team (not as the friend pick) gets them added to their owned list.
-4. Run `npm test`, then commit and push. Keep the aliases there for good: old links can be opened any time.
+In now (icons from Game8, 17/12/2026):
+- 4.8: Ellen `pre-ellen`, Astra Yao `pre-astra`
+- 5.0: Firefly · Afterflare `pre-afterflare`, Trailblazer (Finality) `pre-tb-finality`, Hearthlorn `pre-hearthlorn`
+- New path **Finality** (added to `PATHS`; its icon `public/icons/paths/Finality.png` is a cleaned-up copy of Game8's).
+
+**On each patch day (4.8, then 5.0):**
+1. For 5.0 only: StarRailRes will name the Finality path with its own internal key. `npm run data:characters` stops with `Unknown path: <key>` until you add `<key>: 'Finality'` to `PATH_MAP` in `src/data/mapping.ts`. Also delete `public/icons/paths/Finality.png` first, so the official icon downloads (the script skips files that exist).
+2. Run `npm run data:characters`. Check that the real characters arrived (search their names in `characters.json`, note their IDs).
+3. Delete that patch's `pre-*` entries from `characters.manual.json`, and their `public/icons/characters/pre-*.png` icons.
+4. In `src/plan/aliases.ts`, add each to `ALIASES`, e.g. `'pre-ellen': '<real id>'`. Plans and links made during the preview then load with the real characters, and anyone who had them in a team (not as the friend pick) gets them added to their owned list.
+5. Run `npm test`, then commit and push. Keep the aliases for good: old links can be opened any time.
 
 ## 3. Enemy icons and weaknesses
 

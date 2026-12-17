@@ -26,7 +26,7 @@ test('tabs switch the visible panel', async () => {
 test('quick ticks in My characters all stick', async () => {
   const { act } = await import('@testing-library/react')
   render(<App />)
-  const ff = screen.getByRole('button', { name: /^Firefly ·/ })
+  const ff = screen.getByRole('button', { name: /^Firefly · Fire ·/ })
   const kafka = screen.getByRole('button', { name: /^Kafka ·/ })
   act(() => { ff.click(); kafka.click() })
   expect(JSON.parse(localStorage.getItem('iop.owned.v1')!)).toEqual({ '1310': null, '1005': null })

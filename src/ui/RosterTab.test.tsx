@@ -189,14 +189,19 @@ test('an unknown saved view falls back to stacked', () => {
   expect(document.querySelector('.roster-cols')).toHaveClass('view-stack')
 })
 
-test('legend has the preview line only when a preview character exists', () => {
+test('legend has one preview line per patch, only when preview characters exist', () => {
   const pre = { id: 'pre-x', name: 'Pre X', rarity: 5 as const, element: 'Ice' as const, path: 'Harmony' as const, icon: '', preview: '4.8' }
+  const pre2 = { ...pre, id: 'pre-y', name: 'Pre Y', preview: '5.0' }
+  const pre3 = { ...pre, id: 'pre-z', name: 'Pre Z', preview: '5.0' }
   const { unmount } = render(
     <Harness owned={{}}>
-      {api => <RosterTab period={fx.period} catalog={new Map([...fx.catalog, [pre.id, pre]])} allCharacters={[...fx.chars, pre]} {...api} />}
+      {api => <RosterTab period={fx.period} catalog={new Map([...fx.catalog, ...[pre, pre2, pre3].map(c => [c.id, c] as const)])} allCharacters={[...fx.chars, pre, pre2, pre3]} {...api} />}
     </Harness>,
   )
-  expect(screen.getByRole('list', { name: 'What the markers mean' })).toHaveTextContent('Coming in 4.8 (preview)')
+  const legend = screen.getByRole('list', { name: 'What the markers mean' })
+  expect(legend).toHaveTextContent('Coming in 4.8 (preview)')
+  expect(legend).toHaveTextContent('Coming in 5.0 (preview)')
+  expect(within(legend).getAllByText(/Coming in 5\.0/)).toHaveLength(1)
   unmount()
   setup(['kafka'])
   expect(screen.getByRole('list', { name: 'What the markers mean' })).not.toHaveTextContent('preview')
@@ -210,7 +215,7 @@ test('preview characters sit in their own Upcoming section, not under Your chara
       {api => <RosterTab period={fx.period} catalog={cat} allCharacters={[...fx.chars, pre]} {...api} ownedIds={new Set([...api.ownedIds, 'pre-x'])} />}
     </Harness>,
   )
-  const upcoming = screen.getByRole('heading', { name: 'Upcoming · 4.8' }).closest('section')!
+  const upcoming = screen.getByRole('heading', { name: 'Upcoming' }).closest('section')!
   const mine = screen.getByRole('heading', { name: 'Your characters' }).closest('section')!
   expect(within(upcoming).getByRole('button', { name: /^Pre X/ })).toBeInTheDocument()
   expect(within(mine).queryByRole('button', { name: /^Pre X/ })).toBeNull()

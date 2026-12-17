@@ -1,4 +1,7 @@
 [
-  { "id": "pre-ellen", "name": "Ellen", "rarity": 5, "element": "Ice", "path": "Destruction", "icon": "", "preview": "4.8" },
-  { "id": "pre-astra", "name": "Astra Yao", "rarity": 5, "element": "Quantum", "path": "Harmony", "icon": "", "preview": "4.8" }
+  { "id": "pre-ellen", "name": "Ellen", "rarity": 5, "element": "Ice", "path": "Destruction", "icon": "/icons/characters/pre-ellen.png", "preview": "4.8" },
+  { "id": "pre-astra", "name": "Astra Yao", "rarity": 5, "element": "Quantum", "path": "Harmony", "icon": "/icons/characters/pre-astra.png", "preview": "4.8" },
+  { "id": "pre-afterflare", "name": "Firefly · Afterflare", "rarity": 5, "element": "Fire", "path": "Finality", "icon": "/icons/characters/pre-afterflare.png", "preview": "5.0" },
+  { "id": "pre-tb-finality", "name": "Trailblazer (Finality)", "rarity": 5, "element": "Wind", "path": "Finality", "icon": "/icons/characters/pre-tb-finality.png", "preview": "5.0" },
+  { "id": "pre-hearthlorn", "name": "Hearthlorn", "rarity": 5, "element": "Physical", "path": "Harmony", "icon": "/icons/characters/pre-hearthlorn.png", "preview": "5.0" }
 ]

@@ -87,14 +87,15 @@ export default function RosterTab({ period, catalog, allCharacters, plan, dispat
 
   const trials = period.trials.map(id => catalog.get(id)).filter((c): c is Character => !!c)
   // Preview characters (before their patch) get their own Upcoming row, always shown like the trials.
-  const upcoming = allCharacters.filter(c => c.preview)
+  const upcoming = allCharacters.filter(c => c.preview).sort((a, b) => a.preview!.localeCompare(b.preview!, undefined, { numeric: true }))
   const mine = useMemo(
     () => applyFilter([...ownedIds].map(id => catalog.get(id)).filter((c): c is Character => !!c && !c.preview), filter)
       .sort(byRarityThenName),
     [ownedIds, period, catalog, filter])
 
   // In the roster but neither a trial nor owned (a saved shared plan, a re-import, removed data): show them so they can be taken out.
-  const previewTag = allCharacters.find(c => c.preview)?.preview
+  // One legend line per patch that has preview characters (e.g. 4.8 and 5.0).
+  const previewTags = [...new Set(allCharacters.flatMap(c => (c.preview ? [c.preview] : [])))]
   const strays = plan.roster.filter(id => !period.trials.includes(id) && !ownedIds.has(id))
 
   const remove = (id: string) => dispatch(plan.friend === id ? { type: 'setFriend', charId: null } : { type: 'toggleRoster', charId: id })
@@ -196,7 +197,7 @@ export default function RosterTab({ period, catalog, allCharacters, plan, dispat
         </section>
         {upcoming.length > 0 && (
           <section>
-            <h3 className="sec-title">Upcoming · {previewTag}</h3>
+            <h3 className="sec-title">Upcoming</h3>
             <div className="tile-row">{upcoming.map(c => draggable(c, tile(c, () => toggle(c.id), inAs(c.id, false))))}</div>
           </section>
         )}
@@ -262,7 +263,7 @@ export default function RosterTab({ period, catalog, allCharacters, plan, dispat
         <li><span className="mk mk-fortune">▲</span>Fortune (buffed)</li>
         <li><span className="mk mk-fairwind">▲</span>Fairwind (ignores ban)</li>
         <li><span className="mk mk-t">T</span>Trial character</li>
-        {previewTag && <li><span className="mk mk-pre">{previewTag}</span>Coming in {previewTag} (preview)</li>}
+        {previewTags.map(t => <li key={t}><span className="mk mk-pre">{t}</span>Coming in {t} (preview)</li>)}
         <li><span className="mk mk-f">F</span>Friend pick</li>
         <li><span className="mk mk-e">E2</span>Eidolon</li>
         <li><span className="mk mk-ban" />Banned this period</li>

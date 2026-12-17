@@ -1,11 +1,11 @@
 export type Element = 'Physical' | 'Fire' | 'Ice' | 'Lightning' | 'Wind' | 'Quantum' | 'Imaginary'
 export type Path =
   | 'Destruction' | 'The Hunt' | 'Erudition' | 'Harmony' | 'Nihility'
-  | 'Preservation' | 'Abundance' | 'Remembrance' | 'Elation'
+  | 'Preservation' | 'Abundance' | 'Remembrance' | 'Elation' | 'Finality'
 
 export const ELEMENTS: Element[] = ['Physical', 'Fire', 'Ice', 'Lightning', 'Wind', 'Quantum', 'Imaginary']
 export const PATHS: Path[] = [
-  'Destruction', 'The Hunt', 'Erudition', 'Harmony', 'Nihility', 'Preservation', 'Abundance', 'Remembrance', 'Elation',
+  'Destruction', 'The Hunt', 'Erudition', 'Harmony', 'Nihility', 'Preservation', 'Abundance', 'Remembrance', 'Elation', 'Finality',
 ]
 
 export interface Character {
