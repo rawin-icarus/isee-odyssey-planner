@@ -309,11 +309,11 @@ code, kbd { background: #2a2c32; border-radius: 4px; padding: 0 5px; font-family
 }
 .crash { max-width: 420px; margin: 80px auto; padding: 20px; display: grid; gap: 12px; text-align: center; }
 .roster-bar { position: sticky; top: 8px; z-index: 5; }
-/* Wide screens: the bar and the team boxes stay pinned together while the character list scrolls. */
+/* Wide screens: teams in a left column (like the Stages pool), characters on the right. */
 @media (min-width: 901px) {
-  .roster-pin { position: sticky; top: 0; z-index: 5; background: var(--bg); padding-top: 8px; margin-top: -8px; box-shadow: 0 10px 12px -12px rgba(0,0,0,.8); }
-  .roster-pin .roster-bar { position: static; margin-bottom: 10px; }
-  .roster-pin .team-boxes { margin-bottom: 0; padding-bottom: 10px; }
+  .roster-cols { display: grid; grid-template-columns: minmax(270px, 300px) minmax(0, 1fr); gap: 16px; align-items: start; }
+  .roster-left { position: sticky; top: 64px; max-height: calc(100vh - 76px); overflow: auto; padding-right: 2px; }
+  .roster-left .team-boxes { grid-template-columns: 1fr; gap: 8px; margin-bottom: 0; }
 }
 .next-row { display: flex; justify-content: flex-end; padding: 8px 0 24px; }
 .e-pick { background: var(--panel-2); color: var(--text); border: 1px solid var(--line); border-radius: 6px; font-size: 11px; padding: 1px 2px; width: 52px; }

@@ -162,9 +162,11 @@ test('the how-to tip sits behind an info button and mentions dragging', () => {
   expect(tip).toHaveTextContent(/count toward the 24/)
   expect(document.querySelector('.roster-bar > .muted')).toBeNull()
 })
-test('the bar and team boxes are pinned together', () => {
+test('teams and characters sit in two columns: teams left, characters right', () => {
   setup(['kafka'])
-  const pin = document.querySelector('.roster-pin')!
-  expect(pin.querySelector('.roster-bar')).not.toBeNull()
-  expect(pin.querySelector('.team-boxes')).not.toBeNull()
+  expect(document.querySelector('.roster-pin')).toBeNull()
+  expect(document.querySelector('.roster-cols > .roster-left .team-boxes')).not.toBeNull()
+  const right = document.querySelector('.roster-cols > .roster-right')!
+  expect(right).toHaveTextContent('Trial characters')
+  expect(right).toHaveTextContent('Your characters')
 })

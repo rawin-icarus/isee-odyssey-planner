@@ -142,7 +142,6 @@ export default function RosterTab({ period, catalog, allCharacters, plan, dispat
   return (
     <DndContext sensors={sensors} onDragStart={onDragStart} onDragEnd={onDragEnd} onDragCancel={() => setDragging(null)}>
     <div className="roster-tab">
-      <div className="roster-pin">
       <div className="roster-bar card">
         <span className={`counter${count >= max ? ' full' : ''}`}>{count}/{max}</span>
         <span className="tip-wrap">
@@ -160,11 +159,14 @@ export default function RosterTab({ period, catalog, allCharacters, plan, dispat
         {onNext && <button type="button" className={`btn ${count >= max ? 'primary' : ''}`} onClick={onNext}>Next: Stages →</button>}
       </div>
 
+      <div className="roster-cols">
+      <div className="roster-left">
       <TeamBoxes plan={plan} period={period} catalog={catalog} owned={owned}
         notOwned={id => id !== plan.friend && !period.trials.includes(id) && !ownedIds.has(id)}
         selected={selTeam} onSelect={setSelTeam} onRemove={remove}
         onRename={(team, name) => dispatch({ type: 'renameTeam', team, name })} />
       </div>
+      <div className="roster-right">
 
       <div className="roster-top">
         <section>
@@ -237,6 +239,8 @@ export default function RosterTab({ period, catalog, allCharacters, plan, dispat
         <li><span className="mk mk-e">E2</span>Eidolon</li>
         <li><span className="mk mk-ban" />Banned this period</li>
       </ul>
+      </div>
+      </div>
     </div>
       <DragOverlay dropAnimation={{ duration: 180, easing: 'cubic-bezier(.2,.8,.2,1)' }}>
         {dragging ? <Portrait id={dragging} char={catalog.get(dragging)} size={48} className="drag-overlay" /> : null}
