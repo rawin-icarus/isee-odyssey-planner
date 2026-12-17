@@ -126,7 +126,13 @@ code, kbd { background: #2a2c32; border-radius: 4px; padding: 0 5px; font-family
 @media (max-width: 560px) { .team-boxes { grid-template-columns: 1fr; } }
 .team-box { padding: 10px 12px; transition: border-color .15s, box-shadow .15s; }
 .team-box.selected { border-color: var(--gold); box-shadow: 0 0 0 1px var(--gold), 0 0 14px rgba(217, 182, 110, .2); }
-.team-head { all: unset; cursor: pointer; display: flex; justify-content: space-between; width: 100%; font-size: 12px; margin-bottom: 8px; }
+.team-head-row { display: flex; align-items: center; gap: 6px; margin-bottom: 8px; }
+.team-head { all: unset; cursor: pointer; display: flex; justify-content: flex-end; flex: 1; min-height: 22px; font-size: 12px; }
+.team-name-btn { all: unset; cursor: text; font-size: 12px; padding: 2px 4px; margin-left: -4px; border-radius: 4px; max-width: 70%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.team-name-btn:hover { background: var(--panel-2); }
+.team-name-btn:focus-visible { outline: 2px solid var(--gold); outline-offset: 1px; }
+.team-box.selected .team-name-btn { color: var(--gold); }
+.team-name-input { font: inherit; font-size: 12px; color: var(--text); background: var(--panel-2); border: 1px solid var(--gold); border-radius: 4px; padding: 2px 4px; width: 60%; }
 .team-box.selected .team-head { color: var(--gold); }
 .team-head:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; border-radius: 4px; }
 .team-box .spots { display: flex; gap: 10px; flex-wrap: wrap; }
@@ -151,7 +157,7 @@ code, kbd { background: #2a2c32; border-radius: 4px; padding: 0 5px; font-family
 .pool.over { border-color: var(--danger); }
 .drawer-handle { display: none; }
 .pool-grid { display: grid; grid-template-columns: repeat(auto-fill, 48px); gap: 12px 10px; }
-.pool-item { border-radius: 8px; cursor: grab; touch-action: none; }
+.pool-item { border-radius: 8px; }
 .pool-item:focus-visible, .slot-inner:focus-visible { outline: 2px solid var(--gold-strong); outline-offset: 2px; }
 .pool-item.dragging, .slot-inner.dragging { opacity: .35; }
 .remove-target { width: 100%; margin-bottom: 10px; border-style: dashed; color: var(--danger); }
@@ -208,7 +214,7 @@ code, kbd { background: #2a2c32; border-radius: 4px; padding: 0 5px; font-family
 .slot { width: 52px; height: 52px; flex: none; border-radius: 9px; border: 1.5px dashed #34363c; display: grid; place-items: center; }
 .slot.over { border-color: var(--gold); background: #2a2516; }
 .slot.selected { border-style: solid; border-color: var(--gold-strong); }
-.slot-inner { width: 48px; height: 48px; border-radius: 8px; cursor: pointer; touch-action: none; }
+.slot-inner { width: 48px; height: 48px; border-radius: 8px; }
 .slot:has(.portrait) { border-style: solid; border-color: transparent; }
 .note { flex: 1; min-width: 0; width: 0; background: transparent; border: 0; border-bottom: 1px solid transparent; color: var(--mute); font-size: 12px; padding: 4px 2px; }
 .note:hover { border-bottom-color: var(--line); }
@@ -247,7 +253,8 @@ code, kbd { background: #2a2c32; border-radius: 4px; padding: 0 5px; font-family
 .ov-row.boss .ov-label span { color: var(--danger); }
 .ov-enemy { display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 600; min-width: 0; }
 .ov-enemy span:last-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.ov-team { display: flex; gap: 8px; }
+.ov-team { display: flex; gap: 8px; align-items: center; }
+.ov-team-name { font-size: 12px; color: var(--gold); min-width: 5.5em; max-width: 8em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ov-empty { width: 48px; height: 48px; border-radius: 8px; border: 1.5px dashed #34363c; }
 .ov-note { font-size: 12px; color: var(--mute); white-space: normal; overflow-wrap: anywhere; line-height: 1.35; }
 .ov-foot { margin-top: 12px; font-size: 10.5px; color: var(--faint); text-align: right; }
@@ -359,6 +366,10 @@ code, kbd { background: #2a2c32; border-radius: 4px; padding: 0 5px; font-family
 /* copy a whole team: grip handle + Copy to… button, drop target glow, bottom banner */
 .team-tools { display: inline-flex; align-items: center; gap: 6px; margin-left: auto; }
 .team-tools + .tag { margin-left: 0; }
+.team-name { font-size: 12px; color: var(--gold); max-width: 9em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.stage-clear { width: 26px; height: 30px; border: 1px solid var(--line); border-radius: 6px; background: transparent; color: var(--mute); font-size: 16px; line-height: 1; cursor: pointer; padding: 0; }
+.stage-clear:hover { color: var(--danger); border-color: var(--danger); }
+.stage-clear:focus-visible { outline: 2px solid var(--gold); outline-offset: 1px; }
 .team-handle { width: 26px; height: 30px; display: grid; place-items: center; border: 1px solid var(--line); border-radius: 6px; background: transparent; cursor: grab; touch-action: none; padding: 0; }
 .team-handle svg { width: 9px; height: 14px; fill: var(--mute); }
 .team-handle:hover svg { fill: var(--gold-strong); }

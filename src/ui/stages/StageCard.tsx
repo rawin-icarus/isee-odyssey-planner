@@ -1,36 +1,31 @@
 import { useDraggable, useDroppable } from '@dnd-kit/core'
 import type { Catalog, Period, Stage } from '../../data/types'
 import type { Plan, PlanAction } from '../../plan/plan'
-import { NOTE_MAX } from '../../plan/plan'
+import { NOTE_MAX, teamName } from '../../plan/plan'
 import type { OwnedMap } from '../../plan/storage'
 import { problemsFor, type Problem } from '../../rules/problems'
 import type { SlotRef } from '../../rules/stages'
 import Portrait from '../Portrait'
-import { slotId, stageDropId, teamDragId, type DragData, type TeamDrag } from './dnd'
+import { slotId, stageDropId, teamDragId, type TeamDrag } from './dnd'
 import { eidolonFor, showTrial } from '../eidolon'
 
 interface SlotProps {
   stage: Stage; index: number; charId: string | null; catalog: Catalog; period: Period; plan: Plan; owned: OwnedMap
-  problems: Problem[]; selected: boolean; rejected: boolean; onTap: (ref: SlotRef) => void; gap?: boolean; teamIn?: boolean
+  problems: Problem[]; onTap: (ref: SlotRef) => void; teamIn?: boolean
 }
 
-function Slot({ stage, index, charId, catalog, period, plan, owned, problems, selected, rejected, onTap, gap, teamIn }: SlotProps) {
+/** One place in a stage: shows the stage's team member. Clicking only matters while a team is picked in the pool. */
+function Slot({ stage, index, charId, catalog, period, plan, owned, problems, onTap, teamIn }: SlotProps) {
   const ref: SlotRef = { stageId: stage.id, slot: index }
   const { setNodeRef: dropRef, isOver } = useDroppable({ id: slotId(ref) })
-  const data: DragData | undefined = charId ? { charId, from: ref } : undefined
-  const { setNodeRef: dragRef, attributes, listeners, isDragging } = useDraggable({ id: `drag-${slotId(ref)}`, data, disabled: !charId })
   const char = charId ? catalog.get(charId) : undefined
   const warning = charId ? problemsFor(problems, charId, stage.id).map(p => p.message).join(' · ') || undefined : undefined
   const name = charId ? (char?.name ?? `Unknown character (id ${charId})`) : null
   const label = `Stage ${stage.id} slot ${index + 1}${name ? `: ${name}` : ', empty'}${warning ? ` · ${warning}` : ''}`
   return (
     <div ref={dropRef} style={teamIn ? ({ '--i': index } as React.CSSProperties) : undefined}
-      className={`slot${isOver ? ' over' : ''}${selected ? ' selected' : ''}${rejected ? ' reject' : ''}${warning ? ' has-warning' : ''}${gap ? ' gap' : ''}${teamIn && charId ? ' team-in' : ''}`}>
-      <div ref={dragRef} {...(charId ? attributes : {})} {...(charId ? listeners : {})}
-        role="button" tabIndex={0} aria-label={label} title={charId ? `${name} · click to remove, drag to move` : undefined}
-        className={`slot-inner${isDragging ? ' dragging' : ''}`}
-        onClick={() => onTap(ref)}
-        onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); onTap(ref) } }}>
+      className={`slot${isOver ? ' over' : ''}${warning ? ' has-warning' : ''}${teamIn && charId ? ' team-in' : ''}`}>
+      <div role="img" aria-label={label} title={name ?? undefined} className="slot-inner" onClick={() => onTap(ref)}>
         {charId && (
           <Portrait id={charId} char={char} size={48} aria-hidden="true" role="presentation" warning={warning}
             notOwned={problemsFor(problems, charId).some(p => p.kind === 'notOwned')}
@@ -44,10 +39,10 @@ function Slot({ stage, index, charId, catalog, period, plan, owned, problems, se
 
 interface Props {
   stage: Stage; played: boolean; plan: Plan; period: Period; catalog: Catalog; owned: OwnedMap; problems: Problem[]
-  selected: SlotRef | null; rejected?: SlotRef | null; onTapSlot: (ref: SlotRef) => void; dispatch: (a: PlanAction) => void
-  active?: boolean; onSelectStage?: (id: string) => void
-  /** Slots left empty by the last team drop (someone was used up), and whether a team just landed here. */
-  gaps?: number[]; justPlaced?: boolean
+  onTapSlot: (ref: SlotRef) => void; dispatch: (a: PlanAction) => void
+  onSelectStage?: (id: string) => void
+  /** A team just landed here (plays the fill-in stagger). */
+  justPlaced?: boolean
 }
 
 /** Grip to drag the whole team onto another stage. */
@@ -69,17 +64,17 @@ export function StageTypeIcon({ type }: { type: Stage['type'] }) {
   return <svg data-icon="normal" viewBox="0 0 24 24" aria-hidden><path d="M4 4l12 12M14 18l4-4M16 16l4 4M20 4 8 16M6 14l4 4M8 16l-4 4" /></svg>
 }
 
-export default function StageCard({ stage, played, plan, period, catalog, owned, problems, selected, rejected = null, onTapSlot, dispatch, active = false, onSelectStage, gaps = [], justPlaced = false }: Props) {
+export default function StageCard({ stage, played, plan, period, catalog, owned, problems, onTapSlot, dispatch, onSelectStage, justPlaced = false }: Props) {
   const slots = plan.slots[stage.id] ?? []
-  const hasTeam = slots.some(Boolean)
+  const team = plan.stageTeams[stage.id] ?? null
   const { setNodeRef: dropRef, isOver } = useDroppable({ id: stageDropId(stage.id) })
   const enemy = stage.enemy
   return (
-    <article ref={dropRef} id={`stage-${stage.id}`} className={`stage card ${stage.type}${played ? '' : ' off'}${active ? ' active' : ''}${isOver ? ' team-over' : ''}`} aria-label={`Stage ${stage.id}`}
+    <article ref={dropRef} id={`stage-${stage.id}`} className={`stage card ${stage.type}${played ? '' : ' off'}${isOver ? ' team-over' : ''}`} aria-label={`Stage ${stage.id}`}
       onClick={e => { if (onSelectStage && !(e.target as HTMLElement).closest('.slot, input, button, select')) onSelectStage(stage.id) }}>
       <div className="chead">
-        <button type="button" className="pick-stage" aria-pressed={active} aria-label={`Select stage ${stage.id}`}
-          title="Select this stage, then click characters to fill it" onClick={() => onSelectStage?.(stage.id)}>
+        <button type="button" className="pick-stage" aria-label={`Select stage ${stage.id}`}
+          title="Pick a team in the pool, then click a stage to place it" onClick={() => onSelectStage?.(stage.id)}>
           <span className={`foe ${stage.type}`}>{enemy?.icon ? <img src={`/enemies/${enemy.icon}`} alt="" />
             : stage.type === 'normal' ? <img className="emblem" src="/icons/normal-wave.png" alt="" />
             : <StageTypeIcon type={stage.type} />}</span>
@@ -93,7 +88,14 @@ export default function StageCard({ stage, played, plan, period, catalog, owned,
           : <>
               <span className="route">Other route · click to switch</span>
             </>)}
-        {hasTeam && <span className="team-tools"><TeamHandle stageId={stage.id} /></span>}
+        {team !== null && (
+          <span className="team-tools">
+            <span className="team-name" title="Change this team on the Roster tab">{teamName(plan, team)}</span>
+            <TeamHandle stageId={stage.id} />
+            <button type="button" className="stage-clear" aria-label={`Clear stage ${stage.id}`} title="Take this team off the stage"
+              onClick={() => dispatch({ type: 'clearStage', stageId: stage.id })}>×</button>
+          </span>
+        )}
         <span className={`tag ${stage.type}`}>{stage.type}</span>
         {enemy?.weaknesses && enemy.weaknesses.length > 0 && (
           <div className="wk" aria-label={`Weak to ${enemy.weaknesses.join(', ')}`}>
@@ -104,8 +106,7 @@ export default function StageCard({ stage, played, plan, period, catalog, owned,
       <div className="slots">
         {Array.from({ length: stage.slots }, (_, i) => (
           <Slot key={i} stage={stage} index={i} charId={slots[i] ?? null} catalog={catalog} period={period} plan={plan} owned={owned}
-            problems={problems} selected={selected?.stageId === stage.id && selected.slot === i}
-            rejected={rejected?.stageId === stage.id && rejected.slot === i} onTap={onTapSlot} gap={gaps.includes(i)} teamIn={justPlaced} />
+            problems={problems} onTap={onTapSlot} teamIn={justPlaced} />
         ))}
         <input className="note" aria-label={`Note for stage ${stage.id}`} placeholder="add a note…" maxLength={NOTE_MAX}
           value={plan.notes[stage.id] ?? ''} onChange={e => dispatch({ type: 'setNote', stageId: stage.id, text: e.target.value })} />

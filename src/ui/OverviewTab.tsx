@@ -1,5 +1,6 @@
 import { toBlob, toPng } from 'html-to-image'
 import { useMemo, useRef, useState } from 'react'
+import { teamName } from '../plan/plan'
 import { encodePlan, shareUrl } from '../plan/share'
 import { createShortLink } from '../plan/shortLink'
 import { findProblems, problemsFor, type Problem } from '../rules/problems'
@@ -114,6 +115,7 @@ export default function OverviewTab(props: TabProps & { problems?: Problem[] }) 
                 <span>{s.enemy?.name ?? 'Normal wave'}</span>
               </div>
               <div className="ov-team">
+                {plan.stageTeams[s.id] != null && <span className="ov-team-name">{teamName(plan, plan.stageTeams[s.id]!)}</span>}
                 {Array.from({ length: s.slots }, (_, i) => {
                   const id = plan.slots[s.id]?.[i]
                   return id ? face(id, s.id) : <span key={i} className="ov-empty" />

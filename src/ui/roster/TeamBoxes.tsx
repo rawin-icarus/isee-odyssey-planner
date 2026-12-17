@@ -1,7 +1,7 @@
 import { useDraggable, useDroppable } from '@dnd-kit/core'
-import type { ReactNode } from 'react'
+import { useState, type ReactNode } from 'react'
 import type { Catalog, Period } from '../../data/types'
-import type { Plan } from '../../plan/plan'
+import { TEAM_NAME_MAX, teamName, type Plan } from '../../plan/plan'
 import type { OwnedMap } from '../../plan/storage'
 import { eidolonFor, showTrial } from '../eidolon'
 import Portrait from '../Portrait'
@@ -26,10 +26,32 @@ interface Props {
   selected: number | null
   onSelect: (team: number | null) => void
   onRemove: (charId: string) => void
+  onRename: (team: number, name: string) => void
+}
+
+/** The team's name: click to rename (Enter or leaving the field saves, Escape cancels, blank = "Team N"). */
+function TeamName({ plan, team, onRename }: { plan: Plan; team: number; onRename: (team: number, name: string) => void }) {
+  const [draft, setDraft] = useState<string | null>(null)
+  const n = team + 1
+  if (draft === null) {
+    return (
+      <button type="button" className="team-name-btn" aria-label={`Rename team ${n}`} title="Click to rename"
+        onClick={() => setDraft(plan.teamNames?.[team] ?? '')}>{teamName(plan, team)}</button>
+    )
+  }
+  const save = () => { onRename(team, draft); setDraft(null) }
+  return (
+    <input className="team-name-input" aria-label={`Team ${n} name`} autoFocus maxLength={TEAM_NAME_MAX}
+      placeholder={`Team ${n}`} value={draft} onChange={e => setDraft(e.target.value)} onBlur={save}
+      onKeyDown={e => {
+        if (e.key === 'Enter') { e.preventDefault(); save() }
+        if (e.key === 'Escape') { e.preventDefault(); setDraft(null) }
+      }} />
+  )
 }
 
 /** The team boxes on the Roster tab: select a box, tap a spot to take its character out. */
-export default function TeamBoxes({ plan, period, catalog, owned, notOwned, selected, onSelect, onRemove }: Props) {
+export default function TeamBoxes({ plan, period, catalog, owned, notOwned, selected, onSelect, onRemove, onRename }: Props) {
   return (
     <div className="team-boxes">
       {plan.teams.map((box, t) => {
@@ -37,10 +59,13 @@ export default function TeamBoxes({ plan, period, catalog, owned, notOwned, sele
         const on = selected === t
         return (
           <div key={t} role="group" aria-label={`Team ${n}`} className={`team-box card${on ? ' selected' : ''}`}>
-            <button type="button" className="team-head" aria-pressed={on} aria-label={`Select team ${n}`}
-              onClick={() => onSelect(on ? null : t)}>
-              <span>Team {n}</span><span className="muted">{box.filter(Boolean).length}/{box.length}</span>
-            </button>
+            <div className="team-head-row">
+              <TeamName plan={plan} team={t} onRename={onRename} />
+              <button type="button" className="team-head" aria-pressed={on} aria-label={`Select team ${n}`}
+                onClick={() => onSelect(on ? null : t)}>
+                <span className="muted">{box.filter(Boolean).length}/{box.length}</span>
+              </button>
+            </div>
             <div className="spots">
               {box.map((id, s) => {
                 if (!id) return <Spot key={s} team={t} spot={s} charId={null}><div role="button" tabIndex={-1} className="spot empty" aria-label={`Team ${n} spot ${s + 1}, empty`} onClick={() => onSelect(t)} /></Spot>

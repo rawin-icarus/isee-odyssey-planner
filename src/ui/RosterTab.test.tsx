@@ -108,3 +108,22 @@ test('a full selected team names itself', async () => {
   await user.click(screen.getByRole('button', { name: /^c05-name/ }))
   expect(screen.getByText('Team 1 is full')).toBeInTheDocument()
 })
+
+test('clicking a team name lets you rename it; clearing it brings back the default', async () => {
+  const user = setup(['kafka'])
+  await user.click(screen.getByRole('button', { name: 'Rename team 2' }))
+  const input = screen.getByRole('textbox', { name: 'Team 2 name' })
+  expect(input).toHaveAttribute('maxLength', '20')
+  await user.type(input, 'Boss DPS{Enter}')
+  expect(screen.getByRole('button', { name: 'Rename team 2' })).toHaveTextContent('Boss DPS')
+  await user.click(screen.getByRole('button', { name: 'Rename team 2' }))
+  await user.clear(screen.getByRole('textbox', { name: 'Team 2 name' }))
+  await user.keyboard('{Enter}')
+  expect(screen.getByRole('button', { name: 'Rename team 2' })).toHaveTextContent('Team 2')
+})
+test('Escape cancels a rename', async () => {
+  const user = setup(['kafka'])
+  await user.click(screen.getByRole('button', { name: 'Rename team 1' }))
+  await user.type(screen.getByRole('textbox', { name: 'Team 1 name' }), 'Nope{Escape}')
+  expect(screen.getByRole('button', { name: 'Rename team 1' })).toHaveTextContent('Team 1')
+})

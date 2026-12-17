@@ -8,28 +8,24 @@ import { rosterMembers } from '../../rules/roster'
 import { usesLeft } from '../../rules/stages'
 import Filters, { applyFilter, noFilter } from '../Filters'
 import Portrait, { portraitLabel } from '../Portrait'
-import { POOL_DROP, poolDragId, poolTeamDragId, type DragData, type PoolTeamDrag } from './dnd'
+import { teamName } from '../../plan/plan'
+import { POOL_DROP, poolTeamDragId, type PoolTeamDrag } from './dnd'
 import { eidolonFor, showTrial } from '../eidolon'
 
 interface ItemProps {
   id: string; char: Character | undefined; period: Period; plan: Plan; owned: OwnedMap
-  problems: Problem[]; selected: boolean; onTap: (id: string) => void; faded?: boolean
+  problems: Problem[]; faded?: boolean
 }
 
-function PoolItem({ id, char, period, plan, owned, problems, selected, onTap, faded }: ItemProps) {
-  const data: DragData = { charId: id }
-  const { setNodeRef, attributes, listeners, isDragging } = useDraggable({ id: poolDragId(id), data })
+/** A team member in the pool: shows uses left and warnings. Teams are placed whole, by their grip. */
+function PoolItem({ id, char, period, plan, owned, problems, faded }: ItemProps) {
   const left = usesLeft(plan, period, id)
   const warning = problemsFor(problems, id).map(p => p.message).join(' · ') || undefined
   return (
-    <div ref={setNodeRef} {...attributes} {...listeners}
-      role="button" aria-pressed={selected}
-      aria-label={portraitLabel(id, char, [`${left} uses left`, warning])}
-      className={`pool-item${isDragging ? ' dragging' : ''}${faded ? ' faded' : ''}`}
-      onClick={() => onTap(id)}
-      onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); onTap(id) } }}>
+    <div role="img" aria-label={portraitLabel(id, char, [`${left} uses left`, warning])}
+      className={`pool-item${faded ? ' faded' : ''}`}>
       <Portrait id={id} char={char} size={48} aria-hidden="true" role="presentation"
-        usesLeft={left} usedUp={left <= 0} selected={selected} warning={warning}
+        usesLeft={left} usedUp={left <= 0} warning={warning}
         notOwned={problemsFor(problems, id).some(p => p.kind === 'notOwned')}
         trial={showTrial(period, owned, id)} friend={plan.friend === id}
         fortune={period.fortune.includes(id)} fairwind={period.fairwind.includes(id)} eidolon={eidolonFor(plan, owned, id)} />
@@ -39,8 +35,6 @@ function PoolItem({ id, char, period, plan, owned, problems, selected, onTap, fa
 
 interface Props {
   period: Period; catalog: Catalog; plan: Plan; owned: OwnedMap; problems: Problem[]
-  selectedId: string | null
-  onTap: (id: string) => void
   selectedTeam?: number | null
   onTapTeam?: (team: number) => void
 }
@@ -57,7 +51,7 @@ function TeamGrip({ team, selected, onTap }: { team: number; selected: boolean; 
   )
 }
 
-export default function Pool({ period, catalog, plan, owned, problems, selectedId, onTap, selectedTeam = null, onTapTeam = () => {} }: Props) {
+export default function Pool({ period, catalog, plan, owned, problems, selectedTeam = null, onTapTeam = () => {} }: Props) {
   const [filter, setFilter] = useState(noFilter)
   const [open, setOpen] = useState(false)
   const { setNodeRef, isOver } = useDroppable({ id: POOL_DROP })
@@ -74,11 +68,11 @@ export default function Pool({ period, catalog, plan, owned, problems, selectedI
         {members.length === 0 && <p className="muted">Your roster is empty. Pick characters on the Roster tab first.</p>}
         <div className="team-rows">
           {plan.teams.map((box, t) => (
-            <div key={t} role="group" aria-label={`Team ${t + 1}`} className={`team-row${selectedTeam === t ? ' selected' : ''}`}>
+            <div key={t} role="group" aria-label={teamName(plan, t)} className={`team-row${selectedTeam === t ? ' selected' : ''}`}>
               {box.some(Boolean) ? <TeamGrip team={t} selected={selectedTeam === t} onTap={onTapTeam} /> : <span className="team-handle off" aria-hidden />}
               {box.map((id, s) => id
                 ? <PoolItem key={s} id={id} char={catalog.get(id)} period={period} plan={plan} owned={owned}
-                    problems={problems} selected={selectedId === id} onTap={onTap} faded={!matches(id)} />
+                    problems={problems} faded={!matches(id)} />
                 : <span key={s} className="pool-empty" aria-hidden />)}
             </div>
           ))}

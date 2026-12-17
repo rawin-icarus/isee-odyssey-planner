@@ -4,7 +4,7 @@ import { periods } from '../data/periods'
 import { emptyPlan } from '../plan/plan'
 import { encodePlan } from '../plan/share'
 import { loadPlan, savePlan } from '../plan/storage'
-import { fx, fxIds, fxPlan, withSlots } from '../test/fixtures'
+import { fx, fxIds, fxPlan, withStages } from '../test/fixtures'
 import { Harness, ownedOf } from '../test/harness'
 import App from './App'
 import OverviewTab from './OverviewTab'
@@ -16,7 +16,7 @@ vi.mock('html-to-image', () => ({
 
 const p1 = periods.find(p => p.id === 'p1')!
 
-function setupOverview(initial = withSlots(fxPlan({ roster: fxIds(4) }), { '1': fxIds(4) })) {
+function setupOverview(initial = withStages(fxPlan({ roster: fxIds(4) }), { '1': 0 })) {
   render(
     <Harness owned={ownedOf(fxIds(4))} initial={initial}>
       {api => <OverviewTab period={fx.period} catalog={fx.catalog} allCharacters={fx.chars} {...api} />}
@@ -60,7 +60,7 @@ test('copy link falls back to the full link when the server fails', async () => 
   vi.unstubAllGlobals()
 })
 
-const sharedPlan = () => ({ ...emptyPlan(p1), roster: ['1310', '1005'], teams: [['1310', '1005', null, null], ...emptyPlan(p1).teams.slice(1)], slots: { ...emptyPlan(p1).slots, '1': ['1310', '1005', null, null] } })
+const sharedPlan = () => ({ ...emptyPlan(p1), roster: ['1310', '1005'], teams: [['1310', '1005', null, null], ...emptyPlan(p1).teams.slice(1)], slots: { ...emptyPlan(p1).slots, '1': ['1310', '1005', null, null] }, stageTeams: { ...emptyPlan(p1).stageTeams, '1': 0 } })
 
 test('shared plan banner and save', async () => {
   localStorage.setItem('iop.owned.v1', '{}')
@@ -99,8 +99,8 @@ test('shared plan with banned char', async () => {
   window.location.hash = '#plan=' + encodePlan(shared, null)
   render(<App />)
   await userEvent.click(screen.getByRole('tab', { name: '2 · Stages' }))
-  expect(screen.getByRole('button', { name: /^Stage 1 slot 1: Welt/ })).toHaveAccessibleName(/Imaginary is banned/)
-  expect(screen.getByRole('button', { name: /^Stage 1 slot 1: Welt/ })).toHaveAccessibleName(/You don't own this character/)
+  expect(screen.getByRole('img', { name: /^Stage 1 slot 1: Welt/ })).toHaveAccessibleName(/Imaginary is banned/)
+  expect(screen.getByRole('img', { name: /^Stage 1 slot 1: Welt/ })).toHaveAccessibleName(/You don't own this character/)
 })
 
 describe('a link with the sharer\'s box', () => {
@@ -112,7 +112,7 @@ describe('a link with the sharer\'s box', () => {
     render(<App />)
     expect(screen.getByText(/Showing their characters/)).toBeInTheDocument()
     await userEvent.click(screen.getByRole('tab', { name: '2 · Stages' }))
-    expect(screen.getByRole('button', { name: /^Stage 1 slot 1: Welt/ })).not.toHaveAccessibleName(/You don't own this character/)
+    expect(screen.getByRole('img', { name: /^Stage 1 slot 1: Welt/ })).not.toHaveAccessibleName(/You don't own this character/)
     await userEvent.click(screen.getByRole('tab', { name: '3 · Overview' }))
     expect(within(screen.getByRole('listitem', { name: 'Stage 1' })).getByText('E2')).toBeInTheDocument()
   })
@@ -202,4 +202,12 @@ test('Copy image explains when the browser cannot copy images', async () => {
   await user.click(screen.getByRole('button', { name: 'Copy image' }))
   expect(await screen.findByText(/can't copy images.*Save PNG/, { selector: '.toast' })).toBeInTheDocument()
   vi.unstubAllGlobals()
+})
+
+test('each stage row shows its team name', () => {
+  setupOverview(withStages(fxPlan({ roster: fxIds(8), teamNames: ['', 'Wave clear'] }), { '1': 0, '2': 1 }))
+  const rows = within(screen.getByRole('list', { name: 'Stages in route order' })).getAllByRole('listitem')
+  expect(within(rows[0]).getByText('Team 1')).toBeInTheDocument()
+  expect(within(rows[1]).getByText('Wave clear')).toBeInTheDocument()
+  expect(within(rows[2]).queryByText(/Team/)).toBeNull()
 })
