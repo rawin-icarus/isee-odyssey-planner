@@ -264,7 +264,8 @@ code, kbd { background: #2a2c32; border-radius: 4px; padding: 0 5px; font-family
 .ov-note { font-size: 12px; color: var(--mute); white-space: normal; overflow-wrap: anywhere; line-height: 1.35; }
 .ov-foot { margin-top: 12px; font-size: 10.5px; color: var(--faint); text-align: right; }
 
-.shared-banner { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; background: #2a2516; border: 1px solid #4a4128; border-radius: var(--radius); padding: 10px 14px; margin-bottom: 14px; }
+.shared-banner { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; background: #2a2516; border: 1px solid #4a4128; border-radius: var(--radius); padding: 5px 6px 5px 14px; margin-bottom: 10px; font-size: 13px; }
+.shared-banner .btn { padding-top: 4px; padding-bottom: 4px; }
 .shared-banner b { color: var(--gold-strong); }
 
 @media (max-width: 768px) {

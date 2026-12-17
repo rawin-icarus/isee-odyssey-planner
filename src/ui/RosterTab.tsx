@@ -10,6 +10,7 @@ import { eligibility } from '../rules/eligibility'
 import { canSetFriend, layoutOf, rosterCount } from '../rules/roster'
 import { teamOf } from '../rules/teams'
 import TeamBoxes from './roster/TeamBoxes'
+import { fitBoxHeight } from './roster/fit'
 import { ROSTER_GRID_DROP, gridDragId, rosterDropAction, type RosterDrag } from './roster/dnd'
 
 /** Lets a grid tile be dragged into a team spot (tapping still works: drags start after 4 px). */
@@ -48,21 +49,37 @@ export default function RosterTab({ period, catalog, allCharacters, plan, dispat
   const [selTeam, setSelTeam] = useState<number | null>(null)
   const [view, setView] = useState<RosterView>(loadRosterView)
   const pickView = (v: RosterView) => { setView(v); saveRosterView(v) }
-  // Stacked view on wide screens: the character box fills the rest of the window and scrolls on its own,
-  // so the teams above it never scroll away.
+  // Stacked view on wide screens: the character box takes whatever height is left so the whole page
+  // (banner, teams, footer) fits the window without scrolling, and the teams above never scroll away.
   const charsRef = useRef<HTMLDivElement>(null)
   useLayoutEffect(() => {
     const el = charsRef.current
     if (!el) return
+    const wide = () => typeof window.matchMedia === 'function' && window.matchMedia('(min-width: 901px)').matches
+    let frame = 0
     const fit = () => {
-      const wide = typeof window.matchMedia === 'function' && window.matchMedia('(min-width: 901px)').matches
-      if (view !== 'stack' || !wide) { el.style.maxHeight = ''; return }
-      const top = el.getBoundingClientRect().top + window.scrollY
-      el.style.maxHeight = `${Math.max(280, window.innerHeight - top - 16)}px`
+      if (view !== 'stack' || !wide()) { el.style.maxHeight = ''; return }
+      // The main area stretches to fill the window, so spare room shows up as slack inside it
+      // rather than as a shorter page: count that slack as negative overflow so the box can grow.
+      const tab = el.closest('.roster-tab'), main = tab?.parentElement
+      const slack = tab && main ? main.getBoundingClientRect().height - tab.getBoundingClientRect().height : 0
+      const h = fitBoxHeight({
+        boxHeight: el.getBoundingClientRect().height,
+        contentHeight: el.scrollHeight,
+        pageOverflow: document.documentElement.scrollHeight - window.innerHeight - Math.max(0, slack),
+      })
+      if (Math.abs(parseFloat(el.style.maxHeight || '0') - h) > 1) el.style.maxHeight = `${h}px`
     }
+    const later = () => { cancelAnimationFrame(frame); frame = requestAnimationFrame(fit) }
     fit()
-    window.addEventListener('resize', fit)
-    return () => window.removeEventListener('resize', fit)
+    window.addEventListener('resize', later)
+    // Something above or below changed height (the shared-plan banner, a team row): fit again.
+    // The main area changes size when the banner comes or goes; the page changes when it overflows.
+    const ro = typeof ResizeObserver === 'function' ? new ResizeObserver(later) : null
+    const main = el.closest('.roster-tab')?.parentElement
+    if (main) ro?.observe(main)
+    ro?.observe(document.body)
+    return () => { window.removeEventListener('resize', later); ro?.disconnect(); cancelAnimationFrame(frame) }
   }, [view])
   const max = layoutOf(plan, period).roster
   const count = rosterCount(plan, period)
