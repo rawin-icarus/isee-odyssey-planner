@@ -323,8 +323,13 @@ code, kbd { background: #2a2c32; border-radius: 4px; padding: 0 5px; font-family
   .roster-cols.view-stack .roster-chars { overflow: auto; padding-right: 6px; overscroll-behavior: contain; }
   /* Side by side: characters left, teams right, so dragging goes left to right like the Stages page. */
   .roster-cols.view-side { display: grid; grid-template-columns: minmax(0, 1fr) minmax(270px, 300px); gap: 16px; align-items: start; }
-  .roster-cols.view-side .roster-teams { position: sticky; top: 64px; max-height: calc(100vh - 76px); overflow: auto; padding-right: 2px; }
+  /* The team column stays in view only when the window is tall enough to show all of it;
+     it never gets its own scrollbar (no scrolling column inside a scrolling page). */
+  .roster-cols.view-side .roster-teams { align-self: start; }
   .roster-cols.view-side .team-boxes { grid-template-columns: 1fr; gap: 8px; margin-bottom: 0; }
+}
+@media (min-width: 901px) and (min-height: 760px) {
+  .roster-cols.view-side .roster-teams { position: sticky; top: 64px; }
 }
 .next-row { display: flex; justify-content: flex-end; padding: 8px 0 24px; }
 .e-pick { background: var(--panel-2); color: var(--text); border: 1px solid var(--line); border-radius: 6px; font-size: 11px; padding: 1px 2px; width: 52px; }

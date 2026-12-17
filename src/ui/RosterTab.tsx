@@ -68,6 +68,7 @@ export default function RosterTab({ period, catalog, allCharacters, plan, dispat
         contentHeight: el.scrollHeight,
         pageOverflow: document.documentElement.scrollHeight - window.innerHeight - Math.max(0, slack),
       })
+      if (h === null) { el.style.maxHeight = ''; return }
       if (Math.abs(parseFloat(el.style.maxHeight || '0') - h) > 1) el.style.maxHeight = `${h}px`
     }
     const later = () => { cancelAnimationFrame(frame); frame = requestAnimationFrame(fit) }
