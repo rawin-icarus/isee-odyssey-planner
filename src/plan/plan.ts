@@ -20,6 +20,8 @@ export interface Plan {
   stageTeams: Record<string, number | null>
   /** Custom team names; '' or missing = the default "Team N". Only present when one is set. */
   teamNames?: string[]
+  /** Trial characters in the roster that are your own copy (shown with your Eidolon). Others are the trial version. */
+  ownTrials?: string[]
 }
 
 export const NOTE_MAX = 60
@@ -124,13 +126,13 @@ export function normalizePlan(raw: unknown, period: Period): Plan | null {
   }
   const teamNames = Array.isArray(raw.teamNames) ? cleanNames(raw.teamNames.slice(0, teams.length)) : undefined
   const plan: Plan = { ...base, roster: rosterFromTeams(teams, friend), friend, teams, stageTeams, ...(friendE !== null ? { friendE } : {}), ...(teamNames ? { teamNames } : {}) }
-  return { ...plan, slots: deriveSlots(plan) }
+  return { ...withOwnTrials(plan, period, Array.isArray(raw.ownTrials) ? raw.ownTrials.filter((x): x is string => typeof x === 'string') : []), slots: deriveSlots(plan) }
 }
 
 export type PlanAction =
   | { type: 'toggleRoster'; charId: string }
-  | { type: 'addToTeam'; charId: string; team?: number; spot?: number }
-  | { type: 'swapIntoTeam'; charId: string; team: number; spot: number }
+  | { type: 'addToTeam'; charId: string; team?: number; spot?: number; asOwn?: boolean }
+  | { type: 'swapIntoTeam'; charId: string; team: number; spot: number; asOwn?: boolean }
   | { type: 'moveTeamSpot'; from: SpotRef; to: SpotRef }
   | { type: 'clearRoster' }
   | { type: 'placeTeam'; team: number; stageId: string }
@@ -163,9 +165,9 @@ function spotFor(teams: Teams, team?: number, spot?: number): SpotRef | null {
 }
 
 /** Can `charId` join a team (in `team` if given)? Gives the reason shown to the player when not. */
-export function canAddToTeam(plan: Plan, period: Period, catalog: Catalog, owned: Set<string>, charId: string, team?: number): Result {
+export function canAddToTeam(plan: Plan, period: Period, catalog: Catalog, owned: Set<string>, charId: string, team?: number, asOwn = false): Result {
   if (teamOf(plan.teams, charId)) return fail('Already in a team')
-  const r = canAddToRoster(plan, period, charId, owned, catalog)
+  const r = canAddToRoster(plan, period, charId, owned, catalog, asOwn)
   if (!r.ok) return r
   if (!spotFor(plan.teams, team)) return fail(team !== undefined ? `Team ${team + 1} is full` : 'Every team is full')
   return OK
@@ -179,9 +181,9 @@ function withoutOccupant(plan: Plan, at: SpotRef, ctx: PlanCtx): Plan {
 }
 
 /** Can `charId` take spot `at`, sending its occupant (if any) back out of the roster? */
-export function canSwapIntoTeam(plan: Plan, period: Period, catalog: Catalog, owned: Set<string>, charId: string, at: SpotRef): Result {
+export function canSwapIntoTeam(plan: Plan, period: Period, catalog: Catalog, owned: Set<string>, charId: string, at: SpotRef, asOwn = false): Result {
   if (teamOf(plan.teams, charId)) return fail('Already in a team')
-  return canAddToTeam(withoutOccupant(plan, at, { period, catalog, owned }), period, catalog, owned, charId, at.team)
+  return canAddToTeam(withoutOccupant(plan, at, { period, catalog, owned }), period, catalog, owned, charId, at.team, asOwn)
 }
 
 /** Enforces the rules: an action that breaks them returns the same plan object. Stage lineups are re-derived after every change. */
@@ -189,8 +191,16 @@ export function planReducer(ctx: PlanCtx) {
   const inner = reduceInner(ctx)
   return (plan: Plan, action: PlanAction): Plan => {
     const next = inner(plan, action)
-    return next === plan || action.type === 'replace' ? next : { ...next, slots: deriveSlots(next) }
+    if (next === plan || action.type === 'replace') return next
+    return { ...withOwnTrials(next, ctx.period, next.ownTrials ?? []), slots: deriveSlots(next) }
   }
+}
+
+/** Keeps only own copies that are trial characters still in the roster; drops the field when none are left. */
+function withOwnTrials(plan: Plan, period: Period, ids: string[]): Plan {
+  const { ownTrials: _old, ...rest } = plan // eslint-disable-line @typescript-eslint/no-unused-vars
+  const kept = [...new Set(ids)].filter(id => period.trials.includes(id) && plan.roster.includes(id))
+  return kept.length ? { ...rest, ownTrials: kept } : rest
 }
 
 const hasStage = (plan: Plan, id: string) => id in plan.stageTeams
@@ -208,15 +218,16 @@ function reduceInner(ctx: PlanCtx) {
         return reduceInner(ctx)(plan, { type: 'addToTeam', charId: action.charId })
       }
       case 'addToTeam': {
-        if (!canAddToTeam(plan, period, catalog, owned, action.charId, action.team).ok) return plan
+        if (!canAddToTeam(plan, period, catalog, owned, action.charId, action.team, action.asOwn).ok) return plan
         const at = spotFor(plan.teams, action.team, action.spot)!
-        return withTeams(plan, setSpot(plan.teams, at, action.charId))
+        const next = withTeams(plan, setSpot(plan.teams, at, action.charId))
+        return action.asOwn ? { ...next, ownTrials: [...(plan.ownTrials ?? []), action.charId] } : next
       }
       case 'swapIntoTeam': {
         const at = { team: action.team, spot: action.spot }
         if (plan.teams[at.team]?.[at.spot] === undefined) return plan
-        if (!canSwapIntoTeam(plan, period, catalog, owned, action.charId, at).ok) return plan
-        return reduceInner(ctx)(withoutOccupant(plan, at, ctx), { type: 'addToTeam', charId: action.charId, team: at.team, spot: at.spot })
+        if (!canSwapIntoTeam(plan, period, catalog, owned, action.charId, at, action.asOwn).ok) return plan
+        return reduceInner(ctx)(withoutOccupant(plan, at, ctx), { type: 'addToTeam', charId: action.charId, team: at.team, spot: at.spot, asOwn: action.asOwn })
       }
       case 'moveTeamSpot': {
         const { from, to } = action

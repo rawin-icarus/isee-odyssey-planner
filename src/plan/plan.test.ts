@@ -236,3 +236,33 @@ test('an old saved plan converts each stage copy to its best-matching team; tie 
   expect(p.slots['3']).toEqual([null, null, null, null])
   expect('gaps' in p).toBe(false)
 })
+
+// robin is a trial character in the fixture period.
+const reduceOwn = (p: Plan, a: PlanAction) => planReducer({ period: fx.period, catalog: fx.catalog, owned: new Set([...owned, 'robin']) })(p, a)
+test('addToTeam asOwn adds your own copy of a trial character; removing it forgets that', () => {
+  const p = reduceOwn(fxPlan(), { type: 'addToTeam', charId: 'robin', asOwn: true })
+  expect(p.roster).toEqual(['robin'])
+  expect(p.ownTrials).toEqual(['robin'])
+  const out = reduceOwn(p, { type: 'toggleRoster', charId: 'robin' })
+  expect(out.roster).toEqual([])
+  expect(out.ownTrials).toBeUndefined()
+})
+test('a trial character added normally is the trial version', () => {
+  const p = reduce(fxPlan(), { type: 'addToTeam', charId: 'robin' })
+  expect(p.roster).toEqual(['robin'])
+  expect(p.ownTrials).toBeUndefined()
+})
+test('swapIntoTeam asOwn brings in your own copy', () => {
+  const r = reduceOwn(fxPlan({ roster: ['kafka'] }), { type: 'swapIntoTeam', charId: 'robin', team: 0, spot: 0, asOwn: true })
+  expect(r.teams[0][0]).toBe('robin')
+  expect(r.ownTrials).toEqual(['robin'])
+})
+test('own copy of a trial character must be owned', () => {
+  const p = fxPlan()
+  expect(planReducer({ period: fx.period, catalog: fx.catalog, owned: new Set() })(p, { type: 'addToTeam', charId: 'robin', asOwn: true })).toBe(p)
+  expect(canAddToTeam(p, fx.period, fx.catalog, new Set(), 'robin', undefined, true)).toEqual({ ok: false, reason: 'Not owned' })
+})
+test('ownTrials survive a reload, keeping only trial characters in the roster', () => {
+  const raw = { ...fxPlan({ roster: ['robin', 'kafka'] }), ownTrials: ['robin', 'kafka', 'ff', 5] }
+  expect(normalizePlan(JSON.parse(JSON.stringify(raw)), fx.period)!.ownTrials).toEqual(['robin'])
+})

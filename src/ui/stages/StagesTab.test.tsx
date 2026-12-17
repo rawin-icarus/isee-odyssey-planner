@@ -147,3 +147,9 @@ test('a placed team fills in with a stagger', async () => {
   expect(slot('5', 1).closest('.slot')).toHaveClass('team-in')
   expect((slot('5', 1).closest('.slot') as HTMLElement).style.getPropertyValue('--i')).toBe('1')
 })
+
+test('stage type tags start with a capital letter', () => {
+  setup()
+  expect(card('1').querySelector('.tag')).toHaveTextContent(/^Normal$/)
+  expect(card('3').querySelector('.tag')).toHaveTextContent(/^Elite$/)
+})

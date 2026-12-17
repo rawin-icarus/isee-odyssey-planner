@@ -130,3 +130,10 @@ test('a v3 link with a bad stage team opens that stage empty', () => {
   const plan = decodePlan(bad, periods)!
   expect([plan.stageTeams['1'], plan.stageTeams['2'], plan.stageTeams['3']]).toEqual([0, null, null])
 })
+
+test('own copies of trial characters travel in the link', () => {
+  const p = { ...fxPlan({ roster: ['robin', 'kafka'] }), ownTrials: ['robin'] }
+  expect(decodePlan(encodePlan(p, null), periods)!.ownTrials).toEqual(['robin'])
+  const raw = JSON.parse(LZString.decompressFromEncodedURIComponent(encodePlan(fxPlan({ roster: ['robin'] }), null)))
+  expect('ot' in raw).toBe(false)
+})

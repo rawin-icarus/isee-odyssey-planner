@@ -13,9 +13,9 @@ import TeamBoxes from './roster/TeamBoxes'
 import { ROSTER_GRID_DROP, gridDragId, rosterDropAction, type RosterDrag } from './roster/dnd'
 
 /** Lets a grid tile be dragged into a team spot (tapping still works: drags start after 4 px). */
-function GridDrag({ id, children }: { id: string; children: ReactNode }) {
-  const data: RosterDrag = { charId: id }
-  const { setNodeRef, attributes, listeners, isDragging } = useDraggable({ id: gridDragId(id), data })
+function GridDrag({ id, asOwn, children }: { id: string; asOwn: boolean; children: ReactNode }) {
+  const data: RosterDrag = { charId: id, ...(asOwn ? { asOwn } : {}) }
+  const { setNodeRef, attributes, listeners, isDragging } = useDraggable({ id: gridDragId(id, asOwn), data })
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
   const { role, tabIndex, ...attrs } = attributes
   return <div ref={setNodeRef} {...attrs} {...listeners} className={`grid-drag${isDragging ? ' dragging' : ''}`}>{children}</div>
@@ -51,7 +51,7 @@ export default function RosterTab({ period, catalog, allCharacters, plan, dispat
 
   const trials = period.trials.map(id => catalog.get(id)).filter((c): c is Character => !!c)
   const mine = useMemo(
-    () => applyFilter([...ownedIds].filter(id => !period.trials.includes(id)).map(id => catalog.get(id)).filter((c): c is Character => !!c), filter)
+    () => applyFilter([...ownedIds].map(id => catalog.get(id)).filter((c): c is Character => !!c), filter)
       .sort(byRarityThenName),
     [ownedIds, period, catalog, filter])
 
@@ -68,12 +68,17 @@ export default function RosterTab({ period, catalog, allCharacters, plan, dispat
     const next = [...order.filter(t => t > selTeam), ...order.filter(t => t < selTeam)].find(t => plan.teams[t].includes(null))
     setSelTeam(next ?? null)
   }
-  const toggle = (id: string) => {
-    if (plan.roster.includes(id) || plan.friend === id) { remove(id); return }
+  // Which copy of a trial character is in the roster: the trial version, or your own.
+  const isTrialCopy = (id: string) => period.trials.includes(id)
+  const inAs = (id: string, asOwn: boolean) => plan.roster.includes(id) && (!isTrialCopy(id) || asOwn === !!plan.ownTrials?.includes(id))
+  const toggle = (id: string, asOwn = false) => {
+    if (inAs(id, asOwn) || plan.friend === id) { remove(id); return }
+    if (plan.roster.includes(id)) { toast(`${catalog.get(id)?.name ?? id} is already in a team`); return }
     const team = selTeam ?? undefined
-    const r = canAddToTeam(plan, period, catalog, ownedIds, id, team)
+    const own = asOwn && isTrialCopy(id)
+    const r = canAddToTeam(plan, period, catalog, ownedIds, id, team, own)
     if (!r.ok) { toast(r.reason); return }
-    dispatch({ type: 'addToTeam', charId: id, team })
+    dispatch({ type: 'addToTeam', charId: id, team, ...(own ? { asOwn: true } : {}) })
     afterAdd()
   }
   const pickFriend = (id: string) => {
@@ -84,10 +89,12 @@ export default function RosterTab({ period, catalog, allCharacters, plan, dispat
     setPicking(false)
   }
 
-  const tile = (c: Character, onClick: () => void, pressed: boolean) => {
+  /** `copy`: 'trial' or 'own' for the two tiles of a trial character you own; otherwise undefined. */
+  const tile = (c: Character, onClick: () => void, pressed: boolean, copy?: 'trial' | 'own') => {
     const elig = eligibility(c.id, period, catalog)
     const reason = elig.ok ? undefined : elig.reason
-    const inTeam = teamOf(plan.teams, c.id)
+    // For the two tiles of an owned trial character, only the copy that is in the roster shows its team.
+    const inTeam = copy && !pressed ? null : teamOf(plan.teams, c.id)
     return (
       <Portrait
         key={c.id} id={c.id} char={c} size={48}
@@ -95,10 +102,10 @@ export default function RosterTab({ period, catalog, allCharacters, plan, dispat
         aria-label={portraitLabel(c.id, c, [reason, pressed ? 'in roster' : undefined, inTeam ? `in team ${inTeam.team + 1}` : undefined])}
         className={pressed ? 'picked' : undefined}
         dimmed={!elig.ok}
-        trial={showTrial(period, owned, c.id)}
+        trial={copy ? copy === 'trial' : showTrial(period, owned, c.id)}
         fortune={period.fortune.includes(c.id)}
         fairwind={period.fairwind.includes(c.id)}
-        eidolon={owned[c.id]}
+        eidolon={copy === 'trial' ? undefined : owned[c.id]}
         team={inTeam ? inTeam.team + 1 : undefined}
         onClick={onClick}
         onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onClick() } }}
@@ -123,19 +130,21 @@ export default function RosterTab({ period, catalog, allCharacters, plan, dispat
     if (!action) return
     if (action.type === 'toggleRoster') { remove(data.charId); return }
     if (action.type === 'swapIntoTeam') {
-      const r = canSwapIntoTeam(plan, period, catalog, ownedIds, data.charId, { team: action.team, spot: action.spot })
+      if (plan.roster.includes(data.charId)) { toast(`${catalog.get(data.charId)?.name ?? data.charId} is already in a team`); return }
+      const r = canSwapIntoTeam(plan, period, catalog, ownedIds, data.charId, { team: action.team, spot: action.spot }, action.asOwn)
       if (!r.ok) { toast(r.reason); return }
     }
     dispatch(action)
   }
-  const draggable = (c: Character, el: ReactNode) => (plan.roster.includes(c.id) || plan.friend === c.id ? el : <GridDrag key={c.id} id={c.id}>{el}</GridDrag>)
+  const draggable = (c: Character, el: ReactNode, asOwn = false) =>
+    (plan.roster.includes(c.id) || plan.friend === c.id ? el : <GridDrag key={c.id} id={c.id} asOwn={asOwn && isTrialCopy(c.id)}>{el}</GridDrag>)
 
   return (
     <DndContext sensors={sensors} onDragStart={onDragStart} onDragEnd={onDragEnd} onDragCancel={() => setDragging(null)}>
     <div className="roster-tab">
       <div className="roster-bar card">
         <span className={`counter${count >= max ? ' full' : ''}`}>{count}/{max}</span>
-        <span className="muted">Tap a team, then tap characters to fill it. Tap again to remove. Trials and your friend count toward the {max}.</span>
+        <span className="muted">Tap a team, then tap characters to fill it, or drag characters onto a team spot. Tap again to remove. Trials and your friend count toward the {max}.</span>
         <button type="button" className="btn ghost" disabled={count === 0}
           onClick={() => { if (confirm('Clear your roster and friend pick? They will also be taken out of every stage.')) { dispatch({ type: 'clearRoster' }) } }}>
           Clear roster
@@ -151,7 +160,7 @@ export default function RosterTab({ period, catalog, allCharacters, plan, dispat
       <div className="roster-top">
         <section>
           <h3 className="sec-title">Trial characters</h3>
-          <div className="tile-row">{trials.map(c => draggable(c, tile(c, () => toggle(c.id), plan.roster.includes(c.id))))}</div>
+          <div className="tile-row">{trials.map(c => draggable(c, tile(c, () => toggle(c.id), inAs(c.id, false), ownedIds.has(c.id) ? 'trial' : undefined)))}</div>
         </section>
         <section>
           <h3 className="sec-title">Friend</h3>
@@ -207,7 +216,7 @@ export default function RosterTab({ period, catalog, allCharacters, plan, dispat
         <h3 className="sec-title">Your characters</h3>
         {ownedIds.size === 0 && <p className="muted">No characters yet. Open “My characters” at the top to tick the ones you own or import them from HoYoLAB.</p>}
         <Filters value={filter} onChange={setFilter} />
-        <GridDrop><div className="tile-grid">{mine.map(c => draggable(c, tile(c, () => toggle(c.id), plan.roster.includes(c.id))))}</div></GridDrop>
+        <GridDrop><div className="tile-grid">{mine.map(c => draggable(c, tile(c, () => toggle(c.id, true), inAs(c.id, true), isTrialCopy(c.id) ? 'own' : undefined), true))}</div></GridDrop>
       </section>
 
       <ul className="marker-legend" aria-label="What the markers mean">

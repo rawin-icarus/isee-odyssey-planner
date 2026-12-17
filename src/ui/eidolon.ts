@@ -1,12 +1,16 @@
 import type { Plan } from '../plan/plan'
 import type { OwnedMap } from '../plan/storage'
 
-/** Eidolon to show on a portrait: the friend pick uses the friend's E level, everyone else uses yours. */
-export function eidolonFor(plan: Plan, owned: OwnedMap, id: string): number | null | undefined {
-  return plan.friend === id ? (plan.friendE ?? undefined) : owned[id]
+/** Is this the trial version? In the roster it's the trial version unless picked as your own copy; elsewhere, unless you own it. */
+export function showTrial(period: { trials: string[] }, owned: OwnedMap, id: string, plan?: Plan): boolean {
+  if (!period.trials.includes(id)) return false
+  if (plan?.roster.includes(id)) return !plan.ownTrials?.includes(id)
+  return !(id in owned)
 }
 
-/** Show the trial "T" only for trial characters the player does not own (an owned one is just theirs). */
-export function showTrial(period: { trials: string[] }, owned: OwnedMap, id: string): boolean {
-  return period.trials.includes(id) && !(id in owned)
+/** Eidolon to show on a portrait: the friend's E level, none for a trial version, otherwise yours. */
+export function eidolonFor(plan: Plan, owned: OwnedMap, id: string, period?: { trials: string[] }): number | null | undefined {
+  if (plan.friend === id) return plan.friendE ?? undefined
+  if (period && showTrial(period, owned, id, plan)) return undefined
+  return owned[id]
 }

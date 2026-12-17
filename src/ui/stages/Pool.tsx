@@ -27,8 +27,8 @@ function PoolItem({ id, char, period, plan, owned, problems, faded }: ItemProps)
       <Portrait id={id} char={char} size={48} aria-hidden="true" role="presentation"
         usesLeft={left} usedUp={left <= 0} warning={warning}
         notOwned={problemsFor(problems, id).some(p => p.kind === 'notOwned')}
-        trial={showTrial(period, owned, id)} friend={plan.friend === id}
-        fortune={period.fortune.includes(id)} fairwind={period.fairwind.includes(id)} eidolon={eidolonFor(plan, owned, id)} />
+        trial={showTrial(period, owned, id, plan)} friend={plan.friend === id}
+        fortune={period.fortune.includes(id)} fairwind={period.fairwind.includes(id)} eidolon={eidolonFor(plan, owned, id, period)} />
     </div>
   )
 }

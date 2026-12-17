@@ -29,8 +29,8 @@ function Slot({ stage, index, charId, catalog, period, plan, owned, problems, on
         {charId && (
           <Portrait id={charId} char={char} size={48} aria-hidden="true" role="presentation" warning={warning}
             notOwned={problemsFor(problems, charId).some(p => p.kind === 'notOwned')}
-            trial={showTrial(period, owned, charId)} friend={plan.friend === charId}
-            fortune={period.fortune.includes(charId)} fairwind={period.fairwind.includes(charId)} eidolon={eidolonFor(plan, owned, charId)} />
+            trial={showTrial(period, owned, charId, plan)} friend={plan.friend === charId}
+            fortune={period.fortune.includes(charId)} fairwind={period.fairwind.includes(charId)} eidolon={eidolonFor(plan, owned, charId, period)} />
         )}
       </div>
     </div>
@@ -96,7 +96,7 @@ export default function StageCard({ stage, played, plan, period, catalog, owned,
               onClick={() => dispatch({ type: 'clearStage', stageId: stage.id })}>×</button>
           </span>
         )}
-        <span className={`tag ${stage.type}`}>{stage.type}</span>
+        <span className={`tag ${stage.type}`}>{stage.type[0].toUpperCase() + stage.type.slice(1)}</span>
         {enemy?.weaknesses && enemy.weaknesses.length > 0 && (
           <div className="wk" aria-label={`Weak to ${enemy.weaknesses.join(', ')}`}>
             {enemy.weaknesses.map(e => <img key={e} src={`/icons/elements/${e}.png`} alt="" title={e} />)}

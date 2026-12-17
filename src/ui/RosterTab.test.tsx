@@ -40,11 +40,6 @@ test('friend picker rejects banned', async () => {
   expect(screen.getAllByText('F', { selector: '.b-f' }).length).toBeGreaterThan(0)
   expect(screen.getByText('1/24')).toBeInTheDocument()
 })
-test('trial owned appears once', () => {
-  setup(['robin', 'kafka'])
-  expect(screen.getAllByRole('button', { name: /^robin-name/ })).toHaveLength(1)
-})
-
 test('roster members you do not own are shown, marked and removable', async () => {
   const user = setup(['danheng'], fxPlan({ roster: ['kafka', 'gone999'] }))
   const kafka = screen.getByRole('button', { name: /^kafka-name.*Not owned by you/ })
@@ -126,4 +121,39 @@ test('Escape cancels a rename', async () => {
   await user.click(screen.getByRole('button', { name: 'Rename team 1' }))
   await user.type(screen.getByRole('textbox', { name: 'Team 1 name' }), 'Nope{Escape}')
   expect(screen.getByRole('button', { name: 'Rename team 1' })).toHaveTextContent('Team 1')
+})
+
+test('a trial character you own shows twice: the trial tile and your own tile', () => {
+  setup(['robin', 'kafka'])
+  const tiles = screen.getAllByRole('button', { name: /^robin-name/ })
+  expect(tiles).toHaveLength(2)
+  expect(tiles[0].querySelector('.b-t')).not.toBeNull()
+  expect(tiles[1].querySelector('.b-t')).toBeNull()
+})
+test('picking your own copy puts it in the team without the T; the trial one is then refused', async () => {
+  const user = setup(['robin', 'kafka'])
+  await user.click(screen.getAllByRole('button', { name: /^robin-name/ })[1])
+  const spot = screen.getByRole('button', { name: /^Team 1 spot 1: robin-name/ })
+  expect(spot.querySelector('.b-t')).toBeNull()
+  await user.click(screen.getAllByRole('button', { name: /^robin-name/ }).find(b => b.closest('.tile-row'))!)
+  expect(await screen.findByText('robin-name is already in a team', { selector: '.toast' })).toBeInTheDocument()
+  expect(screen.getAllByRole('button', { name: /^Team \d spot \d: robin-name/ })).toHaveLength(1)
+})
+test('picking the trial copy shows the T in the team; tapping it again removes it', async () => {
+  const user = setup(['robin', 'kafka'])
+  const [trialTile] = screen.getAllByRole('button', { name: /^robin-name/ })
+  await user.click(trialTile)
+  expect(screen.getByRole('button', { name: /^Team 1 spot 1: robin-name/ }).querySelector('.b-t')).not.toBeNull()
+  await user.click(screen.getAllByRole('button', { name: /^robin-name/ })[0])
+  expect(screen.queryByRole('button', { name: /^Team 1 spot 1: robin-name/ })).toBeNull()
+})
+test('clicking anywhere on a team box selects that team', async () => {
+  const user = setup(['kafka'])
+  const box = screen.getByRole('group', { name: 'Team 3' })
+  await user.click(box.querySelector('.spots')!)
+  expect(screen.getByRole('button', { name: 'Select team 3' })).toHaveAttribute('aria-pressed', 'true')
+})
+test('the tip says characters can be dragged onto team spots too', () => {
+  setup(['kafka'])
+  expect(screen.getByText(/drag/i, { selector: '.roster-bar .muted' })).toBeInTheDocument()
 })

@@ -1,12 +1,12 @@
 import type { PlanAction } from '../../plan/plan'
 import type { SpotRef } from '../../rules/teams'
 
-export const gridDragId = (charId: string) => `grid:${charId}`
+export const gridDragId = (charId: string, asOwn = false) => `grid:${asOwn ? 'own:' : ''}${charId}`
 export const spotId = (ref: SpotRef) => `spot:${ref.team}:${ref.spot}`
 export const ROSTER_GRID_DROP = 'roster-grid'
 
 /** Dragging a character from the grid (no fromSpot) or out of a team spot. */
-export type RosterDrag = { charId: string; fromSpot?: SpotRef }
+export type RosterDrag = { charId: string; fromSpot?: SpotRef; asOwn?: boolean }
 
 export function parseSpotId(id: string): SpotRef | null {
   const m = /^spot:(\d+):(\d+)$/.exec(id)
@@ -16,7 +16,7 @@ export function parseSpotId(id: string): SpotRef | null {
 /** Grid → spot adds (swapping out whoever is there), spot → spot moves or swaps, spot → grid removes. Anything else does nothing. */
 export function rosterDropAction(data: RosterDrag, overId: string): PlanAction | null {
   const to = parseSpotId(overId)
-  if (to) return data.fromSpot ? { type: 'moveTeamSpot', from: data.fromSpot, to } : { type: 'swapIntoTeam', charId: data.charId, team: to.team, spot: to.spot }
+  if (to) return data.fromSpot ? { type: 'moveTeamSpot', from: data.fromSpot, to } : { type: 'swapIntoTeam', charId: data.charId, team: to.team, spot: to.spot, ...(data.asOwn ? { asOwn: true } : {}) }
   if (overId === ROSTER_GRID_DROP && data.fromSpot) return { type: 'toggleRoster', charId: data.charId }
   return null
 }

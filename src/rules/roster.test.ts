@@ -57,3 +57,9 @@ test('friend rejected when roster is full', () => {
 test('replacing an existing friend is fine on a full roster', () => {
   expect(canSetFriend(fxPlan({ roster: fxIds(23), friend: 'ff' }), fx.period, 'kafka', fx.catalog).ok).toBe(true)
 })
+
+test('when trials do not count toward the roster, your own copy of a trial character still counts', () => {
+  const period = { ...fx.period, rules: { ...fx.period.rules, trialsCountTowardRoster: false } }
+  expect(rosterCount(fxPlan({ roster: ['robin', 'kafka'] }), period)).toBe(1)
+  expect(rosterCount({ ...fxPlan({ roster: ['robin', 'kafka'] }), ownTrials: ['robin'] }, period)).toBe(2)
+})

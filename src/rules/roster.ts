@@ -18,7 +18,8 @@ export function rosterMembers(plan: Plan): string[] {
 }
 
 export function rosterCount(plan: Plan, period: Period): number {
-  const trials = period.rules.trialsCountTowardRoster ? 0 : plan.roster.filter(id => period.trials.includes(id)).length
+  const trials = period.rules.trialsCountTowardRoster ? 0
+    : plan.roster.filter(id => period.trials.includes(id) && !plan.ownTrials?.includes(id)).length
   const friend = plan.friend && period.rules.friendCountsTowardRoster ? 1 : 0
   return plan.roster.length - trials + friend
 }
@@ -28,10 +29,11 @@ const full = (plan: Plan, period: Period) => {
   return fail(`Roster full (${max}/${max})`)
 }
 
-export function canAddToRoster(plan: Plan, period: Period, charId: string, owned: Set<string>, catalog: Catalog): Result {
+/** `asOwn`: add your own copy of a trial character (must be owned, counts like any owned character). */
+export function canAddToRoster(plan: Plan, period: Period, charId: string, owned: Set<string>, catalog: Catalog, asOwn = false): Result {
   if (plan.roster.includes(charId)) return OK
   if (plan.friend === charId) return fail('Already your friend pick')
-  const isTrial = period.trials.includes(charId)
+  const isTrial = period.trials.includes(charId) && !asOwn
   if (!isTrial && !owned.has(charId)) return fail('Not owned')
   const elig = eligibility(charId, period, catalog)
   if (!elig.ok) return elig

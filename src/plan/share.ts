@@ -9,7 +9,7 @@ import type { OwnedMap } from './storage'
  */
 export interface Compact {
   v: 1 | 2 | 3; p: string; o?: Record<string, string>; d: string; r: string[]; f: string | null; fe?: number
-  s?: Record<string, string[]>; st?: Record<string, number>; tn?: string[]; rt: Record<string, string>; n: Record<string, string>
+  s?: Record<string, string[]>; st?: Record<string, number>; tn?: string[]; ot?: string[]; rt: Record<string, string>; n: Record<string, string>
 }
 
 function packBox(owned: OwnedMap): Record<string, string> {
@@ -37,6 +37,7 @@ export function encodePlan(plan: Plan, owned: OwnedMap | null): string {
     v: 3, p: plan.periodId, d: plan.difficulty, r: plan.teams.flat().map(id => id ?? ''), f: plan.friend,
     st: Object.fromEntries(Object.entries(plan.stageTeams).map(([k, t]) => [k, t ?? -1])),
     ...(plan.teamNames ? { tn: plan.teamNames } : {}),
+    ...(plan.ownTrials ? { ot: plan.ownTrials } : {}),
     rt: plan.route,
     ...(plan.friend && plan.friendE != null ? { fe: plan.friendE } : {}),
     n: Object.fromEntries(Object.entries(plan.notes).filter(([, t]) => t).map(([k, t]) => [k, t.slice(0, NOTE_MAX)])),
@@ -65,6 +66,7 @@ const toRaw = (c: Compact) => ({
     : c.s,
   ...(c.st && typeof c.st === 'object' ? { stageTeams: Object.fromEntries(Object.entries(c.st).map(([k, t]) => [k, t === -1 ? null : t])) } : {}),
   ...(Array.isArray(c.tn) ? { teamNames: c.tn } : {}),
+  ...(Array.isArray(c.ot) ? { ownTrials: c.ot } : {}),
   route: c.rt, notes: c.n,
 })
 

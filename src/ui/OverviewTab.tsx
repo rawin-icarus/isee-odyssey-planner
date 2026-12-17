@@ -87,8 +87,8 @@ export default function OverviewTab(props: TabProps & { problems?: Problem[] }) 
     const warning = problemsFor(problems, id, stageId).map(p => p.message).join(' · ') || undefined
     return (
       <Portrait key={`${stageId}-${id}`} id={id} char={catalog.get(id)} size={stageId ? 48 : 32} warning={warning}
-        trial={showTrial(period, owned, id)} friend={plan.friend === id}
-        fortune={period.fortune.includes(id)} fairwind={period.fairwind.includes(id)} eidolon={stageId ? eidolonFor(plan, owned, id) : undefined} />
+        trial={showTrial(period, owned, id, plan)} friend={plan.friend === id}
+        fortune={period.fortune.includes(id)} fairwind={period.fairwind.includes(id)} eidolon={stageId ? eidolonFor(plan, owned, id, period) : undefined} />
     )
   }
 

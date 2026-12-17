@@ -58,7 +58,8 @@ export default function TeamBoxes({ plan, period, catalog, owned, notOwned, sele
         const n = t + 1
         const on = selected === t
         return (
-          <div key={t} role="group" aria-label={`Team ${n}`} className={`team-box card${on ? ' selected' : ''}`}>
+          <div key={t} role="group" aria-label={`Team ${n}`} className={`team-box card${on ? ' selected' : ''}`}
+            onClick={e => { if (!(e.target as HTMLElement).closest('.spot, button, input')) onSelect(on ? null : t) }}>
             <div className="team-head-row">
               <TeamName plan={plan} team={t} onRename={onRename} />
               <button type="button" className="team-head" aria-pressed={on} aria-label={`Select team ${n}`}
@@ -74,9 +75,9 @@ export default function TeamBoxes({ plan, period, catalog, owned, notOwned, sele
                 return (
                   <Spot key={s} team={t} spot={s} charId={id}><Portrait id={id} char={c} size={48} role="button" tabIndex={0} className="spot"
                     aria-label={`Team ${n} spot ${s + 1}: ${name}`}
-                    trial={showTrial(period, owned, id)} friend={plan.friend === id}
+                    trial={showTrial(period, owned, id, plan)} friend={plan.friend === id}
                     fortune={period.fortune.includes(id)} fairwind={period.fairwind.includes(id)}
-                    notOwned={notOwned(id)} eidolon={eidolonFor(plan, owned, id)}
+                    notOwned={notOwned(id)} eidolon={eidolonFor(plan, owned, id, period)}
                     onClick={() => onRemove(id)}
                     onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onRemove(id) } }} /></Spot>
                 )
