@@ -4,6 +4,7 @@ import type { Character } from '../data/types'
 import { loadEidolonMemory, saveEidolonMemory, type OwnedMap } from '../plan/storage'
 import Filters, { applyFilter, noFilter } from './Filters'
 import ImportBox from './ImportBox'
+import { useToast } from './Toast'
 import Portrait, { portraitLabel } from './Portrait'
 
 interface Props { owned: OwnedMap | null; setOwned: (o: OwnedMap) => void; onClose: () => void; characters?: Character[] }
@@ -12,6 +13,7 @@ const byRarityThenName = (a: Character, b: Character) => b.rarity - a.rarity || 
 
 export default function MyCharacters({ owned, setOwned, onClose, characters = allCharacters }: Props) {
   const [filter, setFilter] = useState(noFilter)
+  const toast = useToast()
   const list = useMemo(() => applyFilter(characters, filter).sort(byRarityThenName), [characters, filter])
   const own = owned ?? {}
   const count = Object.keys(own).length
@@ -72,20 +74,24 @@ export default function MyCharacters({ owned, setOwned, onClose, characters = al
         <ImportBox owned={owned} setOwned={setOwned} />
         <Filters value={filter} onChange={setFilter} />
         <div className="char-grid">
-          {list.map(c => (
+          {list.map(c => {
+            // Preview characters are owned by everyone until their patch: shown lit, not toggleable.
+            const lit = !!c.preview || c.id in own
+            const press = () => (c.preview ? toast(`Everyone can plan with ${c.name} until ${c.preview} is out`) : toggle(c.id))
+            return (
             <div key={c.id} className="char-cell">
               <Portrait
                 id={c.id} char={c} size={48}
                 role="button" tabIndex={0}
-                aria-pressed={c.id in own}
-                aria-label={portraitLabel(c.id, c, [c.id in own ? 'owned' : undefined])}
-                className={c.id in own ? 'owned' : 'not-owned'}
+                aria-pressed={lit}
+                aria-label={portraitLabel(c.id, c, [lit ? 'owned' : undefined])}
+                className={lit ? 'owned' : 'not-owned'}
                 eidolon={own[c.id]}
-                onClick={() => toggle(c.id)}
-                onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggle(c.id) } }}
+                onClick={press}
+                onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); press() } }}
               />
               <span className="char-name">{c.name}</span>
-              {c.id in own && (
+              {c.id in own && !c.preview && (
                 <select className="e-pick" aria-label={`Eidolon for ${c.name}`} value={own[c.id] ?? ''}
                   onChange={e => setEidolon(c.id, e.target.value)}>
                   <option value="">E?</option>
@@ -93,7 +99,8 @@ export default function MyCharacters({ owned, setOwned, onClose, characters = al
                 </select>
               )}
             </div>
-          ))}
+            )
+          })}
           {list.length === 0 && <p className="muted">No characters match.</p>}
         </div>
       </div>
