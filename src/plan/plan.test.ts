@@ -265,3 +265,9 @@ test('open stage places survive a save and reload', () => {
   const back = normalizePlan(JSON.parse(JSON.stringify(p)), fx.period)!
   expect(back.gaps).toEqual({ '0:1': [{ stageId: '1', slot: 0 }] })
 })
+
+test('a saved plan with a stale stage copy is rebuilt from its best-matching team', () => {
+  const ids = fxIds(16)
+  const saved = withSlots(fxPlan({ roster: ids }), { '1': [ids[12], ids[13], ids[14], ids[4]] })
+  expect(normalizePlan(JSON.parse(JSON.stringify(saved)), fx.period)!.slots['1']).toEqual(ids.slice(12, 16))
+})

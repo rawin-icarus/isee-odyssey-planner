@@ -7,7 +7,7 @@ const ids = fxIds(24)
 const full = (() => {
   const fill: Record<string, string[]> = {}
   const stages = ['1', '2', '3', '4', '5', '6', '7A', '7B', '8', '9', '10', '11', '12']
-  stages.forEach((s, i) => { fill[s] = [0, 1, 2, 3].map(k => ids[(i * 4 + k) % 24]) })
+  stages.forEach((s, i) => { fill[s] = [0, 1, 2, 3].map(k => ids[(i * 4 + k) % 20]) })
   const p = withSlots(fxPlan({ roster: ids.slice(0, 23), friend: 'kafka', route: { '7': '7B' } }), fill)
   return { ...p, notes: Object.fromEntries(stages.map(s => [s, `note for ${s} — needs E1`])) }
 })()
@@ -99,4 +99,31 @@ test('an old link (flat roster, friend only in f) packs in order', () => {
   const p = decodePlan(old, [fx.period])!
   expect(p.teams[0]).toEqual(['c01', 'c02', 'c03', 'c04'])
   expect(p.teams[1]).toEqual(['c05', 'kafka', null, null])
+})
+
+describe('old links: stale stage copies are rebuilt from the best-matching team', () => {
+  const ids16 = fxIds(16) // packs into Team 1..4: c01–c04, c05–c08, c09–c12, c13–c16
+  const team4 = ids16.slice(12, 16)
+  // Like the reported Stage 1: three of Team 4 plus one Team 2 character left over from roster edits.
+  const stale = [ids16[12], ids16[13], ids16[14], ids16[4]]
+  const oldLink = (s: Record<string, string[]>) => LZString.compressToEncodedURIComponent(JSON.stringify({
+    v: 2, p: 'fx', d: '4', r: [...ids16, ...Array(8).fill('')], f: null, s, rt: { '7': '7A' }, n: {},
+  }))
+
+  test('Stage 1 and Stage 6 open as Team 4', () => {
+    const plan = decodePlan(oldLink({ '1': stale, '6': stale }), periods)!
+    expect(plan.slots['1']).toEqual(team4)
+    expect(plan.slots['6']).toEqual(team4)
+  })
+  test('a stage already matching its team keeps its order', () => {
+    const shuffled = [ids16[3], ids16[2], ids16[1], ids16[0]]
+    expect(decodePlan(oldLink({ '2': shuffled }), periods)!.slots['2']).toEqual(shuffled)
+  })
+  test('a tie or no overlap leaves the stage as it is', () => {
+    const tie = [ids16[0], ids16[1], ids16[4], ids16[5]]
+    const none = ['zz1', 'zz2', '', '']
+    const plan = decodePlan(oldLink({ '3': tie, '4': none }), periods)!
+    expect(plan.slots['3']).toEqual(tie)
+    expect(plan.slots['4']).toEqual(['zz1', 'zz2', null, null])
+  })
 })

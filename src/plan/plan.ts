@@ -63,6 +63,33 @@ function readGaps(raw: unknown, slots: Plan['slots']): Plan['gaps'] | undefined 
   return Object.keys(out).length ? out : undefined
 }
 
+/** For each filled stage, the team that shares the most characters with it; null if no overlap or a tie. */
+export function matchStageTeams(slots: Plan['slots'], teams: Teams): Record<string, number | null> {
+  return Object.fromEntries(Object.entries(slots).flatMap(([stageId, arr]) => {
+    const inStage = new Set(arr.filter((id): id is string => !!id))
+    if (!inStage.size) return []
+    const counts = teams.map(box => box.filter(id => id && inStage.has(id)).length)
+    const best = Math.max(0, ...counts)
+    const winners = counts.flatMap((n, t) => (n === best ? [t] : []))
+    return [[stageId, best > 0 && winners.length === 1 ? winners[0] : null]]
+  }))
+}
+
+/**
+ * Older plans keep a copy of each stage's characters, which roster edits could leave stale.
+ * Each stage is rebuilt from its best-matching team, placed the way dropping that team places it.
+ */
+function repairStages(slots: Plan['slots'], teams: Teams): Plan['slots'] {
+  const out = { ...slots }
+  for (const [stageId, t] of Object.entries(matchStageTeams(slots, teams))) {
+    if (t === null) continue
+    const team = teams[t].filter(Boolean), now = slots[stageId].filter(Boolean)
+    if (team.length === now.length && team.every(id => now.includes(id))) continue
+    out[stageId] = slots[stageId].map((_, i) => teams[t][i] ?? null)
+  }
+  return out
+}
+
 /**
  * Checks the shape of a stored or shared plan and fits it to the period's current layout:
  * unknown stage ids are dropped, missing stages get empty slots. Character ids are kept as-is
@@ -92,7 +119,7 @@ export function normalizePlan(raw: unknown, period: Period): Plan | null {
   const teams = packTeams([...raw.roster, ...(raw.friend ? [raw.friend] : [])], shape, start)
   const friend = raw.friend
   const gaps = readGaps(raw.gaps, base.slots)
-  return { ...base, roster: rosterFromTeams(teams, friend), friend, teams, ...(friendE !== null ? { friendE } : {}), ...(gaps ? { gaps } : {}) }
+  return { ...base, slots: repairStages(base.slots, teams), roster: rosterFromTeams(teams, friend), friend, teams, ...(friendE !== null ? { friendE } : {}), ...(gaps ? { gaps } : {}) }
 }
 
 export type PlanAction =
