@@ -342,7 +342,8 @@ code, kbd { background: #2a2c32; border-radius: 4px; padding: 0 5px; font-family
 @media (min-width: 901px) {
   .view-toggle { display: inline-flex; }
   /* Stacked: teams on top; the character box scrolls on its own (height set in RosterTab). */
-  .roster-cols.view-stack .roster-chars { overflow: auto; padding-right: 6px; overscroll-behavior: contain; }
+  /* 6px each side so portrait badges (which sit 5px outside the tile) are not clipped; -6px margin keeps tiles aligned with the teams. */
+  .roster-cols.view-stack .roster-chars { overflow: auto; padding: 0 6px; margin-left: -6px; overscroll-behavior: contain; }
   /* Side by side: characters left, teams right, so dragging goes left to right like the Stages page. */
   .roster-cols.view-side { display: grid; grid-template-columns: minmax(0, 1fr) minmax(270px, 300px); gap: 16px; align-items: start; }
   /* The team column stays in view only when the window is tall enough to show all of it;
