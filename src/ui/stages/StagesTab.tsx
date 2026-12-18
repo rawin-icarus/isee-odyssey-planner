@@ -41,6 +41,8 @@ export default function StagesTab(props: TabProps & { problems?: Problem[] }) {
   const [draggingTeam, setDraggingTeam] = useState<string | null>(null)
   // Team row picked in the pool: tapping a stage then places the whole team there.
   const [selTeam, setSelTeam] = useState<number | null>(null)
+  // Stage tapped first: the pool opens as a picker, and tapping a team row places it there.
+  const [pickStage, setPickStage] = useState<string | null>(null)
   const [draggingPoolTeam, setDraggingPoolTeam] = useState<number | null>(null)
   const [justPlaced, setJustPlaced] = useState<string | null>(null)
   const layout = layoutOf(plan, period)
@@ -49,7 +51,7 @@ export default function StagesTab(props: TabProps & { problems?: Problem[] }) {
   const status = planStatus(plan, period)
 
   useEffect(() => {
-    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') setSelTeam(null) }
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') { setSelTeam(null); setPickStage(null) } }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
   }, [])
@@ -77,13 +79,20 @@ export default function StagesTab(props: TabProps & { problems?: Problem[] }) {
   }
   const tapTeam = (team: number) => setSelTeam(t => (t === team ? null : team))
 
+  const openPicker = (id: string) => setPickStage(p => (p === id ? null : id))
+  const pickTeam = (team: number) => {
+    const id = pickStage
+    setPickStage(null)
+    if (id && plan.stageTeams[id] !== team) placeFromTeam(team, id)
+  }
   const selectStage = (id: string) => {
     if (selTeam !== null) { placeFromTeam(selTeam, id); return }
     const stage = layout.stages.find(s => s.id === id)
-    // Clicking the route you aren't on switches to it.
-    if (stage?.routeGroup && !played.has(id)) dispatch({ type: 'setRoute', group: stage.routeGroup, stageId: id })
+    // Clicking the route you aren't on switches to it; a stage on your route opens the team picker.
+    if (stage?.routeGroup && !played.has(id)) { dispatch({ type: 'setRoute', group: stage.routeGroup, stageId: id }); return }
+    openPicker(id)
   }
-  const tapSlot = (ref: SlotRef) => { if (selTeam !== null) placeFromTeam(selTeam, ref.stageId) }
+  const tapSlot = (ref: SlotRef) => { if (selTeam !== null) placeFromTeam(selTeam, ref.stageId); else openPicker(ref.stageId) }
 
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 4 } }),
@@ -121,7 +130,9 @@ export default function StagesTab(props: TabProps & { problems?: Problem[] }) {
     <DndContext sensors={sensors} onDragStart={onDragStart} onDragEnd={onDragEnd} onDragCancel={() => { setDraggingTeam(null); setDraggingPoolTeam(null) }}>
       <div className="stages-tab">
         <Pool period={period} catalog={catalog} plan={plan} owned={owned} problems={problems}
-          selectedTeam={selTeam} onTapTeam={tapTeam} />
+          selectedTeam={selTeam} onTapTeam={tapTeam}
+          pickFor={pickStage ? { stageId: pickStage, current: plan.stageTeams[pickStage] ?? null } : null}
+          onPickTeam={pickTeam} onCancelPick={() => setPickStage(null)} />
         <div className="stages-main">
           <RouteMap stages={layout.stages} played={played} onGo={go} />
           <StatusStrip status={status} problemCount={problems.filter(p => p.kind !== 'notOwned').length}
@@ -133,7 +144,7 @@ export default function StagesTab(props: TabProps & { problems?: Problem[] }) {
               <div className="stage-grid">
                 {sec.stages.map(s => (
                   <StageCard key={s.id} stage={s} played={played.has(s.id)} plan={plan} period={period} catalog={catalog} owned={owned}
-                    problems={problems} onTapSlot={tapSlot} dispatch={dispatch} onSelectStage={selectStage} justPlaced={justPlaced === s.id} />
+                    problems={problems} onTapSlot={tapSlot} dispatch={dispatch} onSelectStage={selectStage} justPlaced={justPlaced === s.id} picking={pickStage === s.id} />
                 ))}
               </div>
             </section>

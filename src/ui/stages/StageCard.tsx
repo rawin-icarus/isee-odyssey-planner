@@ -43,6 +43,8 @@ interface Props {
   onSelectStage?: (id: string) => void
   /** A team just landed here (plays the fill-in stagger). */
   justPlaced?: boolean
+  /** The pool is open as a picker for this stage. */
+  picking?: boolean
 }
 
 /** Grip to drag the whole team onto another stage. */
@@ -64,17 +66,17 @@ export function StageTypeIcon({ type }: { type: Stage['type'] }) {
   return <svg data-icon="normal" viewBox="0 0 24 24" aria-hidden><path d="M4 4l12 12M14 18l4-4M16 16l4 4M20 4 8 16M6 14l4 4M8 16l-4 4" /></svg>
 }
 
-export default function StageCard({ stage, played, plan, period, catalog, owned, problems, onTapSlot, dispatch, onSelectStage, justPlaced = false }: Props) {
+export default function StageCard({ stage, played, plan, period, catalog, owned, problems, onTapSlot, dispatch, onSelectStage, justPlaced = false, picking = false }: Props) {
   const slots = plan.slots[stage.id] ?? []
   const team = plan.stageTeams[stage.id] ?? null
   const { setNodeRef: dropRef, isOver } = useDroppable({ id: stageDropId(stage.id) })
   const enemy = stage.enemy
   return (
-    <article ref={dropRef} id={`stage-${stage.id}`} className={`stage card ${stage.type}${played ? '' : ' off'}${isOver ? ' team-over' : ''}`} aria-label={`Stage ${stage.id}`}
+    <article ref={dropRef} id={`stage-${stage.id}`} className={`stage card ${stage.type}${played ? '' : ' off'}${isOver ? ' team-over' : ''}${picking ? ' picking' : ''}`} aria-label={`Stage ${stage.id}`}
       onClick={e => { if (onSelectStage && !(e.target as HTMLElement).closest('.slot, input, button, select')) onSelectStage(stage.id) }}>
       <div className="chead">
         <button type="button" className="pick-stage" aria-label={`Select stage ${stage.id}`}
-          title="Pick a team in the pool, then click a stage to place it" onClick={() => onSelectStage?.(stage.id)}>
+          title="Click to choose a team for this stage" onClick={() => onSelectStage?.(stage.id)}>
           <span className={`foe ${stage.type}`}>{enemy?.icon ? <img src={`/enemies/${enemy.icon}`} alt="" />
             : stage.type === 'normal' ? <img className="emblem" src="/icons/normal-wave.png" alt="" />
             : <StageTypeIcon type={stage.type} />}</span>

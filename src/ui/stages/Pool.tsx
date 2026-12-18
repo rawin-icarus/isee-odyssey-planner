@@ -37,23 +37,30 @@ interface Props {
   period: Period; catalog: Catalog; plan: Plan; owned: OwnedMap; problems: Problem[]
   selectedTeam?: number | null
   onTapTeam?: (team: number) => void
+  /** Open as a picker for this stage: tapping a team row places that team there. */
+  pickFor?: { stageId: string; current: number | null } | null
+  onPickTeam?: (team: number) => void
+  onCancelPick?: () => void
 }
 
 /**
  * One team in the pool. Drag it from anywhere on the row onto a stage; the grip on the right (nearest the
  * stages) also takes a tap (then tap a stage) and the keyboard.
  */
-function TeamRow({ team, label, filled, selected, onTap, children }:
-  { team: number; label: string; filled: boolean; selected: boolean; onTap: (team: number) => void; children: ReactNode }) {
+function TeamRow({ team, label, filled, selected, onTap, picking, current, onPick, children }:
+  { team: number; label: string; filled: boolean; selected: boolean; onTap: (team: number) => void
+    picking: boolean; current: boolean; onPick: (team: number) => void; children: ReactNode }) {
   const data: PoolTeamDrag = { poolTeam: team }
   const { setNodeRef, setActivatorNodeRef, attributes, listeners } = useDraggable({ id: poolTeamDragId(team), data, disabled: !filled })
   return (
     <div ref={setNodeRef} {...(filled ? listeners : {})} role="group" aria-label={label}
-      className={`team-row${filled ? ' draggable' : ''}${selected ? ' selected' : ''}`}>
+      onClick={picking && filled ? () => onPick(team) : undefined}
+      className={`team-row${filled ? ' draggable' : ''}${selected ? ' selected' : ''}${picking && filled ? ' pickable' : ''}${current ? ' current' : ''}`}>
       {children}
+      {current && <span className="on-stage">On this stage</span>}
       {filled ? (
         <button type="button" ref={setActivatorNodeRef} {...attributes} className="team-handle" aria-pressed={selected}
-          aria-label={`Place team ${team + 1}`} title="Drag the team onto a stage, or tap then tap a stage" onClick={() => onTap(team)}>
+          aria-label={`Place team ${team + 1}`} title="Drag the team onto a stage, or tap then tap a stage" onClick={() => { if (!picking) onTap(team) }}>
           <svg viewBox="0 0 10 16" aria-hidden><circle cx="3" cy="3" r="1.4" /><circle cx="7" cy="3" r="1.4" /><circle cx="3" cy="8" r="1.4" /><circle cx="7" cy="8" r="1.4" /><circle cx="3" cy="13" r="1.4" /><circle cx="7" cy="13" r="1.4" /></svg>
         </button>
       ) : <span className="team-handle off" aria-hidden />}
@@ -61,7 +68,8 @@ function TeamRow({ team, label, filled, selected, onTap, children }:
   )
 }
 
-export default function Pool({ period, catalog, plan, owned, problems, selectedTeam = null, onTapTeam = () => {} }: Props) {
+export default function Pool({ period, catalog, plan, owned, problems, selectedTeam = null, onTapTeam = () => {},
+  pickFor = null, onPickTeam = () => {}, onCancelPick = () => {} }: Props) {
   const [filter, setFilter] = useState(noFilter)
   const [open, setOpen] = useState(false)
   const { setNodeRef, isOver } = useDroppable({ id: POOL_DROP })
@@ -71,14 +79,23 @@ export default function Pool({ period, catalog, plan, owned, problems, selectedT
   const matches = (id: string) => !catalog.has(id) || shown.has(id)
 
   return (
-    <section ref={setNodeRef} aria-label="Roster pool" className={`pool card${open ? ' open' : ''}${isOver ? ' over' : ''}`}>
-      <button type="button" className="drawer-handle" onClick={() => setOpen(o => !o)}>Roster {open ? '▼' : '▲'}</button>
+    <section ref={setNodeRef} aria-label="Roster pool" className={`pool card${open || pickFor ? ' open' : ''}${isOver ? ' over' : ''}${pickFor ? ' picking' : ''}`}>
+      <button type="button" className="drawer-handle" onClick={() => { if (pickFor) { onCancelPick(); setOpen(false) } else setOpen(o => !o) }}>
+        Roster {open || pickFor ? '▼' : '▲'}
+      </button>
       <div className="pool-body">
+        {pickFor && (
+          <div className="pick-banner" role="status">
+            <span>Choose a team for Stage {pickFor.stageId}</span>
+            <button type="button" className="btn" onClick={onCancelPick}>Cancel</button>
+          </div>
+        )}
         <Filters value={filter} onChange={setFilter} placeholder="Search your roster…" />
         {members.length === 0 && <p className="muted">Your roster is empty. Pick characters on the Roster tab first.</p>}
         <div className="team-rows">
           {plan.teams.map((box, t) => (
-            <TeamRow key={t} team={t} label={teamName(plan, t)} filled={box.some(Boolean)} selected={selectedTeam === t} onTap={onTapTeam}>
+            <TeamRow key={t} team={t} label={teamName(plan, t)} filled={box.some(Boolean)} selected={selectedTeam === t} onTap={onTapTeam}
+              picking={!!pickFor} current={pickFor?.current === t} onPick={onPickTeam}>
               {box.map((id, s) => id
                 ? <PoolItem key={s} id={id} char={catalog.get(id)} period={period} plan={plan} owned={owned}
                     problems={problems} faded={!matches(id)} />
