@@ -132,7 +132,7 @@ export default function OverviewTab(props: TabProps & { problems?: Problem[] }) 
               </div>
               <div className="ov-note">{(() => {
                 const t = plan.stageTeams[s.id]
-                const tn = t != null ? teamNote(plan, t) : ''
+                const tn = t != null ? teamNote(plan, t).trim() : ''
                 const sn = plan.notes[s.id] ?? ''
                 return <>{tn && <span className="ov-team-note">{tn}</span>}{tn && sn && <span className="ov-sep">·</span>}{sn}</>
               })()}</div>

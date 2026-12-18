@@ -33,12 +33,19 @@ interface Props {
 /** The team's note, beside the portraits. Grows to fit its text (never an inner scrollbar); Enter adds no new line. */
 function TeamNote({ team, value, onChange }: { team: number; value: string; onChange: (team: number, text: string) => void }) {
   const ref = useRef<HTMLTextAreaElement>(null)
-  // Fallback for browsers without CSS field-sizing: size the box to its text.
+  // Fallback for browsers without CSS field-sizing: size the box to its text, again whenever the
+  // width can change (window resize, the note moving under the portraits, a late web font).
   useLayoutEffect(() => {
     const el = ref.current
     if (!el || CSS.supports?.('field-sizing', 'content')) return
-    el.style.height = 'auto'
-    el.style.height = `${el.scrollHeight}px`
+    const fit = () => {
+      el.style.height = 'auto'
+      el.style.height = `${el.scrollHeight + el.offsetHeight - el.clientHeight}px`
+    }
+    fit()
+    window.addEventListener('resize', fit)
+    document.fonts?.ready.then(fit)
+    return () => window.removeEventListener('resize', fit)
   }, [value])
   return (
     <textarea ref={ref} className="team-note" rows={1} maxLength={NOTE_MAX} placeholder="add a team note…"

@@ -132,6 +132,15 @@ test('clicking or typing in a team note does not select the team, and Enter adds
   expect(note).toHaveValue('a bc')
   expect(screen.getByRole('button', { name: 'Select team 1' })).toHaveAttribute('aria-pressed', 'false')
 })
+test('without CSS field-sizing, the team note re-measures its height when the window is resized', () => {
+  const supports = vi.spyOn(CSS, 'supports').mockReturnValue(false)
+  setup(['kafka'], fxPlan({ teamNotes: ['Ult Ruan Mei first'] }))
+  const note = screen.getByRole('textbox', { name: 'Team 1 note' })
+  Object.defineProperty(note, 'scrollHeight', { configurable: true, value: 52 })
+  window.dispatchEvent(new Event('resize'))
+  expect(note.style.height).toBe('52px')
+  supports.mockRestore()
+})
 test('Escape cancels a rename', async () => {
   const user = setup(['kafka'])
   await user.click(screen.getByRole('button', { name: 'Rename team 1' }))

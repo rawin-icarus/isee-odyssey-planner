@@ -258,3 +258,10 @@ test('each row joins the team note and the stage note: "team · stage"; either a
   expect(rows[2].querySelector('.ov-note')).toHaveTextContent(/^AoE$/)
   expect(within(rows[0]).getByText('Ult first')).toHaveClass('ov-team-note')
 })
+test('a team note of only spaces adds no stray separator to the overview row', () => {
+  const p = withStages(fxPlan({ roster: fxIds(8), teamNotes: ['   '] }), { '1': 0 })
+  setupOverview({ ...p, notes: { '1': 'Break left' } })
+  const rows = within(screen.getByRole('list', { name: 'Stages in route order' })).getAllByRole('listitem')
+  expect(rows[0].querySelector('.ov-note')).toHaveTextContent(/^Break left$/)
+  expect(rows[0].querySelector('.ov-sep')).toBeNull()
+})

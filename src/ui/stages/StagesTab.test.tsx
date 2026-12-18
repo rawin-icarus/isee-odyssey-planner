@@ -120,6 +120,10 @@ test('a stage shows its team note above the stage note, read-only; stages withou
   expect(within(card('3')).queryByText('Ult Ruan Mei first')).toBeNull()
   expect(within(card('1')).getByRole('textbox', { name: 'Note for stage 1' })).toHaveValue('')
 })
+test('a team note of only spaces shows nothing on the stage card', () => {
+  setup(withStages(fxPlan({ roster: ['kafka'], teamNotes: ['   '] }), { '1': 0 }))
+  expect(within(card('1')).queryByText('Team', { selector: '.tag' })).toBeNull()
+})
 test('clicking a placed character or a pool character changes nothing', async () => {
   const user = setup(withStages(fxPlan({ roster: ['kafka', 'ff'] }), { '1': 0 }))
   await user.click(slot('1', 0))

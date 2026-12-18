@@ -109,8 +109,8 @@ export default function StageCard({ stage, played, plan, period, catalog, owned,
             problems={problems} onTap={onTapSlot} teamIn={justPlaced} />
         ))}
         <div className="stage-notes">
-          {team !== null && teamNote(plan, team) && (
-            <div className="stage-team-note" title="Team note: edit it on the Roster tab"><span className="tag">Team</span><span>{teamNote(plan, team)}</span></div>
+          {team !== null && teamNote(plan, team).trim() && (
+            <div className="stage-team-note" title="Team note: edit it on the Roster tab"><span className="tag">Team</span><span>{teamNote(plan, team).trim()}</span></div>
           )}
           <input className="note" aria-label={`Note for stage ${stage.id}`} placeholder="add a note…" maxLength={NOTE_MAX}
             value={plan.notes[stage.id] ?? ''} onChange={e => dispatch({ type: 'setNote', stageId: stage.id, text: e.target.value })} />
