@@ -1,6 +1,6 @@
 import { fx, fxIds, fxPlan, withSlots, withStages } from '../test/fixtures'
 import { findProblems } from '../rules/problems'
-import { canAddToTeam, canSwapIntoTeam, emptyPlan, normalizePlan, planReducer, teamName, type Plan, type PlanAction } from './plan'
+import { canAddToTeam, canSwapIntoTeam, emptyPlan, normalizePlan, planReducer, teamName, teamNote, type Plan, type PlanAction } from './plan'
 
 const owned = new Set(['kafka', 'ff', 'danheng'])
 const reduce = (p: Plan, a: PlanAction) => planReducer({ period: fx.period, catalog: fx.catalog, owned })(p, a)
@@ -203,6 +203,33 @@ test('renameTeam caps at 20 and blank means the default name', () => {
   expect(p.teamNames).toBeUndefined()
   const q = fxPlan()
   expect(reduce(q, { type: 'renameTeam', team: 9, name: 'x' })).toBe(q)
+})
+test('setTeamNote caps at 60, keeps spaces while typing, turns line breaks into spaces; empty everywhere drops it', () => {
+  let p = reduce(fxPlan(), { type: 'setTeamNote', team: 1, text: 'x'.repeat(80) })
+  expect(teamNote(p, 1)).toHaveLength(60)
+  expect(teamNote(p, 0)).toBe('')
+  p = reduce(p, { type: 'setTeamNote', team: 1, text: 'Ult first ' })
+  expect(teamNote(p, 1)).toBe('Ult first ')
+  p = reduce(p, { type: 'setTeamNote', team: 1, text: 'a\nb\r\nc' })
+  expect(teamNote(p, 1)).toBe('a b c')
+  p = reduce(p, { type: 'setTeamNote', team: 1, text: '' })
+  expect(p.teamNotes).toBeUndefined()
+  const q = fxPlan()
+  expect(reduce(q, { type: 'setTeamNote', team: 9, text: 'x' })).toBe(q)
+})
+test('clearRoster keeps team notes', () => {
+  const p = reduce(fxPlan({ roster: ['kafka'] }), { type: 'setTeamNote', team: 0, text: 'Ult first' })
+  expect(teamNote(reduce(p, { type: 'clearRoster' }), 0)).toBe('Ult first')
+})
+test('team notes survive a save and reload; bad ones are cleaned', () => {
+  const p = reduce(fxPlan({ roster: ['kafka'] }), { type: 'setTeamNote', team: 2, text: 'Ult first' })
+  expect(teamNote(normalizePlan(JSON.parse(JSON.stringify(p)), fx.period)!, 2)).toBe('Ult first')
+  const raw = { ...fxPlan(), teamNotes: [5, 'y'.repeat(90), ...Array(20).fill('extra')] }
+  const back = normalizePlan(raw, fx.period)!
+  expect(teamNote(back, 0)).toBe('')
+  expect(teamNote(back, 1)).toHaveLength(60)
+  expect(back.teamNotes!.length).toBe(back.teams.length)
+  expect(normalizePlan({ ...fxPlan(), teamNotes: 'nope' }, fx.period)!.teamNotes).toBeUndefined()
 })
 test('route and note', () => {
   const p = fxPlan({ roster: ['kafka'] })

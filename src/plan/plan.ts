@@ -20,6 +20,8 @@ export interface Plan {
   stageTeams: Record<string, number | null>
   /** Custom team names; '' or missing = the default "Team N". Only present when one is set. */
   teamNames?: string[]
+  /** Team notes by team box ('' = none), up to NOTE_MAX each. Only present when one is set. */
+  teamNotes?: string[]
   /** Trial characters in the roster that are your own copy (shown with your Eidolon). Others are the trial version. */
   ownTrials?: string[]
 }
@@ -28,6 +30,7 @@ export const NOTE_MAX = 60
 export const TEAM_NAME_MAX = 20
 
 export const teamName = (plan: Plan, team: number): string => plan.teamNames?.[team] || `Team ${team + 1}`
+export const teamNote = (plan: Plan, team: number): string => plan.teamNotes?.[team] ?? ''
 
 /**
  * Each stage's lineup, worked out from its team. `slots` is only ever rebuilt by this, never edited,
@@ -55,6 +58,12 @@ export function emptyPlan(period: Period, difficulty = '4'): Plan {
   const teams = emptyTeams(teamShape(period.difficulties[difficulty]))
   const stageTeams = Object.fromEntries(stages.map(s => [s.id, null]))
   return { v: 1, periodId: period.id, difficulty, roster: [], friend: null, slots, route, notes: {}, teams, stageTeams }
+}
+
+/** Team notes capped, line breaks turned into spaces (not trimmed: this runs on every keystroke); undefined when all empty. */
+function cleanNotes(notes: unknown[]): string[] | undefined {
+  const out = notes.map(n => (typeof n === 'string' ? n.replace(/\r?\n/g, ' ').slice(0, NOTE_MAX) : ''))
+  return out.some(Boolean) ? out : undefined
 }
 
 const isStrArr = (x: unknown): x is string[] => Array.isArray(x) && x.every(i => typeof i === 'string')
@@ -125,7 +134,8 @@ export function normalizePlan(raw: unknown, period: Period): Plan | null {
     Object.assign(stageTeams, matchStageTeams(legacy, teams))
   }
   const teamNames = Array.isArray(raw.teamNames) ? cleanNames(raw.teamNames.slice(0, teams.length)) : undefined
-  const plan: Plan = { ...base, roster: rosterFromTeams(teams, friend), friend, teams, stageTeams, ...(friendE !== null ? { friendE } : {}), ...(teamNames ? { teamNames } : {}) }
+  const teamNotes = Array.isArray(raw.teamNotes) ? cleanNotes(raw.teamNotes.slice(0, teams.length)) : undefined
+  const plan: Plan = { ...base, roster: rosterFromTeams(teams, friend), friend, teams, stageTeams, ...(friendE !== null ? { friendE } : {}), ...(teamNames ? { teamNames } : {}), ...(teamNotes ? { teamNotes } : {}) }
   return { ...withOwnTrials(plan, period, Array.isArray(raw.ownTrials) ? raw.ownTrials.filter((x): x is string => typeof x === 'string') : []), slots: deriveSlots(plan) }
 }
 
@@ -138,6 +148,7 @@ export type PlanAction =
   | { type: 'placeTeam'; team: number; stageId: string }
   | { type: 'clearStage'; stageId: string }
   | { type: 'renameTeam'; team: number; name: string }
+  | { type: 'setTeamNote'; team: number; text: string }
   | { type: 'setFriend'; charId: string | null; team?: number }
   | { type: 'setFriendEidolon'; eidolon: number | null }
   | { type: 'setRoute'; group: string; stageId: string }
@@ -262,6 +273,14 @@ function reduceInner(ctx: PlanCtx) {
         const { teamNames: _old, ...rest } = plan // eslint-disable-line @typescript-eslint/no-unused-vars
         const teamNames = cleanNames(names)
         return teamNames ? { ...rest, teamNames } : rest
+      }
+      case 'setTeamNote': {
+        if (!plan.teams[action.team]) return plan
+        const notes = plan.teams.map((_, t) => teamNote(plan, t))
+        notes[action.team] = action.text
+        const { teamNotes: _old, ...rest } = plan // eslint-disable-line @typescript-eslint/no-unused-vars
+        const teamNotes = cleanNotes(notes)
+        return teamNotes ? { ...rest, teamNotes } : rest
       }
       case 'setFriend': {
         const old = plan.friend

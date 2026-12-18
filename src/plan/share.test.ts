@@ -6,7 +6,7 @@ const periods = [fx.period]
 const ids = fxIds(24)
 const full = (() => {
   const stages = ['1', '2', '3', '4', '5', '6', '7A', '7B', '8', '9', '10', '11', '12']
-  const p = withStages(fxPlan({ roster: ids.slice(0, 23), friend: 'kafka', route: { '7': '7B' }, teamNames: ['Boss DPS', '', 'Wave clear'] }),
+  const p = withStages(fxPlan({ roster: ids.slice(0, 23), friend: 'kafka', route: { '7': '7B' }, teamNames: ['Boss DPS', '', 'Wave clear'], teamNotes: ['Ult Ruan Mei first', '', 'needs E1'] }),
     Object.fromEntries(stages.map((s, i) => [s, i % 6])))
   return { ...p, notes: Object.fromEntries(stages.map(s => [s, `note for ${s} — needs E1`])) }
 })()
@@ -17,6 +17,12 @@ test('round trip', () => {
 test('notes trimmed on encode', () => {
   const p = { ...full, notes: { '1': 'x'.repeat(80) } }
   expect(decodePlan(encodePlan(p, null), periods)!.notes['1']).toHaveLength(60)
+})
+test('team notes trimmed on encode; old links without them still open', () => {
+  const p = { ...full, teamNotes: ['x'.repeat(80)] }
+  expect(decodePlan(encodePlan(p, null), periods)!.teamNotes![0]).toHaveLength(60)
+  const { teamNotes: _t, ...old } = full // eslint-disable-line @typescript-eslint/no-unused-vars
+  expect(decodePlan(encodePlan(old, null), periods)!.teamNotes).toBeUndefined()
 })
 test('garbage hash', () => {
   expect(decodePlan('%%%', periods)).toBeNull()
@@ -35,7 +41,7 @@ test('full plan link stays short', () => {
 })
 test('the box travels in o', () => {
   const raw = LZString.decompressFromEncodedURIComponent(encodePlan(full, { a: 0 }))
-  expect(Object.keys(JSON.parse(raw))).toEqual(['v', 'p', 'd', 'r', 'f', 'st', 'tn', 'rt', 'n', 'o'])
+  expect(Object.keys(JSON.parse(raw))).toEqual(['v', 'p', 'd', 'r', 'f', 'st', 'tn', 'tno', 'rt', 'n', 'o'])
 })
 test('box round trip', () => {
   expect(decodeShare(encodePlan(full, { a: 0, b: 6, c: null, d: 6 }), periods)?.owned).toEqual({ a: 0, b: 6, c: null, d: 6 })
