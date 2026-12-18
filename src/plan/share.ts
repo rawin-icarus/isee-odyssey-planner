@@ -1,6 +1,6 @@
 import LZString from 'lz-string'
 import type { Period } from '../data/types'
-import { NOTE_MAX, normalizePlan, type Plan } from './plan'
+import { NOTE_MAX, TEAM_NOTE_MAX, normalizePlan, type Plan } from './plan'
 import type { OwnedMap } from './storage'
 
 /**
@@ -37,7 +37,7 @@ export function encodePlan(plan: Plan, owned: OwnedMap | null): string {
     v: 3, p: plan.periodId, d: plan.difficulty, r: plan.teams.flat().map(id => id ?? ''), f: plan.friend,
     st: Object.fromEntries(Object.entries(plan.stageTeams).map(([k, t]) => [k, t ?? -1])),
     ...(plan.teamNames ? { tn: plan.teamNames } : {}),
-    ...(plan.teamNotes ? { tno: plan.teamNotes.map(t => t.slice(0, NOTE_MAX)) } : {}),
+    ...(plan.teamNotes ? { tno: plan.teamNotes.map(t => t.slice(0, TEAM_NOTE_MAX)) } : {}),
     ...(plan.ownTrials ? { ot: plan.ownTrials } : {}),
     rt: plan.route,
     ...(plan.friend && plan.friendE != null ? { fe: plan.friendE } : {}),

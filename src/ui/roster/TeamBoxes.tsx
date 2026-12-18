@@ -1,7 +1,7 @@
 import { useDraggable, useDroppable } from '@dnd-kit/core'
 import { useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import type { Catalog, Period } from '../../data/types'
-import { NOTE_MAX, TEAM_NAME_MAX, teamName, teamNote, type Plan } from '../../plan/plan'
+import { TEAM_NAME_MAX, TEAM_NOTE_MAX, teamName, teamNote, type Plan } from '../../plan/plan'
 import type { OwnedMap } from '../../plan/storage'
 import { eidolonFor, showTrial } from '../eidolon'
 import Portrait from '../Portrait'
@@ -32,6 +32,9 @@ interface Props {
   badge?: (charId: string) => ReactNode
 }
 
+const LONG_NOTE = 60
+const COUNT_FROM = 80
+
 /** The team's note, beside the portraits. Grows to fit its text (never an inner scrollbar); Enter adds no new line. */
 function TeamNote({ team, value, onChange }: { team: number; value: string; onChange: (team: number, text: string) => void }) {
   const ref = useRef<HTMLTextAreaElement>(null)
@@ -49,10 +52,14 @@ function TeamNote({ team, value, onChange }: { team: number; value: string; onCh
     document.fonts?.ready.then(fit)
     return () => window.removeEventListener('resize', fit)
   }, [value])
+  // Past 60 characters the text gets a little smaller so a long note stays short; from 80 a counter shows why typing stops at 100.
   return (
-    <textarea ref={ref} className="team-note" rows={1} maxLength={NOTE_MAX} placeholder="add a team note…"
-      aria-label={`Team ${team + 1} note`} value={value} onChange={e => onChange(team, e.target.value)}
-      onKeyDown={e => { if (e.key === 'Enter') e.preventDefault() }} />
+    <div className="team-note-wrap">
+      <textarea ref={ref} className={`team-note${value.length > LONG_NOTE ? ' long' : ''}`} rows={1} maxLength={TEAM_NOTE_MAX} placeholder="add a team note…"
+        aria-label={`Team ${team + 1} note`} value={value} onChange={e => onChange(team, e.target.value)}
+        onKeyDown={e => { if (e.key === 'Enter') e.preventDefault() }} />
+      {value.length >= COUNT_FROM && <span className={`note-count${value.length >= TEAM_NOTE_MAX ? ' full' : ''}`} aria-live="polite">{value.length}/{TEAM_NOTE_MAX}</span>}
+    </div>
   )
 }
 

@@ -150,13 +150,17 @@ code, kbd { background: #2a2c32; border-radius: 4px; padding: 0 5px; font-family
 .team-box .spots { display: flex; gap: 10px; flex-wrap: wrap; }
 .team-body { display: flex; gap: 12px; align-items: center; }
 .team-body .spots { flex: none; }
-.team-note { flex: 1; min-width: 0; resize: none; overflow: hidden; field-sizing: content; background: transparent; border: 0; border-bottom: 1px solid transparent; border-radius: 0; color: var(--mute); font: inherit; font-size: 12px; line-height: 1.3; padding: 2px 2px 3px; overflow-wrap: anywhere; }
+.team-note-wrap { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.team-note { width: 100%; resize: none; overflow: hidden; field-sizing: content; background: transparent; border: 0; border-bottom: 1px solid transparent; border-radius: 0; color: var(--mute); font: inherit; font-size: 12px; line-height: 1.3; padding: 2px 2px 3px; overflow-wrap: anywhere; }
 .team-note:hover { border-bottom-color: var(--line); }
 .team-note:focus { outline: none; border-bottom-color: var(--gold); color: var(--text); }
 .team-note::placeholder { color: var(--faint); font-style: italic; }
+.team-note.long { font-size: 11.5px; line-height: 1.25; }
+.note-count { align-self: flex-end; font-size: 10px; color: var(--faint); font-variant-numeric: tabular-nums; margin-top: 1px; }
+.note-count.full { color: var(--gold); }
 /* The note needs ~120px beside the portraits to fit 60 characters in 3 lines; narrower boxes put it under them. */
 .team-box { container-type: inline-size; }
-@container (max-width: 379px) { .team-body { flex-wrap: wrap; row-gap: 6px; } .team-note { flex-basis: 100%; } }
+@container (max-width: 379px) { .team-body { flex-wrap: wrap; row-gap: 6px; } .team-note-wrap { flex-basis: 100%; } }
 .team-box .spot { cursor: pointer; }
 .spot.empty { width: 48px; height: 48px; border: 1px dashed #44464f; border-radius: 8px; }
 .spot-wrap { border-radius: 9px; touch-action: manipulation; }

@@ -19,8 +19,8 @@ test('notes trimmed on encode', () => {
   expect(decodePlan(encodePlan(p, null), periods)!.notes['1']).toHaveLength(60)
 })
 test('team notes trimmed on encode; old links without them still open', () => {
-  const p = { ...full, teamNotes: ['x'.repeat(80)] }
-  expect(decodePlan(encodePlan(p, null), periods)!.teamNotes![0]).toHaveLength(60)
+  const p = { ...full, teamNotes: ['x'.repeat(130)] }
+  expect(decodePlan(encodePlan(p, null), periods)!.teamNotes![0]).toHaveLength(100)
   const { teamNotes: _t, ...old } = full // eslint-disable-line @typescript-eslint/no-unused-vars
   expect(decodePlan(encodePlan(old, null), periods)!.teamNotes).toBeUndefined()
 })

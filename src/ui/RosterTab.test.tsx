@@ -119,10 +119,20 @@ test('clicking a team name lets you rename it; clearing it brings back the defau
 test('each team box has a note field beside the portraits; typing saves it, spaces and all', async () => {
   const user = setup(['kafka'])
   const note = screen.getByRole('textbox', { name: 'Team 2 note' })
-  expect(note).toHaveAttribute('maxLength', '60')
+  expect(note).toHaveAttribute('maxLength', '100')
   expect(note).toHaveAttribute('placeholder', 'add a team note…')
   await user.type(note, 'Ult Ruan Mei first')
   expect(note).toHaveValue('Ult Ruan Mei first')
+})
+test('a long team note gets smaller text past 60 characters and a counter from 80', async () => {
+  const user = setup(['kafka'])
+  const note = screen.getByRole('textbox', { name: 'Team 1 note' })
+  await user.type(note, 'x'.repeat(60))
+  expect(note).not.toHaveClass('long')
+  expect(screen.queryByText(/\/100$/)).toBeNull()
+  await user.type(note, 'x'.repeat(27))
+  expect(note).toHaveClass('long')
+  expect(screen.getByText('87/100')).toBeInTheDocument()
 })
 test('clicking or typing in a team note does not select the team, and Enter adds no new line', async () => {
   const user = setup(['kafka'])

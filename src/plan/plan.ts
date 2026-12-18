@@ -22,13 +22,15 @@ export interface Plan {
   stageTeams: Record<string, number | null>
   /** Custom team names; '' or missing = the default "Team N". Only present when one is set. */
   teamNames?: string[]
-  /** Team notes by team box ('' = none), up to NOTE_MAX each. Only present when one is set. */
+  /** Team notes by team box ('' = none), up to TEAM_NOTE_MAX each. Only present when one is set. */
   teamNotes?: string[]
   /** Trial characters in the roster that are your own copy (shown with your Eidolon). Others are the trial version. */
   ownTrials?: string[]
 }
 
 export const NOTE_MAX = 60
+/** Team notes get more room than stage notes (a team's plan often needs a sentence). */
+export const TEAM_NOTE_MAX = 100
 export const TEAM_NAME_MAX = 20
 
 export const teamName = (plan: Plan, team: number): string => plan.teamNames?.[team] || `Team ${team + 1}`
@@ -64,7 +66,7 @@ export function emptyPlan(period: Period, difficulty = '4'): Plan {
 
 /** Team notes capped, line breaks turned into spaces (not trimmed: this runs on every keystroke); undefined when all empty. */
 function cleanNotes(notes: unknown[]): string[] | undefined {
-  const out = notes.map(n => (typeof n === 'string' ? n.replace(/\r?\n/g, ' ').slice(0, NOTE_MAX) : ''))
+  const out = notes.map(n => (typeof n === 'string' ? n.replace(/\r?\n/g, ' ').slice(0, TEAM_NOTE_MAX) : ''))
   return out.some(Boolean) ? out : undefined
 }
 
