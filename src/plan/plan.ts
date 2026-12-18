@@ -2,6 +2,8 @@ import type { Catalog, Period } from '../data/types'
 import { canAddToRoster, canSetFriend, layoutOf } from '../rules/roster'
 import { emptyTeams, firstEmpty, packTeams, rosterFromTeams, teamOf, teamShape, type SpotRef, type Teams } from '../rules/teams'
 import { OK, fail, type Result } from '../rules/result'
+import { eligibility } from '../rules/eligibility'
+import { isTrailblazer, releasedPaths } from '../data/trailblazer'
 
 export interface Plan {
   v: 1
@@ -156,6 +158,7 @@ export type PlanAction =
   | { type: 'clearStages' }
   | { type: 'moveTeam'; from: string; to: string }
   | { type: 'swapTeams'; from: string; to: string }
+  | { type: 'setTrailblazerPath'; to: string }
   | { type: 'replace'; plan: Plan }
 
 export interface PlanCtx { period: Period; catalog: Catalog; owned: Set<string> }
@@ -307,6 +310,15 @@ function reduceInner(ctx: PlanCtx) {
       }
       case 'setNote':
         return { ...plan, notes: { ...plan.notes, [action.stageId]: action.text.slice(0, NOTE_MAX) } }
+      case 'setTrailblazerPath': {
+        // Swaps your own Trailblazer for another released path in the same spot, so its stages keep it.
+        const from = plan.roster.find(id => isTrailblazer(catalog.get(id)))
+        const at = from ? teamOf(plan.teams, from) : null
+        const to = catalog.get(action.to)
+        if (!from || !at || !to || from === to.id || !owned.has(to.id) || !eligibility(to.id, period, catalog).ok) return plan
+        if (!releasedPaths(catalog, Number(to.id) % 2 === 1).some(c => c.id === to.id)) return plan
+        return withTeams(plan, setSpot(plan.teams, at, to.id))
+      }
       case 'replace':
         return action.plan
     }
