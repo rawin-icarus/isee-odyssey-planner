@@ -458,7 +458,10 @@ code, kbd { background: #2a2c32; border-radius: 4px; padding: 0 5px; font-family
 .team-rows { display: flex; flex-direction: column; gap: 6px; }
 .team-row { display: flex; align-items: center; gap: 8px; padding: 5px; border-radius: 9px; border: 1px solid transparent; transition: border-color .15s, background-color .15s; }
 .team-row.selected { border-color: var(--gold); background: rgba(217, 182, 110, .1); }
-.team-row .team-handle { flex: none; }
+.team-row .team-handle { flex: none; margin-left: auto; }
+.team-row.draggable { cursor: grab; user-select: none; -webkit-user-select: none; }
+.team-row.draggable:hover { border-color: var(--line); }
+.team-row.draggable:active { cursor: grabbing; }
 .team-row .team-handle[aria-pressed=true] { border-color: var(--gold); }
 .team-row .team-handle[aria-pressed=true] svg { fill: var(--gold); }
 .team-handle.off { visibility: hidden; }

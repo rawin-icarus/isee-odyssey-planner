@@ -1,5 +1,5 @@
 import { useDraggable, useDroppable } from '@dnd-kit/core'
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 import type { Catalog, Character, Period } from '../../data/types'
 import type { Plan } from '../../plan/plan'
 import type { OwnedMap } from '../../plan/storage'
@@ -39,15 +39,25 @@ interface Props {
   onTapTeam?: (team: number) => void
 }
 
-/** Grip that places the whole team: drag it onto a stage, or tap it and then tap a stage. */
-function TeamGrip({ team, selected, onTap }: { team: number; selected: boolean; onTap: (team: number) => void }) {
+/**
+ * One team in the pool. Drag it from anywhere on the row onto a stage; the grip on the right (nearest the
+ * stages) also takes a tap (then tap a stage) and the keyboard.
+ */
+function TeamRow({ team, label, filled, selected, onTap, children }:
+  { team: number; label: string; filled: boolean; selected: boolean; onTap: (team: number) => void; children: ReactNode }) {
   const data: PoolTeamDrag = { poolTeam: team }
-  const { setNodeRef, attributes, listeners } = useDraggable({ id: poolTeamDragId(team), data })
+  const { setNodeRef, setActivatorNodeRef, attributes, listeners } = useDraggable({ id: poolTeamDragId(team), data, disabled: !filled })
   return (
-    <button type="button" ref={setNodeRef} {...attributes} {...listeners} className="team-handle" aria-pressed={selected}
-      aria-label={`Place team ${team + 1}`} title="Drag onto a stage, or tap then tap a stage" onClick={() => onTap(team)}>
-      <svg viewBox="0 0 10 16" aria-hidden><circle cx="3" cy="3" r="1.4" /><circle cx="7" cy="3" r="1.4" /><circle cx="3" cy="8" r="1.4" /><circle cx="7" cy="8" r="1.4" /><circle cx="3" cy="13" r="1.4" /><circle cx="7" cy="13" r="1.4" /></svg>
-    </button>
+    <div ref={setNodeRef} {...(filled ? listeners : {})} role="group" aria-label={label}
+      className={`team-row${filled ? ' draggable' : ''}${selected ? ' selected' : ''}`}>
+      {children}
+      {filled ? (
+        <button type="button" ref={setActivatorNodeRef} {...attributes} className="team-handle" aria-pressed={selected}
+          aria-label={`Place team ${team + 1}`} title="Drag the team onto a stage, or tap then tap a stage" onClick={() => onTap(team)}>
+          <svg viewBox="0 0 10 16" aria-hidden><circle cx="3" cy="3" r="1.4" /><circle cx="7" cy="3" r="1.4" /><circle cx="3" cy="8" r="1.4" /><circle cx="7" cy="8" r="1.4" /><circle cx="3" cy="13" r="1.4" /><circle cx="7" cy="13" r="1.4" /></svg>
+        </button>
+      ) : <span className="team-handle off" aria-hidden />}
+    </div>
   )
 }
 
@@ -68,13 +78,12 @@ export default function Pool({ period, catalog, plan, owned, problems, selectedT
         {members.length === 0 && <p className="muted">Your roster is empty. Pick characters on the Roster tab first.</p>}
         <div className="team-rows">
           {plan.teams.map((box, t) => (
-            <div key={t} role="group" aria-label={teamName(plan, t)} className={`team-row${selectedTeam === t ? ' selected' : ''}`}>
-              {box.some(Boolean) ? <TeamGrip team={t} selected={selectedTeam === t} onTap={onTapTeam} /> : <span className="team-handle off" aria-hidden />}
+            <TeamRow key={t} team={t} label={teamName(plan, t)} filled={box.some(Boolean)} selected={selectedTeam === t} onTap={onTapTeam}>
               {box.map((id, s) => id
                 ? <PoolItem key={s} id={id} char={catalog.get(id)} period={period} plan={plan} owned={owned}
                     problems={problems} faded={!matches(id)} />
                 : <span key={s} className="pool-empty" aria-hidden />)}
-            </div>
+            </TeamRow>
           ))}
         </div>
         <div className="legend">

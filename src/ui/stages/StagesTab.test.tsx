@@ -1,4 +1,4 @@
-import { render, screen, within } from '@testing-library/react'
+import { fireEvent, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import type { Period } from '../../data/types'
 import type { Plan } from '../../plan/plan'
@@ -165,4 +165,17 @@ test('stage type tags start with a capital letter', () => {
   setup()
   expect(card('1').querySelector('.tag')).toHaveTextContent(/^Normal$/)
   expect(card('3').querySelector('.tag')).toHaveTextContent(/^Elite$/)
+})
+test('the place-team grip sits at the right end of its team row', () => {
+  setup()
+  const row = pool().getByRole('group', { name: 'Team 1' })
+  expect(row.lastElementChild).toBe(within(row).getByRole('button', { name: 'Place team 1' }))
+})
+test('dragging from a team\'s portraits (not only the grip) picks up the whole team', () => {
+  setup()
+  const face = poolPortrait('kafka')
+  fireEvent.pointerDown(face, { isPrimary: true, button: 0, clientX: 10, clientY: 10 })
+  fireEvent.pointerMove(document, { isPrimary: true, clientX: 40, clientY: 10 })
+  expect(document.querySelector('.team-overlay')).not.toBeNull()
+  fireEvent.pointerUp(document, { isPrimary: true, clientX: 40, clientY: 10 })
 })
