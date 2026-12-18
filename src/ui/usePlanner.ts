@@ -5,6 +5,7 @@ import type { Catalog, Period } from '../data/types'
 import { planReducer, type Plan, type PlanAction } from '../plan/plan'
 import { ALIASES, migrateAliases } from '../plan/aliases'
 import { readShareHash } from '../plan/share'
+import { withTrailblazers } from '../data/trailblazer'
 import { loadOwned, loadPlan, ownedSet, saveOwned, savePlan, type OwnedMap } from '../plan/storage'
 import { withPreview } from '../data/preview'
 import { findProblems } from '../rules/problems'
@@ -53,7 +54,7 @@ export function usePlanner(periods: Period[] = defaultPeriods, catalog: Catalog 
 
   const box = shared && theirBox ? theirBox : owned
   // Preview characters are added here, never stored: everyone can plan with them until their patch.
-  const owned$ = useMemo(() => withPreview(ownedSet(box), catalog), [box, catalog])
+  const owned$ = useMemo(() => withTrailblazers(withPreview(ownedSet(box), catalog), catalog), [box, catalog])
   const plan = shared ?? ownPlan
   const reducer = useMemo(() => planReducer({ period, catalog, owned: owned$ }), [period, catalog, owned$])
 

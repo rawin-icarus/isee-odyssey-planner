@@ -500,3 +500,20 @@ code, kbd { background: #2a2c32; border-radius: 4px; padding: 0 5px; font-family
 .ov-bench-head span { color: var(--mute); font-size: 11.5px; }
 .ov-bench-grid { display: flex; flex-wrap: wrap; gap: 8px; }
 .overview.exporting .ov-bench-grid { max-width: 760px; }
+
+/* Trailblazer path badge (top-right of the card) and its menu */
+.portrait .b-path { position: absolute; right: -6px; top: -6px; width: 20px; height: 20px; padding: 0; display: grid; place-items: center; border-radius: 50%; background: #111214; border: 1px solid var(--gold); cursor: pointer; z-index: 2; transition: transform 120ms ease-out, box-shadow 120ms ease-out; }
+.portrait .b-path img { width: 14px; height: 14px; }
+.portrait .b-path:hover, .portrait .b-path[aria-expanded="true"] { transform: scale(1.1); box-shadow: 0 0 0 3px #d9b66e33; }
+.portrait .b-path:focus-visible { outline: 2px solid var(--gold); outline-offset: 1px; }
+.portrait .b-path ~ .b-w { top: 14px; }
+.path-menu { position: fixed; z-index: 1000; list-style: none; margin: 0; padding: 4px; width: 210px; background: #0d0e10; box-shadow: 0 10px 30px #000a; animation: path-menu-in 140ms ease-out; }
+@keyframes path-menu-in { from { opacity: 0; transform: translateY(-4px) scale(0.98); } }
+@media (prefers-reduced-motion: reduce) { .path-menu { animation: none; } }
+.path-opt { display: flex; align-items: center; gap: 8px; padding: 6px 8px; border-radius: 6px; font-size: 13px; cursor: pointer; }
+.path-opt img { width: 18px; height: 18px; }
+.path-opt small { margin-left: auto; color: var(--faint); font-size: 11px; text-align: right; }
+.path-opt:hover, .path-opt:focus-visible { background: var(--panel-2); outline: none; }
+.path-opt.on { background: #d9b66e22; color: var(--gold); }
+.path-opt.off { color: var(--faint); cursor: not-allowed; }
+.path-opt.off:hover { background: none; }

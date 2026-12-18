@@ -10,6 +10,8 @@ import { eligibility } from '../rules/eligibility'
 import { canSetFriend, layoutOf, rosterCount } from '../rules/roster'
 import { teamOf } from '../rules/teams'
 import TeamBoxes from './roster/TeamBoxes'
+import PathMenu from './roster/PathMenu'
+import { isTrailblazer, releasedPaths, tbIsMale } from '../data/trailblazer'
 import { fitBoxHeight } from './roster/fit'
 import { ROSTER_GRID_DROP, gridDragId, rosterDropAction, type RosterDrag } from './roster/dnd'
 
@@ -97,10 +99,26 @@ export default function RosterTab({ period, catalog, allCharacters, plan, dispat
   const trials = period.trials.map(id => catalog.get(id)).filter((c): c is Character => !!c)
   // Preview characters (before their patch) get their own Upcoming row, always shown like the trials.
   const upcoming = allCharacters.filter(c => c.preview).sort((a, b) => a.preview!.localeCompare(b.preview!, undefined, { numeric: true }))
+  // Trailblazer: one card for every path. It shows the placed one, else the path picked in its menu,
+  // else the one you imported (if not banned), else the first path that isn't banned.
+  const [tbPick, setTbPick] = useState<string | null>(null)
+  const tbPaths = useMemo(() => {
+    const male = tbIsMale(ownedIds, catalog)
+    return male === null ? [] : releasedPaths(catalog, male)
+  }, [ownedIds, catalog])
+  const okPath = (c: Character) => eligibility(c.id, period, catalog).ok
+  const tbOf = (id: string | null | undefined) => tbPaths.find(c => c.id === id)?.id ?? null
+  const tbPlaced = tbOf(plan.roster.find(id => isTrailblazer(catalog.get(id))))
+  const tbShown = tbPlaced ?? tbOf(tbPick) ?? (tbPaths.find(c => c.id in owned && okPath(c)) ?? tbPaths.find(okPath) ?? tbPaths[0])?.id ?? null
+  const pickPath = (id: string) => (tbPlaced ? dispatch({ type: 'setTrailblazerPath', to: id }) : setTbPick(id))
+  const pathMenu = (id: string) => (tbPaths.some(c => c.id === id)
+    ? <PathMenu current={id} paths={tbPaths} catalog={catalog} period={period} onPick={pickPath} /> : null)
+
   const mine = useMemo(
-    () => applyFilter([...ownedIds].map(id => catalog.get(id)).filter((c): c is Character => !!c && !c.preview), filter)
+    () => applyFilter([...ownedIds].map(id => catalog.get(id))
+      .filter((c): c is Character => !!c && !c.preview && (!isTrailblazer(c) || c.id === tbShown)), filter)
       .filter(notHidden('mine')).sort(byRarityThenName),
-    [ownedIds, period, catalog, filter, hideBanned.mine])
+    [ownedIds, period, catalog, filter, hideBanned.mine, tbShown])
 
   // In the roster but neither a trial nor owned (a saved shared plan, a re-import, removed data): show them so they can be taken out.
   // One legend line per patch that has preview characters (e.g. 4.8 and 5.0).
@@ -139,7 +157,7 @@ export default function RosterTab({ period, catalog, allCharacters, plan, dispat
   }
 
   /** `copy`: 'trial' or 'own' for the two tiles of a trial character you own; otherwise undefined. */
-  const tile = (c: Character, onClick: () => void, pressed: boolean, copy?: 'trial' | 'own') => {
+  const tile = (c: Character, onClick: () => void, pressed: boolean, copy?: 'trial' | 'own', extra?: ReactNode) => {
     const elig = eligibility(c.id, period, catalog)
     const reason = elig.ok ? undefined : elig.reason
     // For the two tiles of an owned trial character, only the copy that is in the roster shows its team.
@@ -158,7 +176,7 @@ export default function RosterTab({ period, catalog, allCharacters, plan, dispat
         team={inTeam ? inTeam.team + 1 : undefined}
         onClick={onClick}
         onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onClick() } }}
-      />
+      >{extra}</Portrait>
     )
   }
 
@@ -191,6 +209,7 @@ export default function RosterTab({ period, catalog, allCharacters, plan, dispat
   const teamsCol = (
       <div className="roster-teams" key="teams">
       <TeamBoxes plan={plan} period={period} catalog={catalog} owned={owned}
+        badge={id => (id === tbPlaced && id !== plan.friend ? pathMenu(id) : null)}
         notOwned={id => id !== plan.friend && !period.trials.includes(id) && !ownedIds.has(id)}
         selected={selTeam} onSelect={setSelTeam} onRemove={remove}
         onRename={(team, name) => dispatch({ type: 'renameTeam', team, name })}
@@ -265,7 +284,7 @@ export default function RosterTab({ period, catalog, allCharacters, plan, dispat
         <h3 className="sec-title">Your characters</h3>
         {Object.keys(owned).length === 0 && <p className="muted">No characters yet. Open “My characters” at the top to tick the ones you own or import them from HoYoLAB.</p>}
         <Filters value={filter} onChange={setFilter} hideBanned={hideChip('mine')} onAddEdit={onMyCharacters} />
-        <GridDrop><div className="tile-grid">{mine.map(c => draggable(c, tile(c, () => toggle(c.id, true), inAs(c.id, true), isTrialCopy(c.id) ? 'own' : undefined), true))}</div></GridDrop>
+        <GridDrop><div className="tile-grid">{mine.map(c => draggable(c, tile(c, () => toggle(c.id, true), inAs(c.id, true), isTrialCopy(c.id) ? 'own' : undefined, pathMenu(c.id)), true))}</div></GridDrop>
       </section>
 
       <ul className="marker-legend" aria-label="What the markers mean">

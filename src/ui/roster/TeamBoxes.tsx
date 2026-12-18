@@ -28,6 +28,8 @@ interface Props {
   onRemove: (charId: string) => void
   onRename: (team: number, name: string) => void
   onTeamNote: (team: number, text: string) => void
+  /** Extra control drawn on a placed card (the Trailblazer path badge). */
+  badge?: (charId: string) => ReactNode
 }
 
 /** The team's note, beside the portraits. Grows to fit its text (never an inner scrollbar); Enter adds no new line. */
@@ -76,7 +78,7 @@ function TeamName({ plan, team, onRename }: { plan: Plan; team: number; onRename
 }
 
 /** The team boxes on the Roster tab: select a box, tap a spot to take its character out. */
-export default function TeamBoxes({ plan, period, catalog, owned, notOwned, selected, onSelect, onRemove, onRename, onTeamNote }: Props) {
+export default function TeamBoxes({ plan, period, catalog, owned, notOwned, selected, onSelect, onRemove, onRename, onTeamNote, badge }: Props) {
   return (
     <div className="team-boxes">
       {plan.teams.map((box, t) => {
@@ -105,7 +107,7 @@ export default function TeamBoxes({ plan, period, catalog, owned, notOwned, sele
                     fortune={period.fortune.includes(id)} fairwind={period.fairwind.includes(id)}
                     notOwned={notOwned(id)} eidolon={eidolonFor(plan, owned, id, period)}
                     onClick={() => onRemove(id)}
-                    onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onRemove(id) } }} /></Spot>
+                    onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onRemove(id) } }}>{badge?.(id)}</Portrait></Spot>
                 )
               })}
             </div>
