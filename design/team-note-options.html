@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Team note: options</title>
+<style>
+  :root { --bg:#111214; --panel:#18191c; --panel-2:#1f2024; --line:#26272c; --text:#e6e7ea; --mute:#8b8d96; --faint:#6c6e77; --gold:#d9b66e; --gold-strong:#ecd08e; --danger:#e06a78; --ok:#6fcf97; }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--text); font:14px/1.45 system-ui, "Segoe UI", sans-serif; padding:24px; }
+  h1 { font-size:18px; margin:0 0 4px; color:var(--gold-strong); }
+  h2 { font-size:15px; margin:34px 0 4px; color:var(--gold-strong); border-top:1px solid var(--line); padding-top:22px; }
+  .lead { color:var(--mute); margin:0 0 18px; font-size:13px; max-width:900px; }
+  .cols { display:grid; grid-template-columns:repeat(3, minmax(0,1fr)); gap:24px; align-items:start; }
+  .ov-stack { display:flex; flex-direction:column; gap:28px; max-width:900px; }
+  .opt-label { font-size:14px; font-weight:700; color:var(--gold); margin-bottom:4px; }
+  .opt-label span { color:var(--mute); font-weight:400; font-size:12.5px; }
+  .sub { font-size:11px; color:var(--faint); text-transform:uppercase; letter-spacing:.06em; margin:12px 0 6px; }
+  .why { font-size:12px; color:var(--mute); margin-top:8px; line-height:1.5; }
+  .why b { color:var(--text); font-weight:600; }
+
+  .card { background:var(--panel); border:1px solid var(--line); border-radius:10px; }
+  .p { position:relative; border-radius:8px; background:#222328; flex:none; }
+  .p img { width:100%; height:100%; border-radius:7px; display:block; object-fit:cover; }
+  .p48 { width:44px; height:44px; } .p40 { width:40px; height:40px; }
+  .empty { border:1px dashed #34363c; background:transparent; }
+
+  /* team boxes */
+  .stacked { display:grid; grid-template-columns:1fr; gap:8px; }
+  .side { width:220px; }
+  .team-box { padding:10px 12px; }
+  .team-box.selected { border-color:var(--gold); box-shadow:0 0 0 1px var(--gold), 0 0 14px rgba(217,182,110,.2); }
+  .head { display:flex; align-items:center; gap:6px; margin-bottom:8px; font-size:12px; }
+  .head .name { flex:1; }
+  .team-box.selected .name { color:var(--gold); }
+  .head .count { color:var(--mute); }
+  .spots { display:flex; gap:8px; flex-wrap:wrap; }
+  .row { display:flex; gap:12px; align-items:center; }
+  .tnote { flex:1; min-width:0; font-size:12px; color:var(--mute); border-bottom:1px solid #2e3036; padding:4px 2px; }
+  .tnote.ph { color:var(--faint); font-style:italic; }
+  .row .tnote { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .tnote.under { margin-top:8px; }
+  .pen { width:20px; height:20px; display:grid; place-items:center; border-radius:4px; color:var(--faint); font-size:12px; }
+  .pen.on { color:var(--gold); }
+  .shown { font-size:12px; color:var(--mute); margin-top:7px; }
+
+  /* overview */
+  .overview { padding:16px 16px 12px; }
+  .ov-head { margin-bottom:12px; padding-bottom:10px; border-bottom:1px solid var(--line); }
+  .ov-title { font-size:15px; font-weight:600; color:var(--gold-strong); }
+  .ov-bans { font-size:12px; color:var(--danger); margin-top:3px; }
+  .ov-rows { list-style:none; margin:0; padding:0; display:flex; flex-direction:column; gap:4px; }
+  .ov-row { display:grid; grid-template-columns:56px 160px auto 1fr; align-items:center; gap:12px; background:var(--panel-2); border-radius:8px; padding:5px 10px 5px 0; overflow:hidden; }
+  .ov-label { align-self:stretch; display:flex; flex-direction:column; align-items:center; justify-content:center; background:#2a2c32; line-height:1.1; }
+  .ov-label b { font-size:16px; }
+  .ov-label span { font-size:8.5px; text-transform:uppercase; letter-spacing:.06em; color:var(--mute); }
+  .ov-row.elite .ov-label { background:#2a2545; } .ov-row.elite .ov-label span { color:#b3a8f7; }
+  .ov-row.boss .ov-label { background:#3a2026; } .ov-row.boss .ov-label span { color:var(--danger); }
+  .ov-enemy { display:flex; align-items:center; gap:6px; font-size:12px; font-weight:600; }
+  .foe { width:26px; height:26px; border-radius:50%; overflow:hidden; background:#2a2c32; flex:none; }
+  .foe img { width:100%; height:100%; object-fit:cover; }
+  .ov-team { display:flex; gap:4px; align-items:center; }
+  .ov-team .p { width:40px; height:40px; }
+  .ov-tn { display:flex; flex-direction:column; width:5.6em; }
+  .ov-team-name { font-size:11.5px; color:var(--gold); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .ov-team-note { font-size:10.5px; color:var(--mute); line-height:1.25; }
+  .ov-note { font-size:11.5px; color:var(--mute); line-height:1.35; overflow-wrap:anywhere; }
+  .ov-note .tn { color:#b9a77f; }
+  .ov-note .sep { color:var(--faint); padding:0 4px; }
+  .ov-legend { margin-top:10px; padding:8px 10px; background:var(--panel-2); border-radius:8px; border:1px dashed #34363c; font-size:11.5px; }
+  .ov-legend b { color:var(--gold); font-size:11px; letter-spacing:.04em; display:block; margin-bottom:4px; }
+  .ov-legend div { color:var(--mute); } .ov-legend i { font-style:normal; color:var(--gold); }
+  .ov-foot { margin-top:10px; font-size:10px; color:var(--faint); text-align:right; }
+</style>
+</head>
+<body>
+  <h1>Team note: where it goes</h1>
+  <p class="lead">A team note is written once on the Roster page and follows the team to every stage it's on. Stage notes stay as they are. The example data: Team 4 is on both route branches (7A and 7B), so its note "Ult Ruan Mei first" would need typing twice today.</p>
+
+  <h2>1 · Roster page (team boxes)</h2>
+  <p class="lead">Each option is shown in the stacked view (wide box, like now) and the side-by-side view (narrow box).</p>
+  <div class="cols" id="roster"></div>
+
+  <h2>2 · Overview card (also what Copy image / Save PNG makes)</h2>
+  <p class="lead">Stage notes stay in their column. The question is where the team note shows. Shown one under another at real size so you can compare. In the image the team note is a slightly warmer grey than the stage note, so you can tell them apart without labels.</p>
+  <div class="ov-stack" id="overview"></div>
+
+<script>
+const P = '/icons/characters/';
+const face = (id, cls = 'p48') => id ? `<span class="p ${cls}"><img src="${P}${id}.png" alt=""></span>` : `<span class="p ${cls} empty"></span>`;
+const teams = [
+  { name:'Team 1', ids:[1310,1309,1303,1304], note:'Firefly needs E1 for 1-turn wave' },
+  { name:'Team 4', ids:[1212,1306,1308,1217], note:'', sel:true },
+  { name:'Team 5', ids:[1407,1402,null,null], note:'' },
+];
+
+// ---------- roster options ----------
+const rA = (t, narrow) => {
+  const note = t.note ? `<span class="tnote">${t.note}</span>` : `<span class="tnote ph">add a team note…</span>`;
+  return narrow
+    ? `<div class="spots">${t.ids.map(i => face(i,'p40')).join('')}</div><div class="tnote under${t.note ? '' : ' ph'}">${t.note || 'add a team note…'}</div>`
+    : `<div class="row"><div class="spots">${t.ids.map(i => face(i)).join('')}</div>${note}</div>`;
+};
+const rB = (t, narrow) => `<div class="spots">${t.ids.map(i => face(i, narrow ? 'p40' : 'p48')).join('')}</div><div class="tnote under${t.note ? '' : ' ph'}">${t.note || 'add a team note…'}</div>`;
+const rC = (t, narrow) => `<div class="spots">${t.ids.map(i => face(i, narrow ? 'p40' : 'p48')).join('')}</div>${t.note ? `<div class="shown">${t.note}</div>` : ''}`;
+const box = (t, body, narrow, pen) => `
+  <div class="team-box card${t.sel ? ' selected' : ''}">
+    <div class="head"><span class="name">${t.name}</span>${pen ? `<span class="pen${t.note ? ' on' : ''}" title="Team note">✎</span>` : ''}<span class="count">${t.ids.filter(Boolean).length}/4</span></div>
+    ${body(t, narrow)}
+  </div>`;
+const rosterOpt = (label, desc, body, pen, why) => `
+  <div>
+    <div class="opt-label">${label} <span>${desc}</span></div>
+    <div class="sub">Stacked view (wide box)</div>
+    <div class="stacked">${teams.map(t => box(t, body, false, pen)).join('')}</div>
+    <div class="sub">Side-by-side view (narrow box)</div>
+    <div class="side stacked">${teams.slice(0,2).map(t => box(t, body, true, pen)).join('')}</div>
+    <div class="why">${why}</div>
+  </div>`;
+document.getElementById('roster').innerHTML =
+  rosterOpt('A', '· beside the portraits (my pick)', rA, false,
+    '<b>+</b> Uses the empty space on the right; the wide box doesn\'t get taller.<br><b>−</b> Only ~100px there: long notes are cut with "…" (full text when you click in). In the narrow view it drops under the portraits.') +
+  rosterOpt('B', '· always under the portraits', rB, false,
+    '<b>+</b> Same in both views, room for the full 60 characters.<br><b>−</b> Every box gets one line taller, even with no note.') +
+  rosterOpt('C', '· ✎ button, text only when set', rC, true,
+    '<b>+</b> Nothing extra until you write a note; clean when empty.<br><b>−</b> Harder to discover (an icon, not a box), and one more click to edit.');
+
+// ---------- overview options ----------
+const tn = { 'Team 1':'Firefly needs E1 for 1-turn wave', 'Team 4':'Ult Ruan Mei first' };
+const stages = [
+  { id:'1', type:'normal', enemy:'Normal wave', icon:'/icons/normal-wave.png', team:'Team 1', ids:[1310,1309,1303,1304], note:'' },
+  { id:'3', type:'elite', enemy:'Argenti', icon:'/enemies/argenti.webp', team:'Team 2', ids:[1501,1413,1502,1415], note:'Save ult for wave 2' },
+  { id:'7A', type:'elite', enemy:'Sam', icon:'/enemies/sam.webp', team:'Team 4', ids:[1212,1306,1308,1217], note:'Break left first' },
+  { id:'7B', type:'elite', enemy:'Cocolia', icon:'/enemies/cocolia.webp', team:'Team 4', ids:[1212,1306,1308,1217], note:'' },
+  { id:'9', type:'boss', enemy:'Ichor Memosprite', icon:'/enemies/ichor-memosprite.webp', team:'Team 3', ids:[1407,1402,1401,1409], note:'' },
+];
+const joined = s => {
+  const a = tn[s.team], b = s.note;
+  return [a && `<span class="tn">${a}</span>`, b].filter(Boolean).join('<span class="sep">·</span>');
+};
+const ovCard = mode => `
+  <div class="overview card">
+    <div class="ov-head"><div class="ov-title">Isee's Odyssey · Period 1</div><div class="ov-bans">Banned: Imaginary, The Hunt</div></div>
+    <ol class="ov-rows">${stages.map(s => `
+      <li class="ov-row ${s.type}">
+        <div class="ov-label"><b>${s.id}</b><span>${s.type}</span></div>
+        <div class="ov-enemy"><span class="foe"><img src="${s.icon}" alt=""></span><span>${s.enemy}</span></div>
+        <div class="ov-team"><span class="ov-tn"><span class="ov-team-name">${s.team}</span>${mode === 'B' && tn[s.team] ? `<span class="ov-team-note">${tn[s.team]}</span>` : ''}</span>${s.ids.map(i => face(i,'')).join('')}</div>
+        <div class="ov-note">${mode === 'A' ? joined(s) : s.note}</div>
+      </li>`).join('')}
+    </ol>
+    ${mode === 'C' ? `<div class="ov-legend"><b>TEAM NOTES</b>${Object.entries(tn).map(([k,v]) => `<div><i>${k}</i> · ${v}</div>`).join('')}</div>` : ''}
+    <div class="ov-foot">Made with Isee's Odyssey Planner · unofficial fan tool</div>
+  </div>`;
+const ovOpt = (label, desc, mode, why) => `<div><div class="opt-label">${label} <span>${desc}</span></div>${ovCard(mode)}<div class="why">${why}</div></div>`;
+document.getElementById('overview').innerHTML =
+  ovOpt('A', '· joined in the note column (my pick)', 'A',
+    '<b>+</b> Reads as one note per row; layout unchanged.<br><b>−</b> A team on several stages repeats its note (see 7A / 7B).') +
+  ovOpt('B', '· under the team name', 'B',
+    '<b>+</b> Team note sits with the team, stage note stays separate.<br><b>−</b> Squeezed into a narrow column; long notes wrap into 3 lines and make the row taller.') +
+  ovOpt('C', '· "Team notes" list at the bottom', 'C',
+    '<b>+</b> Each team note shows once; rows unchanged.<br><b>−</b> You have to look down and match team names to read it.');
+</script>
+</body>
+</html>
