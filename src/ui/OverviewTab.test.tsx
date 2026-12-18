@@ -249,3 +249,12 @@ test('each stage row shows its team name', () => {
   expect(within(rows[1]).getByText('Wave clear')).toBeInTheDocument()
   expect(within(rows[2]).queryByText(/Team/)).toBeNull()
 })
+test('each row joins the team note and the stage note: "team · stage"; either alone when the other is empty', () => {
+  const p = withStages(fxPlan({ roster: fxIds(8), teamNotes: ['Ult first'] }), { '1': 0, '2': 0, '3': 1 })
+  setupOverview({ ...p, notes: { '1': 'Break left', '3': 'AoE' } })
+  const rows = within(screen.getByRole('list', { name: 'Stages in route order' })).getAllByRole('listitem')
+  expect(rows[0].querySelector('.ov-note')).toHaveTextContent('Ult first·Break left')
+  expect(rows[1].querySelector('.ov-note')).toHaveTextContent(/^Ult first$/)
+  expect(rows[2].querySelector('.ov-note')).toHaveTextContent(/^AoE$/)
+  expect(within(rows[0]).getByText('Ult first')).toHaveClass('ov-team-note')
+})

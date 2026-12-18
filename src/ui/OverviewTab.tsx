@@ -1,6 +1,6 @@
 import { toBlob, toPng } from 'html-to-image'
 import { useMemo, useRef, useState } from 'react'
-import { teamName } from '../plan/plan'
+import { teamName, teamNote } from '../plan/plan'
 import { encodePlan, shareUrl } from '../plan/share'
 import { loadShowBench, saveShowBench } from '../plan/storage'
 import { createShortLink } from '../plan/shortLink'
@@ -130,7 +130,12 @@ export default function OverviewTab(props: TabProps & { problems?: Problem[] }) 
                   return id ? face(id, s.id) : <span key={i} className="ov-empty" />
                 })}
               </div>
-              <div className="ov-note">{plan.notes[s.id]}</div>
+              <div className="ov-note">{(() => {
+                const t = plan.stageTeams[s.id]
+                const tn = t != null ? teamNote(plan, t) : ''
+                const sn = plan.notes[s.id] ?? ''
+                return <>{tn && <span className="ov-team-note">{tn}</span>}{tn && sn && <span className="ov-sep">·</span>}{sn}</>
+              })()}</div>
             </li>
           ))}
         </ol>
