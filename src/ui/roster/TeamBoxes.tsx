@@ -1,7 +1,7 @@
 import { useDraggable, useDroppable } from '@dnd-kit/core'
-import { useState, type ReactNode } from 'react'
+import { useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import type { Catalog, Period } from '../../data/types'
-import { TEAM_NAME_MAX, teamName, type Plan } from '../../plan/plan'
+import { NOTE_MAX, TEAM_NAME_MAX, teamName, teamNote, type Plan } from '../../plan/plan'
 import type { OwnedMap } from '../../plan/storage'
 import { eidolonFor, showTrial } from '../eidolon'
 import Portrait from '../Portrait'
@@ -27,6 +27,24 @@ interface Props {
   onSelect: (team: number | null) => void
   onRemove: (charId: string) => void
   onRename: (team: number, name: string) => void
+  onTeamNote: (team: number, text: string) => void
+}
+
+/** The team's note, beside the portraits. Grows to fit its text (never an inner scrollbar); Enter adds no new line. */
+function TeamNote({ team, value, onChange }: { team: number; value: string; onChange: (team: number, text: string) => void }) {
+  const ref = useRef<HTMLTextAreaElement>(null)
+  // Fallback for browsers without CSS field-sizing: size the box to its text.
+  useLayoutEffect(() => {
+    const el = ref.current
+    if (!el || CSS.supports?.('field-sizing', 'content')) return
+    el.style.height = 'auto'
+    el.style.height = `${el.scrollHeight}px`
+  }, [value])
+  return (
+    <textarea ref={ref} className="team-note" rows={1} maxLength={NOTE_MAX} placeholder="add a team note…"
+      aria-label={`Team ${team + 1} note`} value={value} onChange={e => onChange(team, e.target.value)}
+      onKeyDown={e => { if (e.key === 'Enter') e.preventDefault() }} />
+  )
 }
 
 /** The team's name: click to rename (Enter or leaving the field saves, Escape cancels, blank = "Team N"). */
@@ -51,7 +69,7 @@ function TeamName({ plan, team, onRename }: { plan: Plan; team: number; onRename
 }
 
 /** The team boxes on the Roster tab: select a box, tap a spot to take its character out. */
-export default function TeamBoxes({ plan, period, catalog, owned, notOwned, selected, onSelect, onRemove, onRename }: Props) {
+export default function TeamBoxes({ plan, period, catalog, owned, notOwned, selected, onSelect, onRemove, onRename, onTeamNote }: Props) {
   return (
     <div className="team-boxes">
       {plan.teams.map((box, t) => {
@@ -59,7 +77,7 @@ export default function TeamBoxes({ plan, period, catalog, owned, notOwned, sele
         const on = selected === t
         return (
           <div key={t} role="group" aria-label={`Team ${n}`} className={`team-box card${on ? ' selected' : ''}`}
-            onClick={e => { if (!(e.target as HTMLElement).closest('.spot, button, input')) onSelect(on ? null : t) }}>
+            onClick={e => { if (!(e.target as HTMLElement).closest('.spot, button, input, textarea')) onSelect(on ? null : t) }}>
             <div className="team-head-row">
               <TeamName plan={plan} team={t} onRename={onRename} />
               <button type="button" className="team-head" aria-pressed={on} aria-label={`Select team ${n}`}
@@ -67,6 +85,7 @@ export default function TeamBoxes({ plan, period, catalog, owned, notOwned, sele
                 <span className="muted">{box.filter(Boolean).length}/{box.length}</span>
               </button>
             </div>
+            <div className="team-body">
             <div className="spots">
               {box.map((id, s) => {
                 if (!id) return <Spot key={s} team={t} spot={s} charId={null}><div role="button" tabIndex={-1} className="spot empty" aria-label={`Team ${n} spot ${s + 1}, empty`} onClick={() => onSelect(t)} /></Spot>
@@ -82,6 +101,8 @@ export default function TeamBoxes({ plan, period, catalog, owned, notOwned, sele
                     onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onRemove(id) } }} /></Spot>
                 )
               })}
+            </div>
+            <TeamNote team={t} value={teamNote(plan, t)} onChange={onTeamNote} />
             </div>
           </div>
         )

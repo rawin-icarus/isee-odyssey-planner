@@ -116,6 +116,22 @@ test('clicking a team name lets you rename it; clearing it brings back the defau
   await user.keyboard('{Enter}')
   expect(screen.getByRole('button', { name: 'Rename team 2' })).toHaveTextContent('Team 2')
 })
+test('each team box has a note field beside the portraits; typing saves it, spaces and all', async () => {
+  const user = setup(['kafka'])
+  const note = screen.getByRole('textbox', { name: 'Team 2 note' })
+  expect(note).toHaveAttribute('maxLength', '60')
+  expect(note).toHaveAttribute('placeholder', 'add a team note…')
+  await user.type(note, 'Ult Ruan Mei first')
+  expect(note).toHaveValue('Ult Ruan Mei first')
+})
+test('clicking or typing in a team note does not select the team, and Enter adds no new line', async () => {
+  const user = setup(['kafka'])
+  const note = screen.getByRole('textbox', { name: 'Team 1 note' })
+  await user.click(note)
+  await user.type(note, 'a b{Enter}c')
+  expect(note).toHaveValue('a bc')
+  expect(screen.getByRole('button', { name: 'Select team 1' })).toHaveAttribute('aria-pressed', 'false')
+})
 test('Escape cancels a rename', async () => {
   const user = setup(['kafka'])
   await user.click(screen.getByRole('button', { name: 'Rename team 1' }))

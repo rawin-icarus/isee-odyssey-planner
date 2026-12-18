@@ -191,7 +191,8 @@ export default function RosterTab({ period, catalog, allCharacters, plan, dispat
       <TeamBoxes plan={plan} period={period} catalog={catalog} owned={owned}
         notOwned={id => id !== plan.friend && !period.trials.includes(id) && !ownedIds.has(id)}
         selected={selTeam} onSelect={setSelTeam} onRemove={remove}
-        onRename={(team, name) => dispatch({ type: 'renameTeam', team, name })} />
+        onRename={(team, name) => dispatch({ type: 'renameTeam', team, name })}
+        onTeamNote={(team, text) => dispatch({ type: 'setTeamNote', team, text })} />
       </div>
   )
   const charsCol = (
