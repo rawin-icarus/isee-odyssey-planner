@@ -152,7 +152,9 @@ code, kbd { background: #2a2c32; border-radius: 4px; padding: 0 5px; font-family
 .team-note:hover { border-bottom-color: var(--line); }
 .team-note:focus { outline: none; border-bottom-color: var(--gold); color: var(--text); }
 .team-note::placeholder { color: var(--faint); font-style: italic; }
-@media (max-width: 560px) { .team-body { flex-wrap: wrap; } .team-note { flex-basis: 100%; } }
+/* The note needs ~120px beside the portraits to fit 60 characters in 3 lines; narrower boxes put it under them. */
+.team-box { container-type: inline-size; }
+@container (max-width: 379px) { .team-body { flex-wrap: wrap; row-gap: 6px; } .team-note { flex-basis: 100%; } }
 .team-box .spot { cursor: pointer; }
 .spot.empty { width: 48px; height: 48px; border: 1px dashed #44464f; border-radius: 8px; }
 .spot-wrap { border-radius: 9px; touch-action: manipulation; }
