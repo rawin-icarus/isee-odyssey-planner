@@ -30,8 +30,11 @@ export default function PathMenu({ current, paths, catalog, period, onPick }: Pr
   useLayoutEffect(() => {
     if (!open || !btn.current) return
     const r = btn.current.getBoundingClientRect()
-    setAt({ left: Math.max(8, Math.min(r.left - 8, window.innerWidth - 220)), top: r.bottom + 6 })
-  }, [open])
+    // Open upward when the list wouldn't fit below the badge.
+    const h = list.current?.offsetHeight ?? paths.length * 32 + 8
+    const top = r.bottom + 6 + h > window.innerHeight - 8 && r.top - 6 - h >= 8 ? r.top - 6 - h : r.bottom + 6
+    setAt({ left: Math.max(8, Math.min(r.left - 8, window.innerWidth - 220)), top })
+  }, [open, paths.length])
 
   useEffect(() => {
     if (!open) return
