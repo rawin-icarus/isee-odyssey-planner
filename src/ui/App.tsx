@@ -29,7 +29,8 @@ function Planner() {
           onSave={planner.saveShared} onLeave={planner.leaveShared} />
       )}
       <main key={tab} className="panel-area" role="tabpanel">
-        {tab === 'roster' && <RosterTab {...tabProps} onNext={() => { setTab('stages'); scrollTo(0, 0) }} />}
+        {tab === 'roster' && <RosterTab {...tabProps} onNext={() => { setTab('stages'); scrollTo(0, 0) }}
+          onMyCharacters={planner.viewing === 'own' ? () => setMyChars(true) : undefined} />}
         {tab === 'stages' && <StagesTab {...tabProps} problems={planner.problems} onNext={() => { setTab('overview'); scrollTo(0, 0) }} />}
         {tab === 'overview' && <OverviewTab {...tabProps} problems={planner.problems} />}
       </main>

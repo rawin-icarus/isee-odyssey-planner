@@ -287,3 +287,20 @@ describe('hide banned', () => {
     expect(localStorage.getItem('iop.hideBanned.v1')).toBeNull()
   })
 })
+test('"+ Add / edit" after Hide banned opens My characters; only in Your characters, only when given', async () => {
+  const onMyCharacters = vi.fn()
+  render(
+    <Harness owned={ownedOf(['kafka'])} initial={fxPlan()}>
+      {api => <RosterTab period={fx.period} catalog={fx.catalog} allCharacters={fx.chars} {...api} onMyCharacters={onMyCharacters} />}
+    </Harness>,
+  )
+  const buttons = screen.getAllByRole('button', { name: '+ Add / edit' })
+  expect(buttons).toHaveLength(1)
+  expect(buttons[0]).toHaveAttribute('title', 'Opens My characters: tick what you own, set Eidolons or import from HoYoLAB')
+  await userEvent.click(buttons[0])
+  expect(onMyCharacters).toHaveBeenCalledTimes(1)
+})
+test('no "+ Add / edit" button without onMyCharacters (viewing a shared plan)', () => {
+  setup(['kafka'])
+  expect(screen.queryByRole('button', { name: '+ Add / edit' })).toBeNull()
+})

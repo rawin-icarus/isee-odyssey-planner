@@ -9,10 +9,12 @@ export function applyFilter(chars: Character[], f: FilterState): Character[] {
   return chars.filter(c => (!f.element || c.element === f.element) && (!f.path || c.path === f.path) && (!q || c.name.toLowerCase().includes(q)))
 }
 
-export default function Filters({ value, onChange, placeholder = 'Search characters…', characters = allCharacters, hideBanned }:
+export default function Filters({ value, onChange, placeholder = 'Search characters…', characters = allCharacters, hideBanned, onAddEdit }:
   { value: FilterState; onChange: (f: FilterState) => void; placeholder?: string; characters?: Character[]
     /** Shows a "Hide banned" chip at the end of the row when given. */
-    hideBanned?: { on: boolean; onToggle: () => void } }) {
+    hideBanned?: { on: boolean; onToggle: () => void }
+    /** Shows a "+ Add / edit" chip at the end of the row (opens My characters) when given. */
+    onAddEdit?: () => void }) {
   // A path gets a filter once a released character has it (a new path with only upcoming characters waits for its patch).
   const paths = PATHS.filter(p => characters.some(c => c.path === p && !c.preview))
   return (
@@ -40,6 +42,10 @@ export default function Filters({ value, onChange, placeholder = 'Search charact
               Hide banned
             </button>
           </>
+        )}
+        {onAddEdit && (
+          <button type="button" className="chip chip-text chip-action" onClick={onAddEdit}
+            title="Opens My characters: tick what you own, set Eidolons or import from HoYoLAB">+ Add / edit</button>
         )}
       </div>
     </div>

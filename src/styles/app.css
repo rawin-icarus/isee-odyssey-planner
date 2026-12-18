@@ -90,6 +90,8 @@ a { color: var(--gold); }
 .chip.on img { opacity: 1; }
 .chip-text { width: auto; padding: 0 10px; font-size: 12px; color: var(--mute); font-family: inherit; }
 .chip-text:hover, .chip-text.on { color: var(--text); }
+.chip-action { color: var(--gold); border-color: rgba(217, 182, 110, .35); }
+.chip-action:hover { color: var(--gold-strong); border-color: var(--gold); }
 .chip-sep { width: 1px; height: 18px; background: var(--line); margin: 0 4px; }
 
 /* ---------- dialog ---------- */

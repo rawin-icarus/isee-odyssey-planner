@@ -36,11 +36,13 @@ export interface TabProps {
   period: Period; catalog: Catalog; allCharacters: Character[]
   plan: Plan; dispatch: (a: PlanAction) => void; owned: OwnedMap; ownedIds: Set<string>
   onNext?: () => void
+  /** Opens My characters (only given while on your own plan). */
+  onMyCharacters?: () => void
 }
 
 const byRarityThenName = (a: Character, b: Character) => b.rarity - a.rarity || a.name.localeCompare(b.name)
 
-export default function RosterTab({ period, catalog, allCharacters, plan, dispatch, owned, ownedIds, onNext }: TabProps) {
+export default function RosterTab({ period, catalog, allCharacters, plan, dispatch, owned, ownedIds, onNext, onMyCharacters }: TabProps) {
   const toast = useToast()
   const [filter, setFilter] = useState(noFilter)
   const [picking, setPicking] = useState(false)
@@ -262,7 +264,7 @@ export default function RosterTab({ period, catalog, allCharacters, plan, dispat
       <section>
         <h3 className="sec-title">Your characters</h3>
         {Object.keys(owned).length === 0 && <p className="muted">No characters yet. Open “My characters” at the top to tick the ones you own or import them from HoYoLAB.</p>}
-        <Filters value={filter} onChange={setFilter} hideBanned={hideChip('mine')} />
+        <Filters value={filter} onChange={setFilter} hideBanned={hideChip('mine')} onAddEdit={onMyCharacters} />
         <GridDrop><div className="tile-grid">{mine.map(c => draggable(c, tile(c, () => toggle(c.id, true), inAs(c.id, true), isTrialCopy(c.id) ? 'own' : undefined), true))}</div></GridDrop>
       </section>
 
