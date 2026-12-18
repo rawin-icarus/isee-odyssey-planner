@@ -111,6 +111,15 @@ test('a renamed team shows its name on the stage card', () => {
   setup(withStages(fxPlan({ roster: ['kafka'], teamNames: ['Boss DPS'] }), { '1': 0 }))
   expect(within(card('1')).getByText('Boss DPS')).toBeInTheDocument()
 })
+test('a stage shows its team note above the stage note, read-only; stages without that team do not', () => {
+  setup(withStages(fxPlan({ roster: ['kafka'], teamNotes: ['Ult Ruan Mei first'] }), { '1': 0, '2': 0 }))
+  for (const s of ['1', '2']) {
+    const tn = within(card(s)).getByText('Ult Ruan Mei first')
+    expect(tn.closest('[title]')).toHaveAttribute('title', 'Team note: edit it on the Roster tab')
+  }
+  expect(within(card('3')).queryByText('Ult Ruan Mei first')).toBeNull()
+  expect(within(card('1')).getByRole('textbox', { name: 'Note for stage 1' })).toHaveValue('')
+})
 test('clicking a placed character or a pool character changes nothing', async () => {
   const user = setup(withStages(fxPlan({ roster: ['kafka', 'ff'] }), { '1': 0 }))
   await user.click(slot('1', 0))

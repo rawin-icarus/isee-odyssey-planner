@@ -1,7 +1,7 @@
 import { useDraggable, useDroppable } from '@dnd-kit/core'
 import type { Catalog, Period, Stage } from '../../data/types'
 import type { Plan, PlanAction } from '../../plan/plan'
-import { NOTE_MAX, teamName } from '../../plan/plan'
+import { NOTE_MAX, teamName, teamNote } from '../../plan/plan'
 import type { OwnedMap } from '../../plan/storage'
 import { problemsFor, type Problem } from '../../rules/problems'
 import type { SlotRef } from '../../rules/stages'
@@ -108,8 +108,13 @@ export default function StageCard({ stage, played, plan, period, catalog, owned,
           <Slot key={i} stage={stage} index={i} charId={slots[i] ?? null} catalog={catalog} period={period} plan={plan} owned={owned}
             problems={problems} onTap={onTapSlot} teamIn={justPlaced} />
         ))}
-        <input className="note" aria-label={`Note for stage ${stage.id}`} placeholder="add a note…" maxLength={NOTE_MAX}
-          value={plan.notes[stage.id] ?? ''} onChange={e => dispatch({ type: 'setNote', stageId: stage.id, text: e.target.value })} />
+        <div className="stage-notes">
+          {team !== null && teamNote(plan, team) && (
+            <div className="stage-team-note" title="Team note: edit it on the Roster tab"><span className="tag">Team</span><span>{teamNote(plan, team)}</span></div>
+          )}
+          <input className="note" aria-label={`Note for stage ${stage.id}`} placeholder="add a note…" maxLength={NOTE_MAX}
+            value={plan.notes[stage.id] ?? ''} onChange={e => dispatch({ type: 'setNote', stageId: stage.id, text: e.target.value })} />
+        </div>
       </div>
     </article>
   )
