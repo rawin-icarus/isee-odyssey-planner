@@ -1,7 +1,7 @@
 # Team note (short design), 18/12/2026
 
 ## Why
-Notes exist only per stage. A team can sit on several stages (for example both route branches 7A/7B), so a note about the team itself ("Ult Ruan Mei first", "needs E1") has to be typed on every stage. A team note is written once and follows the team.
+Notes exist only per stage. A team can sit on two stages (each character has 2 uses), or on both route branches 7A/7B while you plan either path, so a note about the team itself ("Ult Ruan Mei first", "needs E1") has to be typed on every stage. A team note is written once and follows the team.
 
 ## Goals / non-goals
 - Goal: one note per team box, shown wherever that team appears. Long notes are never cut.

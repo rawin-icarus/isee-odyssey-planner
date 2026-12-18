@@ -154,7 +154,7 @@ const ovCard = mode => `
 const ovOpt = (label, desc, mode, why) => `<div><div class="opt-label">${label} <span>${desc}</span></div>${ovCard(mode)}<div class="why">${why}</div></div>`;
 document.getElementById('overview').innerHTML =
   ovOpt('A', '· joined in the note column (my pick)', 'A',
-    '<b>+</b> Reads as one note per row; layout unchanged.<br><b>−</b> A team on several stages repeats its note (see 7A / 7B).') +
+    '<b>+</b> Reads as one note per row; layout unchanged.<br><b>−</b> A team on 2 stages shows its note twice (see 7A / 7B).') +
   ovOpt('B', '· under the team name', 'B',
     '<b>+</b> Team note sits with the team, stage note stays separate.<br><b>−</b> Squeezed into a narrow column; long notes wrap into 3 lines and make the row taller.') +
   ovOpt('C', '· "Team notes" list at the bottom', 'C',
