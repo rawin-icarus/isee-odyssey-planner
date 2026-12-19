@@ -5,9 +5,11 @@ import { rosterCount, layoutOf } from '../rules/roster'
 
 export type TabId = 'roster' | 'stages' | 'overview'
 
-interface Props { planner: Planner; tab: TabId; onTab: (t: TabId) => void; onMyCharacters: () => void }
+interface Props { planner: Planner; tab: TabId; onTab: (t: TabId) => void; onMyCharacters: () => void
+  /** NEW badge by the period dropdown; onPeriodMenu fires when the dropdown is used. */
+  newBadge: boolean; onPeriodMenu: () => void }
 
-export default function Header({ planner, tab, onTab, onMyCharacters }: Props) {
+export default function Header({ planner, tab, onTab, onMyCharacters, newBadge, onPeriodMenu }: Props) {
   const { period, basePeriod, periods, plan, dispatch, setPeriodId } = planner
   const max = layoutOf(plan, period).roster
   const tabs: [TabId, string][] = [
@@ -26,10 +28,11 @@ export default function Header({ planner, tab, onTab, onMyCharacters }: Props) {
         ))}
       </nav>
       <div className="period">
-        <select aria-label="Challenge period" value={plan.bans ? CUSTOM_ID : period.id} onChange={e => setPeriodId(e.target.value)}>
+        <select aria-label="Challenge period" value={plan.bans ? CUSTOM_ID : period.id} onPointerDown={onPeriodMenu} onChange={e => { onPeriodMenu(); setPeriodId(e.target.value) }}>
           {periods.map(p => <option key={p.id} value={p.id}>{p.name}</option>)}
           <option value={CUSTOM_ID}>Custom bans</option>
         </select>
+        {newBadge && <span className="new-badge" title="New in this menu: Custom bans">NEW</span>}
         <span className={`status ${period.status}`}>{period.status.toUpperCase()}</span>
         <span className="banned-label">Banned:</span>
         {period.bannedElements.map(e => (

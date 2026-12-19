@@ -100,3 +100,9 @@ The footer's "Send feedback" link opens a form. Each message is emailed to you (
 - Look up a code: `npx wrangler d1 execute isee-share --remote --command "SELECT * FROM links WHERE code='abcd1234'"`
 - Delete one: `npx wrangler d1 execute isee-share --remote --command "DELETE FROM links WHERE code='abcd1234'"`
 - New table changes go in `migrations/`; apply with `npx wrangler d1 migrations apply isee-share --remote`.
+
+## 7. What's new card
+
+Returning players see a small "What's new" card once, until they close it. First-time visitors don't.
+
+To announce something: edit the text in `src/ui/WhatsNew.tsx` and change `NEWS_ID` to today's date. The "Try it" button opens Custom bans (`onTry` in `src/ui/App.tsx`); change or remove it if the news is about something else.

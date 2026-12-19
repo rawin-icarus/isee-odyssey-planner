@@ -86,3 +86,13 @@ export function loadHideAssigned(): boolean {
 export function saveHideAssigned(on: boolean) {
   write(HIDE_ASSIGNED_KEY, on)
 }
+
+/** Id of the last "What's new" card this player closed (or that was out before their first visit). */
+const NEWS_KEY = 'iop.newsSeen.v1'
+export const loadNewsSeen = (id: string) => read(NEWS_KEY) === id
+export const saveNewsSeen = (id: string) => write(NEWS_KEY, id)
+
+/** The NEW badge next to the period dropdown, until it has been opened once. */
+const PERIOD_MENU_KEY = 'iop.periodMenuSeen.v1'
+export const loadPeriodMenuSeen = () => read(PERIOD_MENU_KEY) === true
+export const savePeriodMenuSeen = () => write(PERIOD_MENU_KEY, true)
