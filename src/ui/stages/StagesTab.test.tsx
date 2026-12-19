@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, within } from '@testing-library/react'
+import { act, fireEvent, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import type { Period } from '../../data/types'
 import type { Plan } from '../../plan/plan'
@@ -218,5 +218,82 @@ test('an empty team row cannot be picked', async () => {
   await user.click(selectStage('1'))
   await user.click(teamRow(3))
   expect(slot('1', 0)).toHaveAccessibleName(/empty/)
+  expect(pool().getByText('Choose a team for Stage 1')).toBeInTheDocument()
+})
+
+// ---------- trading one character between two stages ----------
+const twoTeams = () => withStages(fxPlan({ roster: fxIds(8) }), { '1': 0, '2': 0, '3': 1 })
+/** Drags with the mouse; jsdom has no layout, so each slot gets a made-up box to land on. */
+async function dragSlot(from: HTMLElement, to: HTMLElement, pointerType = 'mouse') {
+  const spy = vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (this: HTMLElement) {
+    const all = [...document.querySelectorAll('.slot')]
+    const i = all.findIndex(s => s === this || s.firstElementChild === this)
+    return i === -1 ? new DOMRect(0, -500, 10, 10) : new DOMRect((i % 4) * 100, Math.floor(i / 4) * 100, 50, 50)
+  })
+  const mid = (el: HTMLElement) => { const r = el.closest<HTMLElement>('.slot')!.getBoundingClientRect(); return { clientX: r.x + 25, clientY: r.y + 25 } }
+  const a = mid(from), b = mid(to)
+  fireEvent.pointerDown(from, { isPrimary: true, button: 0, pointerType, ...a })
+  fireEvent.pointerMove(document, { isPrimary: true, clientX: a.clientX + 10, clientY: a.clientY })
+  await act(() => new Promise(r => setTimeout(r, 20)))
+  fireEvent.pointerMove(document, { isPrimary: true, ...b })
+  await act(() => new Promise(r => setTimeout(r, 20)))
+  const lifted = document.querySelector('.drag-overlay') !== null
+  fireEvent.pointerUp(document, { isPrimary: true, ...b })
+  await act(() => new Promise(r => setTimeout(r, 80)))
+  spy.mockRestore()
+  return lifted
+}
+
+test('dragging a character onto one on another stage trades them on those two stages only', async () => {
+  setup(twoTeams())
+  await dragSlot(slot('3', 2), slot('1', 1))
+  expect(slot('1', 1)).toHaveAccessibleName(/c07-name.*in for c02-name/)
+  expect(slot('3', 2)).toHaveAccessibleName(/c02-name.*in for c07-name/)
+  expect(slot('2', 1)).toHaveAccessibleName(/: c02-name$/)
+  expect(slot('1', 1).closest('.slot')).toHaveClass('swapped')
+  expect(slot('1', 0).closest('.slot')).not.toHaveClass('swapped')
+  expect(within(card('1')).getByText('edited')).toBeInTheDocument()
+  expect(within(card('2')).queryByText('edited')).toBeNull()
+  expect(screen.getByText('Swapped c07-name and c02-name on stages 3 and 1')).toBeInTheDocument()
+})
+test('Reset puts the team back on that stage and goes away', async () => {
+  const user = setup(twoTeams())
+  await dragSlot(slot('3', 2), slot('1', 1))
+  await user.click(screen.getByRole('button', { name: 'Reset stage 1 to Team 1' }))
+  expect(slot('1', 1)).toHaveAccessibleName(/: c02-name/)
+  expect(screen.queryByRole('button', { name: 'Reset stage 1 to Team 1' })).toBeNull()
+  expect(screen.getByRole('button', { name: 'Reset stage 3 to Team 2' })).toBeInTheDocument()
+  expect(pool().queryByText(/Choose a team/)).toBeNull()
+})
+test('a trade that cannot happen says why and changes nothing', async () => {
+  setup(twoTeams())
+  await dragSlot(slot('1', 0), slot('2', 1))
+  expect(screen.getByText('c01-name is already on stage 2')).toBeInTheDocument()
+  await dragSlot(slot('1', 0), slot('4', 0))
+  expect(screen.getByText('Put a team on stage 4 first')).toBeInTheDocument()
+  expect(screen.queryByText('edited')).toBeNull()
+})
+test('dropping a character back on their own stage does nothing', async () => {
+  setup(twoTeams())
+  await dragSlot(slot('1', 0), slot('1', 1))
+  expect(slot('1', 0)).toHaveAccessibleName(/c01-name/)
+  expect(screen.queryByText('edited')).toBeNull()
+})
+test('a quick touch swipe on a character does not lift it, so the page can scroll', async () => {
+  setup(twoTeams())
+  expect(await dragSlot(slot('3', 2), slot('1', 1), 'touch')).toBe(false)
+  expect(screen.queryByText('edited')).toBeNull()
+})
+test('after a trade, dragging in the team list still places the whole, unchanged team', async () => {
+  const user = setup(twoTeams())
+  await dragSlot(slot('3', 2), slot('1', 1))
+  await user.click(screen.getByRole('button', { name: 'Place team 1' }))
+  await user.click(selectStage('4'))
+  fxIds(4).forEach((id, i) => expect(slot('4', i)).toHaveAccessibleName(new RegExp(`: ${id}-name`)))
+  expect(within(card('4')).queryByText('edited')).toBeNull()
+})
+test('tapping a filled slot still opens the team picker', async () => {
+  const user = setup(twoTeams())
+  await user.click(slot('1', 1))
   expect(pool().getByText('Choose a team for Stage 1')).toBeInTheDocument()
 })

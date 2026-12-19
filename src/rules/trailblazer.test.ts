@@ -61,3 +61,17 @@ test('an old plan with two Trailblazers loads with one problem on the second', (
     .filter(p => p.kind === 'twoTrailblazers')
   expect(problems).toEqual([{ kind: 'twoTrailblazers', charId: '8010', message: 'Only one Trailblazer per roster' }])
 })
+test('changing the Trailblazer path keeps them where they were traded to on a single stage', () => {
+  const start = placed()
+  const tb = start.roster.find(id => id.startsWith('80'))!
+  const stageId = Object.keys(start.slots).find(s => start.slots[s].includes(tb))!
+  const other = Object.keys(start.slots).find(s => start.stageTeams[s] === null)!
+  // A second team on another stage to trade with.
+  const spare = start.teams.findIndex(box => box.every(id => id === null))
+  const two = reduce(start, { type: 'placeTeam', team: spare, stageId: other })
+  const moved = reduce(two, { type: 'swapSlots', from: { stageId, slot: start.slots[stageId].indexOf(tb) }, to: { stageId: other, slot: 0 } })
+  expect(moved.slots[other][0]).toBe(tb)
+  const next = reduce(moved, { type: 'setTrailblazerPath', to: '8010' })
+  expect(next.slots[other][0]).toBe('8010')
+  expect(next.slots[stageId]).toEqual(moved.slots[stageId])
+})

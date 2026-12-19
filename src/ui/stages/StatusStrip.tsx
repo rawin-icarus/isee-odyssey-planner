@@ -24,7 +24,7 @@ export default function StatusStrip({ status, problemCount, notOwnedCount = 0, c
         <button type="button" className="btn small ghost clear-stages"
           onClick={onClear}>Clear stages</button>
       )}
-      <span className="hint">Tap a stage to choose its team, or drag a team from the pool onto a stage. A stage always shows its team: change teams on the Roster tab.</span>
+      <span className="hint">Tap a stage to choose its team, or drag a team from the pool onto a stage. To swap one character, drag them onto a character on another stage: only those two stages change.</span>
     </div>
   )
 }

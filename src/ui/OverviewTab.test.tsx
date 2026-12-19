@@ -265,3 +265,12 @@ test('a team note of only spaces adds no stray separator to the overview row', (
   expect(rows[0].querySelector('.ov-note')).toHaveTextContent(/^Break left$/)
   expect(rows[0].querySelector('.ov-sep')).toBeNull()
 })
+test('a stage with a traded character shows the real lineup and says edited', () => {
+  const stageSwaps = { '1': [{ out: 'c02', in: 'c05' }] }
+  setupOverview(withStages({ ...fxPlan({ roster: fxIds(5) }), stageSwaps }, { '1': 0, '2': 0 }))
+  const row = (n: string) => within(screen.getByRole('listitem', { name: `Stage ${n}` }))
+  expect(row('1').getByRole('img', { name: /c05-name/ })).toBeInTheDocument()
+  expect(row('1').queryByRole('img', { name: /c02-name/ })).toBeNull()
+  expect(row('1').getByText('edited')).toBeInTheDocument()
+  expect(row('2').queryByText('edited')).toBeNull()
+})

@@ -15,8 +15,8 @@
 - Scrolling on a phone with a finger on a portrait; tapping a slot still opens the picker.
 
 ## Tasks
-- [ ] **1. Rules** · create `src/plan/swaps.ts` (`StageSwap`, `StageSwaps`, `applySwaps(box, swaps)`, `readSwaps(raw)`, `cleanSwaps(plan)`, `renameInSwaps(swaps, from, to)`); modify `src/plan/plan.ts` (actions `swapSlots {from, to}`, `resetStage {stageId}`; `canSwapSlots(plan, from, to, catalog): Result`), `src/plan/aliases.ts`. Tests: `src/plan/swaps.test.ts`.
-- [ ] **2. Share link** · `sw` field in `src/plan/share.ts`. Tests: round trip, old link, damaged field.
-- [ ] **3. Stages tab** · drag in `StageCard` slots, drop in `StagesTab`, outline, "edited", Reset, hint text, CSS. Tests in `StagesTab.test.tsx`.
-- [ ] **4. Overview** · "edited" beside the team name. Test in `OverviewTab.test.tsx`.
-- [ ] **5. Check** · `npm run build`, `npm run lint`, browser on PC and phone size, review of the whole branch.
+- [x] **1. Rules** · create `src/plan/swaps.ts` (`StageSwap`, `StageSwaps`, `applySwaps(box, swaps)`, `readSwaps(raw)`, `cleanSwaps(plan)`, `renameInSwaps(swaps, from, to)`); modify `src/plan/plan.ts` (actions `swapSlots {from, to}`, `resetStage {stageId}`; `canSwapSlots(plan, from, to, catalog): Result`), `src/plan/aliases.ts`. Tests: `src/plan/swaps.test.ts`.
+- [x] **2. Share link** · `sw` field in `src/plan/share.ts`. Tests: round trip, old link, damaged field.
+- [x] **3. Stages tab** · drag in `StageCard` slots, drop in `StagesTab`, outline, "edited", Reset, hint text, CSS. Tests in `StagesTab.test.tsx`.
+- [x] **4. Overview** · "edited" beside the team name. Test in `OverviewTab.test.tsx`.
+- [x] **5. Check** · `npm run build`, `npm run lint`, browser on PC and phone size, review of the whole branch.

@@ -1,6 +1,6 @@
 # Swap a character on one stage: design (2026-12-20)
 
-Status: waiting for approval · Changes one non-goal of `2026-12-17-stages-point-to-teams-design.md` ("No per-stage editing")
+Status: built on branch `stage-swap`, not live; the user is trying it first · Changes one non-goal of `2026-12-17-stages-point-to-teams-design.md` ("No per-stage editing")
 
 ## Why
 Feedback from a player with a limited roster: they need the same DPS with stronger supports on one stage and weaker ones on another. Stages only show whole teams, so that run can't be planned here. The user's reading: trade a character between Team 1 and Team 2 on one stage, while other stages keep the same team presets.
@@ -21,7 +21,7 @@ Feedback from a player with a limited roster: they need the same DPS with strong
 ## Behaviour
 - Drag a character on a stage card onto a character on another stage: they trade places on those two stages. Onto an empty slot of another stage that has a team: they move there. Uses stay balanced either way.
 - Blocked with a toast: a trade that would put the same character twice in one stage. A stage with no team is not a target.
-- Look (user picked B, `design/stage-swap-options.html`): dashed gold outline on the swapped character, "Team 1 · edited" and a Reset button.
+- Look (user picked B, `design/stage-swap-options.html`): dashed gold outline on the swapped character, with "edited" and a Reset button under the team name (beside it, long names squashed the stage name).
 - Reset returns that stage to its team. The other stage keeps its half; if that puts someone over 2 uses, the existing warning shows. Dragging the pair back undoes both.
 - Everyone else on an edited stage still follows the team. A swap disappears when either character leaves the roster, or the replaced character leaves that team.
 - Swaps travel with the team when it is dragged to another stage. Placing a team from the list or clearing the stage drops them.

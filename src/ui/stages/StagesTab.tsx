@@ -1,6 +1,6 @@
 import {
-  DndContext, DragOverlay, KeyboardSensor, PointerSensor, TouchSensor, useSensor, useSensors,
-  type DragEndEvent, type DragStartEvent,
+  DndContext, DragOverlay, KeyboardSensor, PointerSensor, TouchSensor, pointerWithin, rectIntersection, useSensor, useSensors,
+  type CollisionDetection, type DragEndEvent, type DragStartEvent,
 } from '@dnd-kit/core'
 import { useEffect, useMemo, useState } from 'react'
 import type { Stage } from '../../data/types'
@@ -14,8 +14,8 @@ import Pool from './Pool'
 import RouteMap from './RouteMap'
 import StageCard from './StageCard'
 import StatusStrip from './StatusStrip'
-import { teamName } from '../../plan/plan'
-import { POOL_DROP, stageOfDrop, type PoolTeamDrag, type TeamDrag } from './dnd'
+import { canSwapSlots, teamName } from '../../plan/plan'
+import { POOL_DROP, parseSlotId, stageOfDrop, type CharDrag, type PoolTeamDrag, type TeamDrag } from './dnd'
 
 const num = (id: string) => id.replace(/\D/g, '')
 
@@ -35,6 +35,18 @@ function sections(stages: Stage[]): { title: string; stages: Stage[] }[] {
   return out
 }
 
+/** A single character lands only on places of other stages (the one under the pointer); whole teams land as before. */
+const collision: CollisionDetection = args => {
+  const d = args.active.data.current as CharDrag | object | undefined
+  if (!d || !('char' in d)) return rectIntersection(args)
+  const droppableContainers = args.droppableContainers.filter(c => {
+    const to = parseSlotId(String(c.id))
+    return to && to.stageId !== d.char.stageId
+  })
+  const hits = pointerWithin({ ...args, droppableContainers })
+  return hits.length ? hits : rectIntersection({ ...args, droppableContainers })
+}
+
 export default function StagesTab(props: TabProps & { problems?: Problem[] }) {
   const { period, catalog, plan, dispatch, owned, onNext } = props
   const toast = useToast()
@@ -44,6 +56,7 @@ export default function StagesTab(props: TabProps & { problems?: Problem[] }) {
   // Stage tapped first: the pool opens as a picker, and tapping a team row places it there.
   const [pickStage, setPickStage] = useState<string | null>(null)
   const [draggingPoolTeam, setDraggingPoolTeam] = useState<number | null>(null)
+  const [draggingChar, setDraggingChar] = useState<string | null>(null)
   const [justPlaced, setJustPlaced] = useState<string | null>(null)
   const layout = layoutOf(plan, period)
   const played = useMemo(() => new Set(playedStages(layout.stages, plan.route).map(s => s.id)), [layout, plan.route])
@@ -66,6 +79,16 @@ export default function StagesTab(props: TabProps & { problems?: Problem[] }) {
     }
     dispatch({ type: 'moveTeam', from, to })
     toast(`Moved stage ${from}'s team to stage ${to}`)
+  }
+
+  // Trades one character between two stages (or moves it into an empty place). Teams stay as they are.
+  const doSwap = (from: SlotRef, to: SlotRef) => {
+    const r = canSwapSlots(plan, from, to, catalog)
+    if (!r.ok) { toast(r.reason); return }
+    const nameAt = (at: SlotRef) => { const id = plan.slots[at.stageId][at.slot]; return id && (catalog.get(id)?.name ?? id) }
+    const [a, b] = [nameAt(from), nameAt(to)]
+    dispatch({ type: 'swapSlots', from, to })
+    toast(b ? `Swapped ${a} and ${b} on stages ${from.stageId} and ${to.stageId}` : `Moved ${a} from stage ${from.stageId} to stage ${to.stageId}`)
   }
 
   // Points a stage at a team. Over-use is not blocked: the warning shows on the stages instead.
@@ -100,16 +123,23 @@ export default function StagesTab(props: TabProps & { problems?: Problem[] }) {
     useSensor(KeyboardSensor),
   )
   const onDragStart = (e: DragStartEvent) => {
-    const d = e.active.data.current as (TeamDrag | PoolTeamDrag | undefined)
+    const d = e.active.data.current as (TeamDrag | PoolTeamDrag | CharDrag | undefined)
+    if (d && 'char' in d) { setSelTeam(null); setDraggingChar(plan.slots[d.char.stageId]?.[d.char.slot] ?? null); return }
     if (d && 'poolTeam' in d) { setSelTeam(null); setDraggingPoolTeam(d.poolTeam); return }
     if (d && 'team' in d) setDraggingTeam(d.team)
   }
   const onDragEnd = (e: DragEndEvent) => {
     setDraggingTeam(null)
     setDraggingPoolTeam(null)
-    const raw = e.active.data.current as (TeamDrag | PoolTeamDrag | undefined)
+    setDraggingChar(null)
+    const raw = e.active.data.current as (TeamDrag | PoolTeamDrag | CharDrag | undefined)
     if (!raw || !e.over) return
     const overId = String(e.over.id)
+    if ('char' in raw) {
+      const to = parseSlotId(overId)
+      if (to) doSwap(raw.char, to)
+      return
+    }
     if ('poolTeam' in raw) {
       const to = stageOfDrop(overId)
       if (to) placeFromTeam(raw.poolTeam, to)
@@ -127,7 +157,7 @@ export default function StagesTab(props: TabProps & { problems?: Problem[] }) {
   const overlayTeam = draggingTeam !== null ? plan.slots[draggingTeam] : draggingPoolTeam !== null ? plan.teams[draggingPoolTeam] : null
 
   return (
-    <DndContext sensors={sensors} onDragStart={onDragStart} onDragEnd={onDragEnd} onDragCancel={() => { setDraggingTeam(null); setDraggingPoolTeam(null) }}>
+    <DndContext sensors={sensors} collisionDetection={collision} onDragStart={onDragStart} onDragEnd={onDragEnd} onDragCancel={() => { setDraggingTeam(null); setDraggingPoolTeam(null); setDraggingChar(null) }}>
       <div className="stages-tab">
         <Pool period={period} catalog={catalog} plan={plan} owned={owned} problems={problems}
           selectedTeam={selTeam} onTapTeam={tapTeam}
@@ -157,7 +187,7 @@ export default function StagesTab(props: TabProps & { problems?: Problem[] }) {
         </div>
       </div>
       <DragOverlay dropAnimation={{ duration: 180, easing: 'cubic-bezier(.2,.8,.2,1)' }}>
-        {overlayTeam ? (
+        {draggingChar ? <Portrait id={draggingChar} char={catalog.get(draggingChar)} size={48} className="drag-overlay" /> : overlayTeam ? (
           <div className="team-overlay">
             {overlayTeam.filter((x): x is string => !!x).map(id => <Portrait key={id} id={id} char={catalog.get(id)} size={44} dimmed={isBanned(problems, id)} />)}
           </div>

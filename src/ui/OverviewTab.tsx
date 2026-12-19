@@ -124,7 +124,8 @@ export default function OverviewTab(props: TabProps & { problems?: Problem[] }) 
                 <span>{s.enemy?.name ?? 'Normal wave'}</span>
               </div>
               <div className="ov-team">
-                {plan.stageTeams[s.id] != null && <span className="ov-team-name">{teamName(plan, plan.stageTeams[s.id]!)}</span>}
+                {plan.stageTeams[s.id] != null && <span className="ov-team-name">{teamName(plan, plan.stageTeams[s.id]!)}
+                  {!!plan.stageSwaps?.[s.id]?.length && <small>edited</small>}</span>}
                 {Array.from({ length: s.slots }, (_, i) => {
                   const id = plan.slots[s.id]?.[i]
                   return id ? face(id, s.id) : <span key={i} className="ov-empty" />

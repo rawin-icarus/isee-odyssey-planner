@@ -6,7 +6,7 @@ import type { OwnedMap } from '../../plan/storage'
 import { isBanned, problemsFor, type Problem } from '../../rules/problems'
 import type { SlotRef } from '../../rules/stages'
 import Portrait from '../Portrait'
-import { slotId, stageDropId, teamDragId, type TeamDrag } from './dnd'
+import { charDragId, slotId, stageDropId, teamDragId, type CharDrag, type TeamDrag } from './dnd'
 import { eidolonFor, showTrial } from '../eidolon'
 import { useEnemyCard } from '../EnemyCard'
 import { StageTypeIcon } from './StageTypeIcon'
@@ -14,20 +14,29 @@ import { StageTypeIcon } from './StageTypeIcon'
 interface SlotProps {
   stage: Stage; index: number; charId: string | null; catalog: Catalog; period: Period; plan: Plan; owned: OwnedMap
   problems: Problem[]; onTap: (ref: SlotRef) => void; teamIn?: boolean
+  /** The team's own character for this place (or null), when this stage has someone else here. */
+  replaces?: string | null
 }
 
-/** One place in a stage: shows the stage's team member. Clicking only matters while a team is picked in the pool. */
-function Slot({ stage, index, charId, catalog, period, plan, owned, problems, onTap, teamIn }: SlotProps) {
+/** One place in a stage. Drag its character onto another stage's character to trade them; a tap goes to the team picker. */
+function Slot({ stage, index, charId, catalog, period, plan, owned, problems, onTap, teamIn, replaces }: SlotProps) {
   const ref: SlotRef = { stageId: stage.id, slot: index }
   const { setNodeRef: dropRef, isOver } = useDroppable({ id: slotId(ref) })
+  const data: CharDrag = { char: ref }
+  const { setNodeRef: dragRef, attributes, listeners, isDragging } = useDraggable({ id: charDragId(ref), data, disabled: !charId, attributes: { role: 'img' } })
+  // A finger swiping over a portrait scrolls the page; hold, then drag, to lift it (the touch sensor).
+  const grab = listeners && { ...listeners, onPointerDown: (e: React.PointerEvent) => { if (e.pointerType !== 'touch') listeners.onPointerDown?.(e) } }
   const char = charId ? catalog.get(charId) : undefined
   const warning = charId ? problemsFor(problems, charId, stage.id).map(p => p.message).join(' · ') || undefined : undefined
   const name = charId ? (char?.name ?? `Unknown character (id ${charId})`) : null
-  const label = `Stage ${stage.id} slot ${index + 1}${name ? `: ${name}` : ', empty'}${warning ? ` · ${warning}` : ''}`
+  const swapped = replaces !== undefined
+  const inFor = replaces ? ` · in for ${catalog.get(replaces)?.name ?? replaces} on this stage` : ''
+  const label = `Stage ${stage.id} slot ${index + 1}${name ? `: ${name}` : ', empty'}${inFor}${warning ? ` · ${warning}` : ''}`
   return (
     <div ref={dropRef} style={teamIn ? ({ '--i': index } as React.CSSProperties) : undefined}
-      className={`slot${isOver ? ' over' : ''}${warning ? ' has-warning' : ''}${teamIn && charId ? ' team-in' : ''}`}>
-      <div role="img" aria-label={label} title={name ?? undefined} className="slot-inner" onClick={() => onTap(ref)}>
+      className={`slot${isOver ? ' over' : ''}${warning ? ' has-warning' : ''}${swapped ? ' swapped' : ''}${teamIn && charId ? ' team-in' : ''}`}>
+      <div ref={dragRef} {...(charId ? { ...attributes, ...grab } : {})} role="img" aria-label={label}
+        title={name ? `${name}${inFor}` : undefined} className={`slot-inner${charId ? ' movable' : ''}${isDragging ? ' dragging' : ''}`} onClick={() => onTap(ref)}>
         {charId && (
           <Portrait id={charId} char={char} size={48} aria-hidden="true" role="presentation" warning={warning} dimmed={isBanned(problems, charId)}
             notOwned={problemsFor(problems, charId).some(p => p.kind === 'notOwned')}
@@ -64,6 +73,8 @@ function TeamHandle({ stageId }: { stageId: string }) {
 export default function StageCard({ stage, played, plan, period, catalog, owned, problems, onTapSlot, dispatch, onSelectStage, justPlaced = false, picking = false }: Props) {
   const slots = plan.slots[stage.id] ?? []
   const team = plan.stageTeams[stage.id] ?? null
+  const box = team === null ? undefined : plan.teams[team]
+  const edited = !!plan.stageSwaps?.[stage.id]?.length
   const { setNodeRef: dropRef, isOver } = useDroppable({ id: stageDropId(stage.id) })
   const enemy = stage.enemy
   const { anchor, card } = useEnemyCard(stage, period.enemyStatsUnconfirmed)
@@ -89,7 +100,14 @@ export default function StageCard({ stage, played, plan, period, catalog, owned,
             </>)}
         {team !== null && (
           <span className="team-tools">
-            <span className="team-name" title="Change this team on the Roster tab">{teamName(plan, team)}</span>
+            <span className="team-label">
+              <span className="team-name" title="Change this team on the Roster tab">{teamName(plan, team)}</span>
+              {edited && <span className="team-edited">
+                <span className="edited">edited</span>
+                <button type="button" className="stage-reset" aria-label={`Reset stage ${stage.id} to ${teamName(plan, team)}`} title="Undo the swaps on this stage only"
+                  onClick={() => dispatch({ type: 'resetStage', stageId: stage.id })}>Reset</button>
+              </span>}
+            </span>
             <TeamHandle stageId={stage.id} />
             <button type="button" className="stage-clear" aria-label={`Clear stage ${stage.id}`} title="Take this team off the stage"
               onClick={() => dispatch({ type: 'clearStage', stageId: stage.id })}>×</button>
@@ -105,7 +123,8 @@ export default function StageCard({ stage, played, plan, period, catalog, owned,
       <div className="slots">
         {Array.from({ length: stage.slots }, (_, i) => (
           <Slot key={i} stage={stage} index={i} charId={slots[i] ?? null} catalog={catalog} period={period} plan={plan} owned={owned}
-            problems={problems} onTap={onTapSlot} teamIn={justPlaced} />
+            problems={problems} onTap={onTapSlot} teamIn={justPlaced}
+            replaces={edited && (slots[i] ?? null) !== (box?.[i] ?? null) ? box?.[i] ?? null : undefined} />
         ))}
         <div className="stage-notes">
           {team !== null && teamNote(plan, team).trim() && (
