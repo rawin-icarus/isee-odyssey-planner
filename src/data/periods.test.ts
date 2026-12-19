@@ -1,6 +1,6 @@
 import { catalog } from './catalog'
 import { periods, pickDefaultPeriod } from './periods'
-import type { Period } from './types'
+import { ELEMENTS, type Period } from './types'
 
 const p1 = () => periods.find(p => p.id === 'p1')!
 
@@ -30,6 +30,13 @@ test('p1 bans and enemies match the announcement', () => {
   expect(enemy('7B')).toBe('Yabuli')
   expect(enemy('12')).toBe('Dark SAM')
   expect(enemy('1')).toBeUndefined()
+})
+
+test('every p1 enemy has weaknesses and resistances that cover all 7 elements once', () => {
+  for (const { enemy } of p1().difficulties['4'].stages) {
+    if (!enemy) continue
+    expect([...enemy.weaknesses!, ...Object.keys(enemy.resistances!)].sort(), enemy.name).toEqual([...ELEMENTS].sort())
+  }
 })
 
 const dated = (id: string, start: string, end: string): Period => ({ ...p1(), id, start, end })

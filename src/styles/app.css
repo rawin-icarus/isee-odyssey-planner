@@ -140,6 +140,39 @@ code, kbd { background: #2a2c32; border-radius: 4px; padding: 0 5px; font-family
 .tip-wrap:hover .tip-pop, .tip-wrap:focus-within .tip-pop { display: block; }
 .counter { font-size: 20px; font-weight: 700; color: var(--gold-strong); font-variant-numeric: tabular-nums; }
 .counter.full { color: var(--ok); }
+/* Enemies by stage, in the roster bar's free space */
+.foe-strip { position: relative; display: flex; gap: 6px; list-style: none; margin: 0 0 0 4px; padding: 0; }
+.foe-strip button { display: grid; justify-items: center; gap: 1px; padding: 0; border: 0; background: none; cursor: help; }
+.foe-strip button:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; border-radius: 8px; }
+.foe-strip .n { font-size: 10px; line-height: 11px; color: var(--mute); }
+.foe-strip .foe, .foe-card .foe { width: 32px; height: 32px; border: 2px solid var(--line); overflow: hidden; }
+.foe-strip .foe.elite, .foe-card .foe.elite { border-color: var(--elite); }
+.foe-strip .foe.boss, .foe-card .foe.boss { border-color: var(--boss); }
+.foe-strip .foe img, .foe-card .foe img { border-radius: 0; }
+.foe-strip .foe img.emblem { width: 18px; height: 18px; }
+.foe-strip li.open button .foe { border-color: var(--gold-strong); }
+.foe-strip li.open .n { color: var(--text); }
+.foe-card { display: none; position: absolute; top: calc(100% + 8px); left: var(--at); transform: translateX(calc(-1 * var(--at))); z-index: 20; pointer-events: none;
+  gap: 12px; width: max-content; max-width: 320px; padding: 10px 14px 10px 10px; background: #0d0e10; border: 1px solid var(--line); border-radius: 10px; box-shadow: 0 10px 30px #000a; font-size: 12px; }
+.foe-strip li.open .foe-card { display: flex; }
+/* Stages tab: placed by EnemyCard.tsx */
+.foe-card.floating { display: flex; position: fixed; top: 0; left: 0; transform: none; z-index: 30; }
+.foe-card .foe { width: 60px; height: 60px; }
+.foe-card .foe img.emblem { width: 34px; height: 34px; }
+.foe-card b { display: block; font-size: 15px; }
+.foe-card .k { color: var(--mute); font-size: 11px; }
+.foe-fact { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 6px; margin-top: 4px; }
+.foe-fact .k { width: 36px; }
+.foe-unsure { display: block; margin-top: 6px; font-style: italic; }
+.foe-fact img { width: 18px; height: 18px; display: block; }
+.foe-fact .res { display: grid; justify-items: center; font-size: 10px; line-height: 13px; }
+/* No room beside the buttons: the strip gets its own row. */
+@media (max-width: 1060px) {
+  .roster-bar { flex-wrap: wrap; row-gap: 8px; }
+  .foe-strip { order: 1; flex: 1 0 100%; margin: 0; justify-content: space-between; }
+}
+/* Phones: only elites and bosses fit (a normal wave has nothing to look up). */
+@media (max-width: 560px) { .foe-strip li.normal { display: none; } }
 /* Team boxes (Roster tab) */
 .team-boxes { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin-bottom: 18px; }
 @media (max-width: 900px) { .team-boxes { grid-template-columns: repeat(2, minmax(0, 1fr)); } }

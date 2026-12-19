@@ -134,7 +134,7 @@ export default function StagesTab(props: TabProps & { problems?: Problem[] }) {
           pickFor={pickStage ? { stageId: pickStage, current: plan.stageTeams[pickStage] ?? null } : null}
           onPickTeam={pickTeam} onCancelPick={() => setPickStage(null)} />
         <div className="stages-main">
-          <RouteMap stages={layout.stages} played={played} onGo={go} />
+          <RouteMap stages={layout.stages} played={played} unconfirmed={period.enemyStatsUnconfirmed} onGo={go} />
           <StatusStrip status={status} problemCount={problems.filter(p => p.kind !== 'notOwned').length}
             notOwnedCount={problems.filter(p => p.kind === 'notOwned').length} catalog={catalog} onShowProblem={showProblem}
             onClear={() => { if (confirm('Clear every stage team? Your roster, route and notes stay.')) dispatch({ type: 'clearStages' }) }} />

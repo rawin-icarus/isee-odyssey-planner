@@ -2,6 +2,7 @@
   "id": "p1",
   "name": "Period 1",
   "status": "preview",
+  "enemyStatsUnconfirmed": true,
   "start": null,
   "end": null,
   "bannedElements": ["Imaginary"],
@@ -21,17 +22,26 @@
       "stages": [
         { "id": "1", "type": "normal", "slots": 4 },
         { "id": "2", "type": "normal", "slots": 4 },
-        { "id": "3", "type": "elite", "slots": 4, "enemy": { "name": "Argenti", "icon": "argenti.webp" } },
+        { "id": "3", "type": "elite", "slots": 4, "enemy": { "name": "Argenti", "icon": "argenti.webp",
+          "weaknesses": ["Physical", "Fire", "Ice"], "resistances": { "Lightning": 20, "Wind": 20, "Quantum": 20, "Imaginary": 20 } } },
         { "id": "4", "type": "normal", "slots": 4 },
-        { "id": "5", "type": "elite", "slots": 4, "enemy": { "name": "Memory Zone Meme", "icon": "memory-zone-meme.webp" } },
+        { "id": "5", "type": "elite", "slots": 4, "enemy": { "name": "Memory Zone Meme", "icon": "memory-zone-meme.webp",
+          "weaknesses": ["Fire", "Wind", "Imaginary"], "resistances": { "Physical": 20, "Ice": 20, "Lightning": 20, "Quantum": 20 } } },
         { "id": "6", "type": "normal", "slots": 4 },
-        { "id": "7A", "type": "elite", "slots": 4, "routeGroup": "7", "enemy": { "name": "SAM", "icon": "sam.webp" } },
-        { "id": "7B", "type": "elite", "slots": 4, "routeGroup": "7", "enemy": { "name": "Yabuli", "icon": "yabuli.webp" } },
-        { "id": "8", "type": "elite", "slots": 4, "enemy": { "name": "Cocolia", "icon": "cocolia.webp" } },
-        { "id": "9", "type": "elite", "slots": 4, "enemy": { "name": "Ichor Memosprite", "icon": "ichor-memosprite.webp" } },
-        { "id": "10", "type": "boss", "slots": 4, "enemy": { "name": "Pom-Pom", "icon": "pom-pom.webp" } },
-        { "id": "11", "type": "boss", "slots": 4, "enemy": { "name": "Abundant Ebon Deer", "icon": "abundant-ebon-deer.webp" } },
-        { "id": "12", "type": "boss", "slots": 4, "enemy": { "name": "Dark SAM", "icon": "dark-sam.webp" } }
+        { "id": "7A", "type": "elite", "slots": 4, "routeGroup": "7", "enemy": { "name": "SAM", "icon": "sam.webp",
+          "weaknesses": ["Lightning", "Quantum", "Imaginary"], "resistances": { "Physical": 20, "Fire": 20, "Ice": 20, "Wind": 20 } } },
+        { "id": "7B", "type": "elite", "slots": 4, "routeGroup": "7", "enemy": { "name": "Yabuli", "icon": "yabuli.webp",
+          "weaknesses": ["Ice", "Quantum", "Imaginary"], "resistances": { "Physical": 20, "Fire": 20, "Lightning": 20, "Wind": 20 } } },
+        { "id": "8", "type": "elite", "slots": 4, "enemy": { "name": "Cocolia", "icon": "cocolia.webp",
+          "weaknesses": ["Fire", "Lightning", "Quantum"], "resistances": { "Physical": 40, "Ice": 60, "Wind": 40, "Imaginary": 20 } } },
+        { "id": "9", "type": "elite", "slots": 4, "enemy": { "name": "Ichor Memosprite", "icon": "ichor-memosprite.webp",
+          "weaknesses": ["Physical", "Ice", "Imaginary"], "resistances": { "Fire": 20, "Lightning": 20, "Wind": 20, "Quantum": 20 } } },
+        { "id": "10", "type": "boss", "slots": 4, "enemy": { "name": "Pom-Pom", "icon": "pom-pom.webp",
+          "weaknesses": ["Fire", "Lightning", "Imaginary"], "resistances": { "Physical": 20, "Ice": 20, "Wind": 20, "Quantum": 20 } } },
+        { "id": "11", "type": "boss", "slots": 4, "enemy": { "name": "Abundant Ebon Deer", "icon": "abundant-ebon-deer.webp",
+          "weaknesses": ["Fire", "Ice", "Quantum"], "resistances": { "Physical": 20, "Lightning": 40, "Wind": 40, "Imaginary": 20 } } },
+        { "id": "12", "type": "boss", "slots": 4, "enemy": { "name": "Dark SAM", "icon": "dark-sam.webp",
+          "weaknesses": ["Physical", "Fire", "Wind"], "resistances": { "Ice": 20, "Lightning": 20, "Quantum": 20, "Imaginary": 20 } } }
       ]
     }
   }

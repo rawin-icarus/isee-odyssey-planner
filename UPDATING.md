@@ -54,7 +54,8 @@ In now (icons from Game8, 17/12/2026):
 ## 3. Enemy icons and weaknesses
 
 - Put enemy PNGs in `public/enemies/` (for example `argenti.png`) and set `"enemy": { "name": "Argenti", "icon": "argenti.png" }` in the period file.
-- Add `"weaknesses": ["Fire", "Ice"]` only after confirming them in-game. If it's left out, the card simply hides the weakness row.
+- Add `"weaknesses": ["Fire", "Ice"]` from the enemy's page on the HSR Wiki or from the game. While they are not checked in this mode, keep `"enemyStatsUnconfirmed": true` in the period file (the card says "Usual values, may differ in this mode"); delete that line once confirmed. If weaknesses are left out, the card simply hides the weakness row.
+- `"resistances": { "Ice": 20, "Wind": 40 }` works the same way (percent). It shows in the enemy card on the Roster page.
 
 ## 4. Publishing
 
@@ -107,4 +108,4 @@ The footer's "Send feedback" link opens a form. Each message is emailed to you (
 
 Returning players see a small "What's new" card once, until they close it. First-time visitors don't.
 
-To announce something: edit the text in `src/ui/WhatsNew.tsx` and change `NEWS_ID` to today's date.
+To announce something: edit the text in `src/ui/WhatsNew.tsx` and change `NEWS_ID` to today's date (add a letter for a second one on the same day, like `2026-12-19b`).

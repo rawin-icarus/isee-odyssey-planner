@@ -203,7 +203,7 @@ test('clicking anywhere on a team box selects that team', async () => {
 test('the how-to tip sits behind an info button and mentions dragging', () => {
   setup(['kafka'])
   const info = screen.getByRole('button', { name: 'How to build teams' })
-  const tip = screen.getByRole('tooltip')
+  const tip = document.getElementById('roster-tip')!
   expect(info).toHaveAttribute('aria-describedby', tip.id)
   expect(tip).toHaveTextContent(/drag/i)
   expect(tip).toHaveTextContent(/count toward the 24/)

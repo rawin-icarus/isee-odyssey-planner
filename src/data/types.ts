@@ -26,6 +26,8 @@ export interface Enemy {
   /** filename inside /enemies/ */
   icon?: string
   weaknesses?: Element[]
+  /** Damage resistance in percent, e.g. { Ice: 20 }. */
+  resistances?: Partial<Record<Element, number>>
 }
 export interface Stage {
   id: string
@@ -57,6 +59,8 @@ export interface Period {
   fortune: string[]
   fairwind: string[]
   rules: PeriodRules
+  /** Enemy weaknesses/resistances are the enemies' usual ones, not yet checked in this mode. The card says so. */
+  enemyStatsUnconfirmed?: boolean
   difficulties: Record<string, DifficultyLayout>
 }
 export type Catalog = Map<string, Character>

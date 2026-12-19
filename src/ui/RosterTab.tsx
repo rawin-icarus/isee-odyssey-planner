@@ -10,6 +10,7 @@ import { eligibility } from '../rules/eligibility'
 import { canSetFriend, layoutOf, rosterCount } from '../rules/roster'
 import { teamOf } from '../rules/teams'
 import TeamBoxes from './roster/TeamBoxes'
+import EnemyStrip from './roster/EnemyStrip'
 import PathMenu from './roster/PathMenu'
 import { isTrailblazer, releasedPaths, tbIsMale } from '../data/trailblazer'
 import { fitBoxHeight } from './roster/fit'
@@ -325,6 +326,7 @@ export default function RosterTab({ period, catalog, allCharacters, plan, dispat
             Trials and your friend count toward the {max}.
           </span>
         </span>
+        <EnemyStrip stages={layoutOf(plan, period).stages} unconfirmed={period.enemyStatsUnconfirmed} />
         <span className="bar-space" />
         <span className="view-toggle" role="radiogroup" aria-label="Layout">
           <button type="button" role="radio" aria-checked={view === 'stack'} aria-label="Stacked view" title="Teams on top"

@@ -14,7 +14,7 @@ const visit = () => render(<App />)
 test('a returning player sees the news once', async () => {
   returning()
   const first = visit()
-  for (const title of ['Custom bans:', 'Trailblazer path:', 'Hide assigned:']) expect(within(news()!).getByText(title)).toBeInTheDocument()
+  for (const title of ['Enemy info:', '4★ / 5★ filter:', 'Owned trials:', 'Custom bans:', 'Also new:']) expect(within(news()!).getByText(title)).toBeInTheDocument()
   await userEvent.click(within(news()!).getByRole('button', { name: 'Got it' }))
   expect(news()).toBeNull()
   expect(badge()).toBeInTheDocument()
@@ -67,6 +67,13 @@ test('a shared plan is not covered by news; it waits for the next visit', () => 
   expect(news()).toBeNull()
   first.unmount()
   history.replaceState(null, '', '/')
+  visit()
+  expect(news()).toBeInTheDocument()
+})
+
+test('someone who closed the earlier card from the same day sees this one', () => {
+  returning()
+  localStorage.setItem('iop.newsSeen.v1', JSON.stringify('2026-12-19'))
   visit()
   expect(news()).toBeInTheDocument()
 })
