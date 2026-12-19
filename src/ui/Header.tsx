@@ -28,11 +28,13 @@ export default function Header({ planner, tab, onTab, onMyCharacters, newBadge, 
         ))}
       </nav>
       <div className="period">
-        <select aria-label="Challenge period" value={plan.bans ? CUSTOM_ID : period.id} onPointerDown={onPeriodMenu} onChange={e => { onPeriodMenu(); setPeriodId(e.target.value) }}>
-          {periods.map(p => <option key={p.id} value={p.id}>{p.name}</option>)}
-          <option value={CUSTOM_ID}>Custom bans</option>
-        </select>
-        {newBadge && <span className="new-badge" title="New in this menu: Custom bans">NEW</span>}
+        <span className={`period-pick${newBadge ? ' highlight' : ''}`}>
+          <select aria-label="Challenge period" value={plan.bans ? CUSTOM_ID : period.id} onPointerDown={onPeriodMenu} onChange={e => { onPeriodMenu(); setPeriodId(e.target.value) }}>
+            {periods.map(p => <option key={p.id} value={p.id}>{p.name}</option>)}
+            <option value={CUSTOM_ID}>Custom bans</option>
+          </select>
+          {newBadge && <span className="new-badge" title="New in this menu: Custom bans">NEW</span>}
+        </span>
         <span className={`status ${period.status}`}>{period.status.toUpperCase()}</span>
         <span className="banned-label">Banned:</span>
         {period.bannedElements.map(e => (

@@ -542,6 +542,11 @@ code, kbd { background: #2a2c32; border-radius: 4px; padding: 0 5px; font-family
 
 /* NEW badge by the period dropdown, and the one-time What's new card */
 .new-badge { border-radius: 4px; padding: 1px 5px; font-size: 10px; font-weight: 700; letter-spacing: .03em; background: var(--gold); color: #1b1506; }
+.period-pick { position: relative; display: inline-flex; }
+.period-pick .new-badge { position: absolute; right: -9px; top: -11px; pointer-events: none; }
+.period-pick.highlight { margin-right: 6px; }
+.period-pick.highlight select { border-color: var(--gold); color: var(--gold-strong); box-shadow: 0 0 0 3px rgba(217, 182, 110, .18), 0 0 14px rgba(217, 182, 110, .35); }
+.period-pick.highlight option { color: var(--text); }
 .whats-new { position: fixed; right: 20px; bottom: 20px; z-index: 35; width: min(340px, calc(100vw - 24px)); padding: 14px; background: #0d0e10; border: 1px solid rgba(217, 182, 110, .45); border-radius: 10px; box-shadow: 0 10px 30px #000a; font-size: 13px; animation: toast-in 180ms var(--ease-out); }
 .whats-new-title { color: var(--gold); }
 .whats-new p { margin: 6px 0 0; line-height: 1.45; }
