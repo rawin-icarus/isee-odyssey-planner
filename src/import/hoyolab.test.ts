@@ -19,7 +19,7 @@ test('odd rank becomes null', () => {
 })
 test('cut-off text', () => {
   expect(parseHoyolab(sample.slice(0, 200), cat)).toEqual({
-    ok: false, error: "That isn't the HoYoLAB response. Copy everything from the avatar/info request's Response tab.",
+    ok: false, error: "That isn't a HoYoLAB response or a scanner file. Copy everything from the avatar/info request's Response tab, or use the scanner's .json file.",
   })
 })
 test('html error page', () => {

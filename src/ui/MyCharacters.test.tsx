@@ -32,7 +32,7 @@ test('search filters the grid', async () => {
 })
 test('paste shows diff then replaces', async () => {
   const { setOwned, user } = setup({ '1005': 0 })
-  await user.click(screen.getByLabelText('HoYoLAB response'))
+  await user.click(screen.getByLabelText('HoYoLAB response or scanner file'))
   await user.paste(sample)
   expect(screen.getByText('Replace your owned list? +1 added, −0 removed. 1 not recognised (newer than our data).')).toBeInTheDocument()
   await user.click(screen.getByRole('button', { name: 'Replace' }))
@@ -40,7 +40,7 @@ test('paste shows diff then replaces', async () => {
 })
 test('bad paste keeps owned', async () => {
   const { setOwned, user } = setup({ '1005': 0 })
-  await user.click(screen.getByLabelText('HoYoLAB response'))
+  await user.click(screen.getByLabelText('HoYoLAB response or scanner file'))
   await user.paste('{"retcode":-100}')
   expect(screen.getByText(/retcode -100/)).toBeInTheDocument()
   expect(setOwned).not.toHaveBeenCalled()
@@ -48,8 +48,53 @@ test('bad paste keeps owned', async () => {
 test('dropped file is read', async () => {
   setup({})
   const file = new File([sample], 'avatar-info.json', { type: 'application/json' })
-  fireEvent.drop(screen.getByLabelText('HoYoLAB response'), { dataTransfer: { files: [file] } })
+  fireEvent.drop(screen.getByLabelText('HoYoLAB response or scanner file'), { dataTransfer: { files: [file] } })
   await waitFor(() => expect(screen.getByText(/^Replace your owned list\? \+2 added/)).toBeInTheDocument())
+})
+const scan = (source: string, characters: { id: string; eidolon: number }[]) => JSON.stringify({ source, version: 4, characters })
+const pasteImport = async (user: ReturnType<typeof userEvent.setup>, text: string) => {
+  await user.click(screen.getByLabelText('HoYoLAB response or scanner file'))
+  await user.paste(text)
+}
+const partial = scan('HSR-Scanner', [{ id: '1310', eidolon: 3 }, { id: '1006', eidolon: 1 }])
+const MISSING = 'This scan is missing 1 character you have ticked. +1 new.'
+
+test('the box says scanner files work too', () => {
+  setup({})
+  expect(screen.getByText(/Drop its \.json file here instead\./)).toHaveTextContent(
+    "Already use reliquary-archiver or Kel-Z's HSR Scanner? Drop its .json file here instead.")
+})
+test('partial Kel-Z scan: add and update only keeps the missing ones', async () => {
+  const { setOwned, user } = setup({ '1310': 2, '1005': 0 })
+  await pasteImport(user, partial)
+  expect(screen.getByText(MISSING)).toBeInTheDocument()
+  await user.click(screen.getByRole('button', { name: 'Add and update only' }))
+  expect(setOwned).toHaveBeenCalledWith({ '1310': 3, '1005': 0, '1006': 1 })
+  expect(screen.getByText('Imported.')).toBeInTheDocument()
+})
+test('partial Kel-Z scan: replace removes the missing ones', async () => {
+  const { setOwned, user } = setup({ '1310': 2, '1005': 0 })
+  await pasteImport(user, partial)
+  await user.click(screen.getByRole('button', { name: 'Replace (removes 1)' }))
+  expect(setOwned).toHaveBeenCalledWith({ '1310': 3, '1006': 1 })
+})
+test('partial Kel-Z scan: cancel changes nothing', async () => {
+  const { setOwned, user } = setup({ '1310': 2, '1005': 0 })
+  await pasteImport(user, partial)
+  await user.click(screen.getByRole('button', { name: 'Cancel' }))
+  expect(setOwned).not.toHaveBeenCalled()
+  expect(screen.queryByText(MISSING)).toBeNull()
+})
+test.each([
+  ['Kel-Z scan with nothing missing', partial, { '1310': 2 }, '+1 added, −0 removed.'],
+  ['first import', partial, null, '+2 added, −0 removed.'],
+  ['reliquary-archiver', scan('reliquary_archiver', [{ id: '1310', eidolon: 3 }]), { '1005': 0 }, '+1 added, −1 removed.'],
+])('%s uses the normal confirm', async (_name, text, owned, counts) => {
+  const { user } = setup(owned as OwnedMap | null)
+  await pasteImport(user, text)
+  expect(screen.getByText(`Replace your owned list? ${counts}`)).toBeInTheDocument()
+  expect(screen.getByRole('button', { name: 'Replace' })).toBeInTheDocument()
+  expect(screen.queryByRole('button', { name: 'Add and update only' })).toBeNull()
 })
 test('done closes', async () => {
   const { onClose, user } = setup({})

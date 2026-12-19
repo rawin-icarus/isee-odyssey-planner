@@ -3,7 +3,7 @@ import type { OwnedMap } from '../plan/storage'
 
 export type ImportResult = { ok: true; owned: OwnedMap; unknownIds: string[] } | { ok: false; error: string }
 
-const NOT_JSON = "That isn't the HoYoLAB response. Copy everything from the avatar/info request's Response tab."
+const NOT_JSON = "That isn't a HoYoLAB response or a scanner file. Copy everything from the avatar/info request's Response tab, or use the scanner's .json file."
 const INDEX = 'This is the index request, which only lists a few characters. In the filter, type avatar/info and copy that one.'
 const NO_LIST = 'No character list found. Make sure you copied the avatar/info request, not another one.'
 
