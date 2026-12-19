@@ -68,8 +68,11 @@ export default function RosterTab({ period, catalog, allCharacters, plan, dispat
     if (!el) return
     const wide = () => typeof window.matchMedia === 'function' && window.matchMedia('(min-width: 901px)').matches
     let frame = 0
+    // own-scroll makes the box a scroll container. Without a height of its own it must not be one:
+    // it would swallow the mouse wheel (overscroll-behavior) and the page could not scroll.
+    const pageScrolls = () => { el.style.maxHeight = ''; el.classList.remove('own-scroll') }
     const fit = () => {
-      if (view !== 'stack' || !wide()) { el.style.maxHeight = ''; return }
+      if (view !== 'stack' || !wide()) { pageScrolls(); return }
       // The main area stretches to fill the window, so spare room shows up as slack inside it
       // rather than as a shorter page: count that slack as negative overflow so the box can grow.
       const tab = el.closest('.roster-tab'), main = tab?.parentElement
@@ -79,7 +82,8 @@ export default function RosterTab({ period, catalog, allCharacters, plan, dispat
         contentHeight: el.scrollHeight,
         pageOverflow: document.documentElement.scrollHeight - window.innerHeight - Math.max(0, slack),
       })
-      if (h === null) { el.style.maxHeight = ''; return }
+      if (h === null) { pageScrolls(); return }
+      el.classList.add('own-scroll')
       if (Math.abs(parseFloat(el.style.maxHeight || '0') - h) > 1) el.style.maxHeight = `${h}px`
     }
     const later = () => { cancelAnimationFrame(frame); frame = requestAnimationFrame(fit) }

@@ -314,3 +314,31 @@ test('no "+ Add / edit" button without onMyCharacters (viewing a shared plan)', 
   setup(['kafka'])
   expect(screen.queryByRole('button', { name: '+ Add / edit' })).toBeNull()
 })
+
+describe('stacked character box scrolling', () => {
+  // jsdom has no layout: every element reports 555px of content and a zero-height rect,
+  // so the box gets (window height - 555)px, and needs 280px to scroll on its own.
+  const box = () => document.querySelector<HTMLElement>('.roster-chars')!
+  const resizeTo = async (height: number) => {
+    vi.stubGlobal('innerHeight', height)
+    window.dispatchEvent(new Event('resize'))
+    await new Promise(r => requestAnimationFrame(() => r(null)))
+  }
+  beforeEach(() => {
+    vi.stubGlobal('matchMedia', (q: string) => ({ matches: true, media: q, addEventListener() {}, removeEventListener() {} }))
+    vi.spyOn(Element.prototype, 'scrollHeight', 'get').mockReturnValue(555)
+  })
+  afterEach(() => { vi.restoreAllMocks(); vi.unstubAllGlobals() })
+
+  test('the box is a scroll container only while it has its own height, so a short window scrolls the page', async () => {
+    vi.stubGlobal('innerHeight', 1000)
+    setup(['kafka'])
+    expect(box().style.maxHeight).toBe('445px')
+    expect(box()).toHaveClass('own-scroll')
+    await resizeTo(600)
+    expect(box().style.maxHeight).toBe('')
+    expect(box()).not.toHaveClass('own-scroll')
+    await resizeTo(1000)
+    expect(box()).toHaveClass('own-scroll')
+  })
+})
