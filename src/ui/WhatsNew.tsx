@@ -1,10 +1,8 @@
 /** Change the id (and the text below) to show new news once to everyone who comes back. */
 export const NEWS_ID = '2026-12-19'
 
-interface Props { onTry: () => void; onClose: () => void }
-
 /** One-time corner card for returning players. It floats, so the page underneath never moves. */
-export default function WhatsNew({ onTry, onClose }: Props) {
+export default function WhatsNew({ onClose }: { onClose: () => void }) {
   return (
     <section className="whats-new" aria-label="What's new">
       <b className="whats-new-title">What's new</b>
@@ -13,8 +11,7 @@ export default function WhatsNew({ onTry, onClose }: Props) {
       <p><b>Hide assigned:</b> hide characters already in a team from your list.</p>
       <p className="muted">My characters can now import scanner files too. Thanks to everyone who sent ideas in!</p>
       <div className="whats-new-actions">
-        <button type="button" className="btn small" onClick={onClose}>Got it</button>
-        <button type="button" className="btn small primary" onClick={onTry}>Try Custom bans</button>
+        <button type="button" className="btn small primary" onClick={onClose}>Got it</button>
       </div>
     </section>
   )

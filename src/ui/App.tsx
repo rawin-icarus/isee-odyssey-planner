@@ -1,6 +1,5 @@
 import { useEffect, useState } from 'react'
 import { allCharacters } from '../data/catalog'
-import { CUSTOM_ID } from '../plan/bans'
 import { currentPlanLink } from '../plan/share'
 import { loadNewsSeen, loadPeriodMenuSeen, saveNewsSeen, savePeriodMenuSeen } from '../plan/storage'
 import FeedbackDialog from './feedback/FeedbackDialog'
@@ -46,7 +45,7 @@ function Planner() {
         {tab === 'overview' && <OverviewTab {...tabProps} problems={planner.problems} />}
       </main>
       <Footer onFeedback={() => setFeedback(true)} />
-      {news && <WhatsNew onClose={closeNews} onTry={() => { planner.setPeriodId(CUSTOM_ID); onPeriodMenu(); closeNews() }} />}
+      {news && <WhatsNew onClose={closeNews} />}
       {feedback && (
         <FeedbackDialog onClose={() => setFeedback(false)}
           planUrl={planner.plan.roster.length ? currentPlanLink(planner.plan, planner.owned) : null} />

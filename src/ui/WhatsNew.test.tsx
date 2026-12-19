@@ -30,17 +30,12 @@ test('it keeps showing until it is closed', () => {
   expect(news()).toBeInTheDocument()
 })
 
-test('Try Custom bans opens Custom bans and clears both hints', async () => {
+test('the card only has Got it, and closing it stays on the real plan', async () => {
   returning()
-  const first = visit()
-  await userEvent.click(within(news()!).getByRole('button', { name: 'Try Custom bans' }))
-  expect(picker()).toHaveDisplayValue('Custom bans')
-  expect(news()).toBeNull()
-  expect(badge()).toBeNull()
-  first.unmount()
   visit()
-  expect(news()).toBeNull()
-  expect(badge()).toBeNull()
+  expect(within(news()!).getAllByRole('button').map(b => b.textContent)).toEqual(['Got it'])
+  await userEvent.click(within(news()!).getByRole('button', { name: 'Got it' }))
+  expect(picker()).toHaveDisplayValue('Period 1')
 })
 
 test('a first-time visitor gets no news, now or on the next visit', () => {
