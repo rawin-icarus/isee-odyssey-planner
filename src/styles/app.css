@@ -514,7 +514,8 @@ code, kbd { background: #2a2c32; border-radius: 4px; padding: 0 5px; font-family
 .portrait .b-path img { width: 14px; height: 14px; }
 .portrait .b-path:hover, .portrait .b-path[aria-expanded="true"] { transform: scale(1.1); box-shadow: 0 0 0 3px #d9b66e33; }
 .portrait .b-path:focus-visible { outline: 2px solid var(--gold); outline-offset: 1px; }
-.portrait .b-path ~ .b-w { top: 14px; }
+/* The path badge takes the top-right corner, so a Trailblazer's warning moves to the top-left. */
+.portrait:has(.b-path) .b-w { right: auto; left: -5px; }
 .path-menu { position: fixed; z-index: 1000; list-style: none; margin: 0; padding: 4px; width: 210px; background: #0d0e10; box-shadow: 0 10px 30px #000a; animation: path-menu-in 140ms ease-out; }
 @keyframes path-menu-in { from { opacity: 0; transform: translateY(-4px) scale(0.98); } }
 @media (prefers-reduced-motion: reduce) { .path-menu { animation: none; } }
