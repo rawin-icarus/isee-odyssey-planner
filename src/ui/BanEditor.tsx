@@ -10,14 +10,16 @@ interface Props {
   onChange: (bans: Bans) => void
   /** Left out while viewing a shared plan. */
   onCopy?: () => void
+  /** Open right away: the player just chose Custom bans in the dropdown. */
+  startOpen?: boolean
 }
 
 /** One ban per kind: another one replaces it, the same one lifts it. */
 const toggle = <T,>(list: T[], x: T): T[] => (list.includes(x) ? [] : [x])
 
 /** Edit button and pop-up for the Custom bans mode. It sits in the header, so page scrolling never closes it. */
-export default function BanEditor({ bans, base, onChange, onCopy }: Props) {
-  const [open, setOpen] = useState(false)
+export default function BanEditor({ bans, base, onChange, onCopy, startOpen = false }: Props) {
+  const [open, setOpen] = useState(startOpen)
   const btn = useRef<HTMLButtonElement>(null)
   const box = useRef<HTMLDivElement>(null)
 
@@ -47,12 +49,12 @@ export default function BanEditor({ bans, base, onChange, onCopy }: Props) {
         onClick={() => setOpen(o => !o)}>Edit</button>
       {open && (
         <div ref={box} className="ban-editor" role="dialog" aria-label="Edit custom bans">
-          <div className="ban-group">Element (one)</div>
+          <div className="ban-group">Element</div>
           <div className="ban-toggles">
             {ELEMENTS.map(e => chip(e, `/icons/elements/${e}.png`, bans.elements.includes(e),
               () => onChange({ ...bans, elements: toggle(bans.elements, e) })))}
           </div>
-          <div className="ban-group">Path (one)</div>
+          <div className="ban-group">Path</div>
           <div className="ban-toggles">
             {paths.map(p => chip(p, `/icons/paths/${p}.png`, bans.paths.includes(p),
               () => onChange({ ...bans, paths: toggle(bans.paths, p) })))}

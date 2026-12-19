@@ -13,7 +13,7 @@ Not included: custom stages, enemies, trials, Fortune or Fairwind; several saved
 ## What players see
 - **Period dropdown:** each period, plus one "Custom bans" entry. The site still opens on the real period, never on Custom bans (a shared custom link is the exception).
 - **Header in Custom bans:** a gold CUSTOM badge, the banned elements and paths ("none" when there are none), and an **Edit** button. The real period's header does not change.
-- **Edit pop-up (option A in `design/custom-bans-options.html`):** every element and path with icon and name; tap to ban or unban, applied at once. One element and one path: tapping another swaps it. Closes with Done, Esc or a click outside. A path is listed once a released character has it, the same rule as the filters.
+- **Edit pop-up (option A in `design/custom-bans-options.html`):** every element and path with icon and name; tap to ban or unban, applied at once. It opens by itself when Custom bans is chosen in the dropdown (not from a shared link). One element and one path: tapping another swaps it. Closes with Done, Esc or a click outside. A path is listed once a released character has it, the same rule as the filters.
 - **Reminder in the pop-up, small text:** "Trial and Fairwind characters ignore bans, so some characters may still be usable."
 - **Reset to Period 1 bans:** puts back the period's bans and keeps the teams.
 - **Copy from Period 1:** replaces the custom plan's teams, stages and notes with the current real plan and keeps the custom bans. Asks first, because it overwrites.

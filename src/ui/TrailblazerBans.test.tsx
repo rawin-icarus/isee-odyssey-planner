@@ -16,7 +16,6 @@ async function start(roster: string[], ban: string[]) {
   render(<App />)
   const custom = async () => {
     await user.selectOptions(screen.getByRole('combobox', { name: 'Challenge period' }), 'Custom bans')
-    await user.click(screen.getByRole('button', { name: 'Edit bans' }))
     const box = within(screen.getByRole('dialog', { name: 'Edit custom bans' }))
     for (const b of ban) await user.click(box.getByRole('button', { name: b }))
     await user.click(box.getByRole('button', { name: 'Done' }))

@@ -22,16 +22,17 @@ async function openCustom() {
 }
 async function openEditor() {
   const user = await openCustom()
-  await user.click(header().getByRole('button', { name: 'Edit bans' }))
+  expect(isOpen()).toBe(true) // choosing Custom bans opens it
   return user
 }
 
 test('Custom bans shows its badge, the period bans and an Edit button', async () => {
   await openCustom()
   expect(header().getByText('CUSTOM')).toBeInTheDocument()
-  expect(header().getByText('Imaginary')).toBeInTheDocument()
+  expect(header().getByText('Imaginary', { selector: '.ban' })).toBeInTheDocument()
   expect(screen.getByRole('combobox', { name: 'Challenge period' })).toHaveDisplayValue('Custom bans')
-  expect(isOpen()).toBe(false)
+  expect(popup().getByText('Element')).toBeInTheDocument()
+  expect(popup().getByText('Path')).toBeInTheDocument()
 })
 
 test('one element and one path: tapping another swaps, tapping again unbans, the pop-up stays open', async () => {
@@ -105,6 +106,7 @@ test('a shared custom plan can be edited but not copied over', async () => {
   location.hash = `#plan=${encodePlan({ ...emptyPlan(periods.find(p => p.id === 'p1')!), bans: { elements: [], paths: [] } }, null)}`
   const user = userEvent.setup()
   render(<App />)
+  expect(isOpen()).toBe(false) // a link shows the plan first
   await user.click(header().getByRole('button', { name: 'Edit bans' }))
   expect(popup().queryByRole('button', { name: 'Copy from Period 1' })).toBeNull()
   await user.click(popup().getByRole('button', { name: 'Wind' }))
@@ -137,4 +139,14 @@ test('banned characters are greyed out on Stages and Overview too', async () => 
   expect(greyed()).toEqual([firefly, firefly]) // the pool row and stage 1
   await user.click(screen.getByRole('tab', { name: '3 · Overview' }))
   expect(greyed()).toEqual([firefly])
+})
+
+test('the pop-up opens every time Custom bans is chosen', async () => {
+  const user = await openEditor()
+  await user.click(popup().getByRole('button', { name: 'Done' }))
+  const picker = screen.getByRole('combobox', { name: 'Challenge period' })
+  await user.selectOptions(picker, 'Period 1')
+  expect(isOpen()).toBe(false)
+  await user.selectOptions(picker, 'Custom bans')
+  expect(isOpen()).toBe(true)
 })

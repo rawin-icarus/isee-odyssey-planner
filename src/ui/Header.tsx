@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import type { Planner } from './usePlanner'
 import BanEditor from './BanEditor'
 import { CUSTOM_ID } from '../plan/bans'
@@ -12,6 +13,8 @@ interface Props { planner: Planner; tab: TabId; onTab: (t: TabId) => void; onMyC
 export default function Header({ planner, tab, onTab, onMyCharacters, newBadge, onPeriodMenu }: Props) {
   const { period, basePeriod, periods, plan, dispatch, setPeriodId } = planner
   const max = layoutOf(plan, period).roster
+  // Choosing Custom bans opens its pop-up; arriving by a shared link doesn't.
+  const [choseCustom, setChoseCustom] = useState(false)
   const tabs: [TabId, string][] = [
     ['roster', `1 · Roster ${rosterCount(plan, period)}/${max}`],
     ['stages', '2 · Stages'],
@@ -29,7 +32,7 @@ export default function Header({ planner, tab, onTab, onMyCharacters, newBadge, 
       </nav>
       <div className="period">
         <span className={`period-pick${newBadge ? ' highlight' : ''}`}>
-          <select aria-label="Challenge period" value={plan.bans ? CUSTOM_ID : period.id} onPointerDown={onPeriodMenu} onChange={e => { onPeriodMenu(); setPeriodId(e.target.value) }}>
+          <select aria-label="Challenge period" value={plan.bans ? CUSTOM_ID : period.id} onPointerDown={onPeriodMenu} onChange={e => { onPeriodMenu(); setChoseCustom(e.target.value === CUSTOM_ID); setPeriodId(e.target.value) }}>
             {periods.map(p => <option key={p.id} value={p.id}>{p.name}</option>)}
             <option value={CUSTOM_ID}>Custom bans</option>
           </select>
@@ -45,7 +48,7 @@ export default function Header({ planner, tab, onTab, onMyCharacters, newBadge, 
         ))}
         {!period.bannedElements.length && !period.bannedPaths.length && <span>none</span>}
         {plan.bans && (
-          <BanEditor bans={plan.bans} base={basePeriod} onChange={bans => dispatch({ type: 'setBans', bans })}
+          <BanEditor startOpen={choseCustom} bans={plan.bans} base={basePeriod} onChange={bans => dispatch({ type: 'setBans', bans })}
             onCopy={planner.viewing === 'own' ? planner.copyFromBase : undefined} />
         )}
       </div>
