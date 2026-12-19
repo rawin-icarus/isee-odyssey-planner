@@ -40,6 +40,7 @@ test('setBans keeps the teams and is ignored on a real plan', () => {
   const next = reduce({ ...real, bans: none }, { type: 'setBans', bans: fire })
   expect(next.bans).toEqual(fire)
   expect(next.teams).toEqual(real.teams)
+  expect(reduce(next, { type: 'setBans', bans: { elements: ['Wind', 'Ice'], paths: [] } }).bans!.elements).toEqual(['Ice', 'Wind'])
 })
 
 test('normalizePlan keeps bans, even empty ones', () => {

@@ -1,0 +1,120 @@
+import { render, screen, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { periods } from '../data/periods'
+import { emptyPlan } from '../plan/plan'
+import { encodePlan } from '../plan/share'
+import App from './App'
+
+const CUSTOM = 'iop.plan.v1.p1.custom'
+const header = () => within(screen.getByRole('banner'))
+const popup = () => within(screen.getByRole('dialog', { name: 'Edit custom bans' }))
+const isOpen = () => screen.queryByRole('dialog', { name: 'Edit custom bans' }) !== null
+const savedCustom = () => JSON.parse(localStorage.getItem(CUSTOM)!)
+
+async function openCustom() {
+  localStorage.setItem('iop.owned.v1', JSON.stringify({ '1005': 0, '1310': 2 }))
+  localStorage.setItem('iop.plan.v1.p1', JSON.stringify({ v: 1, periodId: 'p1', difficulty: '4', roster: ['1005', '1310'], friend: null, slots: {}, route: {}, notes: {} }))
+  const user = userEvent.setup()
+  render(<App />)
+  expect(header().queryByRole('button', { name: 'Edit bans' })).toBeNull()
+  await user.selectOptions(screen.getByRole('combobox', { name: 'Challenge period' }), 'Custom bans')
+  return user
+}
+async function openEditor() {
+  const user = await openCustom()
+  await user.click(header().getByRole('button', { name: 'Edit bans' }))
+  return user
+}
+
+test('Custom bans shows its badge, the period bans and an Edit button', async () => {
+  await openCustom()
+  expect(header().getByText('CUSTOM')).toBeInTheDocument()
+  expect(header().getByText('Imaginary')).toBeInTheDocument()
+  expect(screen.getByRole('combobox', { name: 'Challenge period' })).toHaveDisplayValue('Custom bans')
+  expect(isOpen()).toBe(false)
+})
+
+test('tapping bans and unbans at once and keeps the pop-up open', async () => {
+  const user = await openEditor()
+  await user.click(popup().getByRole('button', { name: 'Fire' }))
+  expect(popup().getByRole('button', { name: 'Fire' })).toHaveAttribute('aria-pressed', 'true')
+  await user.click(popup().getByRole('button', { name: 'Imaginary' }))
+  await user.click(popup().getByRole('button', { name: 'The Hunt' }))
+  window.dispatchEvent(new Event('scroll'))
+  expect(isOpen()).toBe(true)
+  expect(savedCustom().bans).toEqual({ elements: ['Fire'], paths: [] })
+  await user.click(popup().getByRole('button', { name: 'Fire' }))
+  expect(header().getByText('none')).toBeInTheDocument()
+})
+
+test('the pop-up says who ignores bans and leaves out paths nobody has yet', async () => {
+  await openEditor()
+  expect(popup().getByText('Trial and Fairwind characters ignore bans, so some characters may still be usable.')).toBeInTheDocument()
+  expect(popup().queryByRole('button', { name: 'Finality' })).toBeNull()
+})
+
+test('Reset puts the period bans back and keeps the teams', async () => {
+  const user = await openEditor()
+  await user.click(popup().getByRole('button', { name: 'Fire' }))
+  await user.click(popup().getByRole('button', { name: 'Reset to Period 1 bans' }))
+  expect(savedCustom()).toMatchObject({ roster: ['1005', '1310'], bans: { elements: ['Imaginary'], paths: ['The Hunt'] } })
+})
+
+test('Copy from Period 1 asks first', async () => {
+  const user = await openEditor()
+  await user.click(popup().getByRole('button', { name: 'Fire' }))
+  const other = { ...savedCustom(), roster: [], teams: undefined }
+  expect(other.bans.elements).toContain('Fire')
+  const ask = vi.spyOn(window, 'confirm').mockReturnValue(false)
+  localStorage.setItem('iop.plan.v1.p1', JSON.stringify({ v: 1, periodId: 'p1', difficulty: '4', roster: ['1005'], friend: null, slots: {}, route: {}, notes: {} }))
+  await user.click(popup().getByRole('button', { name: 'Copy from Period 1' }))
+  expect(savedCustom().roster).toEqual(['1005', '1310'])
+  ask.mockReturnValue(true)
+  await user.click(popup().getByRole('button', { name: 'Copy from Period 1' }))
+  expect(savedCustom().roster).toEqual(['1005'])
+  expect(savedCustom().bans.elements).toContain('Fire')
+  ask.mockRestore()
+})
+
+test('Done, Esc and a click outside close it', async () => {
+  const user = await openEditor()
+  const edit = header().getByRole('button', { name: 'Edit bans' })
+  await user.click(popup().getByRole('button', { name: 'Done' }))
+  expect(isOpen()).toBe(false)
+  await user.click(edit)
+  await user.keyboard('{Escape}')
+  expect(isOpen()).toBe(false)
+  expect(edit).toHaveFocus()
+  await user.click(edit)
+  await user.click(screen.getByText("Isee's Odyssey Planner"))
+  expect(isOpen()).toBe(false)
+})
+
+test('the Overview is marked as custom', async () => {
+  const user = await openCustom()
+  await user.click(screen.getByRole('tab', { name: '3 · Overview' }))
+  const panel = within(screen.getByRole('tabpanel'))
+  expect(panel.getByText(/Isee's Odyssey · Custom bans/)).toBeInTheDocument()
+  expect(panel.getByText('CUSTOM')).toBeInTheDocument()
+  expect(panel.getByText('Banned: Imaginary, The Hunt')).toBeInTheDocument()
+})
+
+test('a shared custom plan can be edited but not copied over', async () => {
+  location.hash = `#plan=${encodePlan({ ...emptyPlan(periods.find(p => p.id === 'p1')!), bans: { elements: [], paths: [] } }, null)}`
+  const user = userEvent.setup()
+  render(<App />)
+  await user.click(header().getByRole('button', { name: 'Edit bans' }))
+  expect(popup().queryByRole('button', { name: 'Copy from Period 1' })).toBeNull()
+  await user.click(popup().getByRole('button', { name: 'Wind' }))
+  expect(popup().getByRole('button', { name: 'Wind' })).toHaveAttribute('aria-pressed', 'true')
+  expect(localStorage.getItem(CUSTOM)).toBeNull()
+})
+
+test('a banned character stays in its team box and is marked there', async () => {
+  const user = await openEditor()
+  expect(screen.getByRole('button', { name: 'Team 1 spot 2: Firefly' })).not.toHaveClass('dimmed')
+  await user.click(popup().getByRole('button', { name: 'Fire' }))
+  const spot = screen.getByRole('button', { name: 'Team 1 spot 2: Firefly · Fire is banned' })
+  expect(spot).toHaveClass('dimmed')
+  expect(within(spot).getByText('!')).toBeInTheDocument()
+})

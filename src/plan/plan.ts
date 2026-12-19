@@ -327,7 +327,7 @@ function reduceInner(ctx: PlanCtx) {
         return withTeams(plan, setSpot(plan.teams, at, to.id))
       }
       case 'setBans':
-        return plan.bans ? { ...plan, bans: action.bans } : plan
+        return plan.bans ? { ...plan, bans: readBans(action.bans) } : plan
       case 'replace':
         return action.plan
     }

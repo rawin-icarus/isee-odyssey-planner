@@ -5,6 +5,7 @@ import { TEAM_NAME_MAX, TEAM_NOTE_MAX, teamName, teamNote, type Plan } from '../
 import type { OwnedMap } from '../../plan/storage'
 import { eidolonFor, showTrial } from '../eidolon'
 import Portrait from '../Portrait'
+import { eligibility } from '../../rules/eligibility'
 import { spotId, type RosterDrag } from './dnd'
 
 /** A team spot: a drop target, and draggable when it holds someone. */
@@ -107,9 +108,13 @@ export default function TeamBoxes({ plan, period, catalog, owned, notOwned, sele
                 if (!id) return <Spot key={s} team={t} spot={s} charId={null}><div role="button" tabIndex={-1} className="spot empty" aria-label={`Team ${n} spot ${s + 1}, empty`} onClick={() => onSelect(t)} /></Spot>
                 const c = catalog.get(id)
                 const name = c?.name ?? `Unknown character (id ${id})`
+                // Happens when the bans change after the character was placed (Custom bans).
+                const elig = eligibility(id, period, catalog)
+                const banned = c && !elig.ok ? elig.reason : undefined
                 return (
                   <Spot key={s} team={t} spot={s} charId={id}><Portrait id={id} char={c} size={48} role="button" tabIndex={0} className="spot"
-                    aria-label={`Team ${n} spot ${s + 1}: ${name}`}
+                    aria-label={`Team ${n} spot ${s + 1}: ${name}${banned ? ` · ${banned}` : ''}`}
+                    dimmed={!!banned} warning={banned}
                     trial={showTrial(period, owned, id, plan)} friend={plan.friend === id}
                     fortune={period.fortune.includes(id)} fairwind={period.fairwind.includes(id)}
                     notOwned={notOwned(id)} eidolon={eidolonFor(plan, owned, id, period)}

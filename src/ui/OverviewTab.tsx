@@ -38,7 +38,7 @@ export default function OverviewTab(props: TabProps & { problems?: Problem[] }) 
       const url = await capture(toPng, ref.current)
       const a = document.createElement('a')
       a.href = url
-      a.download = `isee-odyssey-${plan.periodId}.png`
+      a.download = `isee-odyssey-${plan.periodId}${plan.bans ? '-custom' : ''}.png`
       a.click()
     } catch {
       toast("Couldn't create the image. Try again.")
@@ -111,7 +111,7 @@ export default function OverviewTab(props: TabProps & { problems?: Problem[] }) 
       </div>
       <div ref={ref} className="overview card">
         <div className="ov-head">
-          <div className="ov-title">Isee's Odyssey · {period.name} <span className={`status ${period.status}`}>{period.status === 'live' ? 'LIVE' : 'PREVIEW'}</span></div>
+          <div className="ov-title">Isee's Odyssey · {period.name} <span className={`status ${period.status}`}>{period.status.toUpperCase()}</span></div>
           <div className="ov-bans">Banned: {[...period.bannedElements, ...period.bannedPaths].join(', ') || 'none'}</div>
         </div>
         <ol className="ov-rows" aria-label="Stages in route order">

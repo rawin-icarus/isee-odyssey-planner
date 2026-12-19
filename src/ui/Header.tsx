@@ -1,4 +1,6 @@
 import type { Planner } from './usePlanner'
+import BanEditor from './BanEditor'
+import { CUSTOM_ID } from '../plan/bans'
 import { rosterCount, layoutOf } from '../rules/roster'
 
 export type TabId = 'roster' | 'stages' | 'overview'
@@ -6,7 +8,7 @@ export type TabId = 'roster' | 'stages' | 'overview'
 interface Props { planner: Planner; tab: TabId; onTab: (t: TabId) => void; onMyCharacters: () => void }
 
 export default function Header({ planner, tab, onTab, onMyCharacters }: Props) {
-  const { period, periods, plan, setPeriodId } = planner
+  const { period, basePeriod, periods, plan, dispatch, setPeriodId } = planner
   const max = layoutOf(plan, period).roster
   const tabs: [TabId, string][] = [
     ['roster', `1 · Roster ${rosterCount(plan, period)}/${max}`],
@@ -24,10 +26,11 @@ export default function Header({ planner, tab, onTab, onMyCharacters }: Props) {
         ))}
       </nav>
       <div className="period">
-        <select aria-label="Challenge period" value={period.id} onChange={e => setPeriodId(e.target.value)}>
+        <select aria-label="Challenge period" value={plan.bans ? CUSTOM_ID : period.id} onChange={e => setPeriodId(e.target.value)}>
           {periods.map(p => <option key={p.id} value={p.id}>{p.name}</option>)}
+          <option value={CUSTOM_ID}>Custom bans</option>
         </select>
-        <span className={`status ${period.status}`}>{period.status === 'live' ? 'LIVE' : 'PREVIEW'}</span>
+        <span className={`status ${period.status}`}>{period.status.toUpperCase()}</span>
         <span className="banned-label">Banned:</span>
         {period.bannedElements.map(e => (
           <span key={e} className="ban"><img src={`/icons/elements/${e}.png`} alt="" />{e}</span>
@@ -35,6 +38,11 @@ export default function Header({ planner, tab, onTab, onMyCharacters }: Props) {
         {period.bannedPaths.map(p => (
           <span key={p} className="ban"><img src={encodeURI(`/icons/paths/${p}.png`)} alt="" />{p}</span>
         ))}
+        {!period.bannedElements.length && !period.bannedPaths.length && <span>none</span>}
+        {plan.bans && (
+          <BanEditor bans={plan.bans} base={basePeriod} onChange={bans => dispatch({ type: 'setBans', bans })}
+            onCopy={planner.viewing === 'own' ? planner.copyFromBase : undefined} />
+        )}
       </div>
       {planner.viewing === 'own' && <button className="btn" onClick={onMyCharacters}>My characters</button>}
     </header>

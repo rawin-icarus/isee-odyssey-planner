@@ -1,0 +1,69 @@
+import { useEffect, useRef, useState } from 'react'
+import { allCharacters } from '../data/catalog'
+import { ELEMENTS, PATHS, type Period } from '../data/types'
+import { bansOf, type Bans } from '../plan/bans'
+
+interface Props {
+  bans: Bans
+  /** The real period, for "Reset to … bans" and "Copy from …". */
+  base: Period
+  onChange: (bans: Bans) => void
+  /** Left out while viewing a shared plan. */
+  onCopy?: () => void
+}
+
+const toggle = <T,>(list: T[], x: T): T[] => (list.includes(x) ? list.filter(y => y !== x) : [...list, x])
+
+/** Edit button and pop-up for the Custom bans mode. It sits in the header, so page scrolling never closes it. */
+export default function BanEditor({ bans, base, onChange, onCopy }: Props) {
+  const [open, setOpen] = useState(false)
+  const btn = useRef<HTMLButtonElement>(null)
+  const box = useRef<HTMLDivElement>(null)
+
+  useEffect(() => {
+    if (!open) return
+    const outside = (e: Event) => { if (!box.current?.contains(e.target as Node) && !btn.current?.contains(e.target as Node)) setOpen(false) }
+    const esc = (e: KeyboardEvent) => { if (e.key === 'Escape') { setOpen(false); btn.current?.focus() } }
+    document.addEventListener('pointerdown', outside)
+    document.addEventListener('keydown', esc)
+    return () => { document.removeEventListener('pointerdown', outside); document.removeEventListener('keydown', esc) }
+  }, [open])
+
+  // Same rule as the filters: a path shows up once a released character has it (or it is already banned).
+  const paths = PATHS.filter(p => bans.paths.includes(p) || allCharacters.some(c => c.path === p && !c.preview))
+  const copy = () => {
+    if (window.confirm(`Replace your custom teams, stages and notes with the ones from ${base.name}? Your custom bans stay.`)) onCopy?.()
+  }
+  const chip = (name: string, icon: string, banned: boolean, onClick: () => void) => (
+    <button key={name} type="button" className={`ban-toggle${banned ? ' on' : ''}`} aria-pressed={banned} onClick={onClick}>
+      <img src={encodeURI(icon)} alt="" />{name}
+    </button>
+  )
+
+  return (
+    <>
+      <button ref={btn} type="button" className="btn small" aria-label="Edit bans" aria-haspopup="dialog" aria-expanded={open}
+        onClick={() => setOpen(o => !o)}>Edit</button>
+      {open && (
+        <div ref={box} className="ban-editor" role="dialog" aria-label="Edit custom bans">
+          <div className="ban-group">Elements</div>
+          <div className="ban-toggles">
+            {ELEMENTS.map(e => chip(e, `/icons/elements/${e}.png`, bans.elements.includes(e),
+              () => onChange({ ...bans, elements: toggle(bans.elements, e) })))}
+          </div>
+          <div className="ban-group">Paths</div>
+          <div className="ban-toggles">
+            {paths.map(p => chip(p, `/icons/paths/${p}.png`, bans.paths.includes(p),
+              () => onChange({ ...bans, paths: toggle(bans.paths, p) })))}
+          </div>
+          <p className="ban-note">Trial and Fairwind characters ignore bans, so some characters may still be usable.</p>
+          <div className="ban-actions">
+            <button type="button" className="btn small" onClick={() => onChange(bansOf(base))}>Reset to {base.name} bans</button>
+            {onCopy && <button type="button" className="btn small" onClick={copy}>Copy from {base.name}</button>}
+            <button type="button" className="btn small primary" onClick={() => { setOpen(false); btn.current?.focus() }}>Done</button>
+          </div>
+        </div>
+      )}
+    </>
+  )
+}
