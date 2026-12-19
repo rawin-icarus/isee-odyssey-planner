@@ -1,12 +1,12 @@
 import { allCharacters } from '../data/catalog'
 import { ELEMENTS, PATHS, type Character, type Element, type Path } from '../data/types'
 
-export interface FilterState { element: Element | null; path: Path | null; q: string }
-export const noFilter: FilterState = { element: null, path: null, q: '' }
+export interface FilterState { element: Element | null; path: Path | null; rarity: Character['rarity'] | null; q: string }
+export const noFilter: FilterState = { element: null, path: null, rarity: null, q: '' }
 
 export function applyFilter(chars: Character[], f: FilterState): Character[] {
   const q = f.q.trim().toLowerCase()
-  return chars.filter(c => (!f.element || c.element === f.element) && (!f.path || c.path === f.path) && (!q || c.name.toLowerCase().includes(q)))
+  return chars.filter(c => (!f.element || c.element === f.element) && (!f.path || c.path === f.path) && (!f.rarity || c.rarity === f.rarity) && (!q || c.name.toLowerCase().includes(q)))
 }
 
 export default function Filters({ value, onChange, placeholder = 'Search characters…', characters = allCharacters, hideBanned, hideAssigned, onAddEdit }:
@@ -35,6 +35,12 @@ export default function Filters({ value, onChange, placeholder = 'Search charact
             aria-pressed={value.path === p} onClick={() => onChange({ ...value, path: value.path === p ? null : p })}>
             <img src={encodeURI(`/icons/paths/${p}.png`)} alt="" />
           </button>
+        ))}
+        <span className="chip-sep" />
+        {([5, 4] as const).map(r => (
+          <button key={r} type="button" className={`chip chip-star${value.rarity === r ? ' on' : ''}`} title={`${r}-star characters`}
+            aria-label={`Filter ${r}-star`} aria-pressed={value.rarity === r}
+            onClick={() => onChange({ ...value, rarity: value.rarity === r ? null : r })}>{r}★</button>
         ))}
         {hideBanned && (
           <>

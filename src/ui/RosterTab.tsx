@@ -175,10 +175,11 @@ export default function RosterTab({ period, catalog, allCharacters, plan, dispat
       <Portrait
         key={c.id} id={c.id} char={c} size={48}
         role="button" tabIndex={0} aria-pressed={pressed}
-        aria-label={portraitLabel(c.id, c, [reason, pressed ? 'in roster' : undefined, inTeam ? `in team ${inTeam.team + 1}` : undefined])}
+        aria-label={portraitLabel(c.id, c, [reason, copy === 'trial' ? 'You own this character' : undefined, pressed ? 'in roster' : undefined, inTeam ? `in team ${inTeam.team + 1}` : undefined])}
         className={pressed ? 'picked' : undefined}
         dimmed={!elig.ok}
         trial={copy ? copy === 'trial' : showTrial(period, owned, c.id)}
+        ownedToo={copy === 'trial'}
         fortune={period.fortune.includes(c.id)}
         fairwind={period.fairwind.includes(c.id)}
         eidolon={copy === 'trial' ? undefined : owned[c.id]}
@@ -303,6 +304,7 @@ export default function RosterTab({ period, catalog, allCharacters, plan, dispat
         <li><span className="mk mk-fortune">▲</span>Fortune (buffed)</li>
         <li><span className="mk mk-fairwind">▲</span>Fairwind (ignores ban)</li>
         <li><span className="mk mk-t">T</span>Trial character</li>
+        <li><span className="mk mk-own">Own</span>Trial you already own</li>
         {previewTags.map(t => <li key={t}><span className="mk mk-pre">{t}</span>Coming in {t} (preview)</li>)}
         <li><span className="mk mk-f">F</span>Friend pick</li>
         <li><span className="mk mk-e">E2</span>Eidolon</li>

@@ -165,6 +165,18 @@ test('a trial character you own shows twice: the trial tile and your own tile', 
   expect(tiles[0].querySelector('.b-t')).not.toBeNull()
   expect(tiles[1].querySelector('.b-t')).toBeNull()
 })
+test('a trial character you own is marked on the trial tile only', () => {
+  setup(['robin', 'kafka'])
+  const [trial, own] = screen.getAllByRole('button', { name: /^robin-name/ })
+  expect(trial.querySelector('.b-own')).toHaveTextContent('Own')
+  expect(trial).toHaveAccessibleName(/You own this character/)
+  expect(own.querySelector('.b-own')).toBeNull()
+  expect(screen.getByRole('list', { name: 'What the markers mean' })).toHaveTextContent('Trial you already own')
+})
+test('a trial character you do not own has no owned mark', () => {
+  setup(['kafka'])
+  expect(screen.getByRole('button', { name: /^robin-name/ }).querySelector('.b-own')).toBeNull()
+})
 test('picking your own copy puts it in the team without the T; the trial one is then refused', async () => {
   const user = setup(['robin', 'kafka'])
   await user.click(screen.getAllByRole('button', { name: /^robin-name/ })[1])

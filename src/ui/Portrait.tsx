@@ -9,6 +9,8 @@ export interface PortraitProps extends Omit<HTMLAttributes<HTMLDivElement>, 'id'
   size?: 44 | 48 | 32
   usesLeft?: number
   trial?: boolean
+  /** On a trial tile: you also own this character. */
+  ownedToo?: boolean
   friend?: boolean
   fortune?: boolean
   fairwind?: boolean
@@ -31,7 +33,7 @@ export function portraitLabel(id: string, char: Character | undefined, extra: (s
 }
 
 export default function Portrait(props: PortraitProps) {
-  const { id, char, size = 44, children, usesLeft, trial, friend, fortune, fairwind, eidolon, dimmed, usedUp, reason, warning, notOwned, selected, team,
+  const { id, char, size = 44, children, usesLeft, trial, ownedToo, friend, fortune, fairwind, eidolon, dimmed, usedUp, reason, warning, notOwned, selected, team,
     className, style, ...rest } = props
   const toast = useToast()
   const timer = useRef<number | undefined>(undefined)
@@ -62,6 +64,7 @@ export default function Portrait(props: PortraitProps) {
         : <span className="ini" style={{ fontSize: Math.round(size * 0.34) }} aria-hidden>{initials(char.name)}</span>}
       {char?.preview && !trial && !friend && <span className="b b-pre" aria-hidden>{char.preview}</span>}
       {trial && <span className="b b-t" aria-hidden>T</span>}
+      {ownedToo && <span className="b b-own" aria-hidden>Own</span>}
       {friend && <span className="b b-f" aria-hidden>F</span>}
       {usesLeft !== undefined && <span className={`b b-n${usesLeft <= 0 ? ' zero' : ''}`} aria-hidden>{usesLeft}</span>}
       {eidolon !== undefined && eidolon !== null && <span className="b b-e" aria-hidden>E{eidolon}</span>}

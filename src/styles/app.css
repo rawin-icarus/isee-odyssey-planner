@@ -66,9 +66,13 @@ a { color: var(--gold); }
 .b-n { right: -5px; bottom: -5px; background: var(--text); color: #111; }
 .b-n.zero { background: #4a4c54; color: #c9cbd2; }
 .b-e { left: -5px; bottom: -5px; background: #111214; color: var(--gold-strong); border: 1px solid #3a3c43; }
+/* Trial tile of a character you own: the Eidolon corner, which a trial tile never uses. */
+.b-own { left: -5px; bottom: -5px; background: #111214; color: #b9adff; border: 1px solid #7c6cf0; font-size: 9px; line-height: 12px; }
 .b-w { right: -5px; top: -5px; background: var(--danger); color: #2a0d0d; }
 .b-o { right: 12px; top: -5px; background: #4a4c54; color: #fff; }
 .b-team { left: 50%; bottom: -7px; transform: translateX(-50%); background: #111214; color: var(--gold); border: 1px solid var(--gold); }
+/* Next to the "Own" badge: moved right so they do not overlap. */
+.b-own ~ .b-team { left: 23px; transform: none; }
 
 /* ---------- toasts ---------- */
 .toasts { position: fixed; left: 50%; bottom: 20px; transform: translateX(-50%); display: flex; flex-direction: column; gap: 6px; align-items: center; z-index: 50; pointer-events: none; }
@@ -89,6 +93,8 @@ a { color: var(--gold); }
 .chip:hover img { opacity: 1; }
 .chip.on { border-color: var(--gold); background: #2a2516; }
 .chip.on img { opacity: 1; }
+.chip-star { font-family: inherit; font-size: 12px; color: var(--mute); }
+.chip-star:hover, .chip-star.on { color: var(--gold-strong); }
 .chip-text { width: auto; padding: 0 10px; font-size: 12px; color: var(--mute); font-family: inherit; }
 .chip-text:hover, .chip-text.on { color: var(--text); }
 .chip-action { color: var(--gold); border-color: rgba(217, 182, 110, .35); }
@@ -373,6 +379,7 @@ code, kbd { background: #2a2c32; border-radius: 4px; padding: 0 5px; font-family
 .mk-fortune { background: var(--fortune); color: #2a1f05; font-size: 8px; }
 .mk-fairwind { background: var(--fairwind); color: #06231f; font-size: 8px; }
 .mk-t { background: #7c6cf0; color: #fff; }
+.mk-own { background: #111214; color: #b9adff; border: 1px solid #7c6cf0; font-size: 9px; }
 .mk-pre { background: #111214; color: var(--gold-strong); border: 1px solid var(--gold); font-size: 9px; }
 .mk-f { background: #3f8cf0; color: #fff; }
 .mk-e { background: #111214; color: var(--gold-strong); border: 1px solid #3a3c43; }
