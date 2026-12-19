@@ -4,6 +4,7 @@ import { emptyTeams, firstEmpty, packTeams, rosterFromTeams, teamOf, teamShape, 
 import { OK, fail, type Result } from '../rules/result'
 import { eligibility } from '../rules/eligibility'
 import { isTrailblazer, releasedPaths } from '../data/trailblazer'
+import { readBans, type Bans } from './bans'
 
 export interface Plan {
   v: 1
@@ -26,6 +27,8 @@ export interface Plan {
   teamNotes?: string[]
   /** Trial characters in the roster that are your own copy (shown with your Eidolon). Others are the trial version. */
   ownTrials?: string[]
+  /** Custom bans. Present = this is the custom plan, saved apart from the real one. */
+  bans?: Bans
 }
 
 export const NOTE_MAX = 60
@@ -139,7 +142,8 @@ export function normalizePlan(raw: unknown, period: Period): Plan | null {
   }
   const teamNames = Array.isArray(raw.teamNames) ? cleanNames(raw.teamNames.slice(0, teams.length)) : undefined
   const teamNotes = Array.isArray(raw.teamNotes) ? cleanNotes(raw.teamNotes.slice(0, teams.length)) : undefined
-  const plan: Plan = { ...base, roster: rosterFromTeams(teams, friend), friend, teams, stageTeams, ...(friendE !== null ? { friendE } : {}), ...(teamNames ? { teamNames } : {}), ...(teamNotes ? { teamNotes } : {}) }
+  const bans = readBans(raw.bans)
+  const plan: Plan = { ...base, roster: rosterFromTeams(teams, friend), friend, teams, stageTeams, ...(bans ? { bans } : {}), ...(friendE !== null ? { friendE } : {}), ...(teamNames ? { teamNames } : {}), ...(teamNotes ? { teamNotes } : {}) }
   return { ...withOwnTrials(plan, period, Array.isArray(raw.ownTrials) ? raw.ownTrials.filter((x): x is string => typeof x === 'string') : []), slots: deriveSlots(plan) }
 }
 
@@ -161,6 +165,7 @@ export type PlanAction =
   | { type: 'moveTeam'; from: string; to: string }
   | { type: 'swapTeams'; from: string; to: string }
   | { type: 'setTrailblazerPath'; to: string }
+  | { type: 'setBans'; bans: Bans }
   | { type: 'replace'; plan: Plan }
 
 export interface PlanCtx { period: Period; catalog: Catalog; owned: Set<string> }
@@ -321,6 +326,8 @@ function reduceInner(ctx: PlanCtx) {
         if (!releasedPaths(catalog, Number(to.id) % 2 === 1).some(c => c.id === to.id)) return plan
         return withTeams(plan, setSpot(plan.teams, at, to.id))
       }
+      case 'setBans':
+        return plan.bans ? { ...plan, bans: action.bans } : plan
       case 'replace':
         return action.plan
     }

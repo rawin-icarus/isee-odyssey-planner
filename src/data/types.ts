@@ -47,7 +47,8 @@ export interface PeriodRules {
 export interface Period {
   id: string
   name: string
-  status: 'preview' | 'live'
+  /** 'custom' is only set by withBans, never in a data file. */
+  status: 'preview' | 'live' | 'custom'
   start: string | null
   end: string | null
   bannedElements: Element[]

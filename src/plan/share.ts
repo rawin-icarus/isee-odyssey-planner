@@ -5,11 +5,12 @@ import type { OwnedMap } from './storage'
 
 /**
  * v2 adds o: the sharer's box, ids joined with '.' grouped by Eidolon ('0'..'6', 'u' = unknown).
+ * b: custom bans (only on custom plans).
  * v3 replaces s (each stage's characters) with st (stage → team index, -1 = none) and adds tn (team names, only when set).
  */
 export interface Compact {
   v: 1 | 2 | 3; p: string; o?: Record<string, string>; d: string; r: string[]; f: string | null; fe?: number
-  s?: Record<string, string[]>; st?: Record<string, number>; tn?: string[]; tno?: string[]; ot?: string[]; rt: Record<string, string>; n: Record<string, string>
+  s?: Record<string, string[]>; st?: Record<string, number>; tn?: string[]; tno?: string[]; ot?: string[]; b?: { e: string[]; p: string[] }; rt: Record<string, string>; n: Record<string, string>
 }
 
 function packBox(owned: OwnedMap): Record<string, string> {
@@ -39,6 +40,7 @@ export function encodePlan(plan: Plan, owned: OwnedMap | null): string {
     ...(plan.teamNames ? { tn: plan.teamNames } : {}),
     ...(plan.teamNotes ? { tno: plan.teamNotes.map(t => t.slice(0, TEAM_NOTE_MAX)) } : {}),
     ...(plan.ownTrials ? { ot: plan.ownTrials } : {}),
+    ...(plan.bans ? { b: { e: plan.bans.elements, p: plan.bans.paths } } : {}),
     rt: plan.route,
     ...(plan.friend && plan.friendE != null ? { fe: plan.friendE } : {}),
     n: Object.fromEntries(Object.entries(plan.notes).filter(([, t]) => t).map(([k, t]) => [k, t.slice(0, NOTE_MAX)])),
@@ -69,6 +71,7 @@ const toRaw = (c: Compact) => ({
   ...(Array.isArray(c.tn) ? { teamNames: c.tn } : {}),
   ...(Array.isArray(c.tno) ? { teamNotes: c.tno } : {}),
   ...(Array.isArray(c.ot) ? { ownTrials: c.ot } : {}),
+  ...(c.b && typeof c.b === 'object' ? { bans: { elements: c.b.e, paths: c.b.p } } : {}),
   route: c.rt, notes: c.n,
 })
 

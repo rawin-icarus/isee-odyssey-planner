@@ -6,7 +6,7 @@ export type OwnedMap = Record<string, number | null>
 
 const OWNED_KEY = 'iop.owned.v1'
 const EIDOLON_MEMORY_KEY = 'iop.eidolons.v1'
-const planKey = (periodId: string) => `iop.plan.v1.${periodId}`
+const planKey = (periodId: string, custom = false) => `iop.plan.v1.${periodId}${custom ? '.custom' : ''}`
 
 function read(key: string): unknown {
   try {
@@ -42,9 +42,16 @@ export const saveOwned = (o: OwnedMap) => write(OWNED_KEY, o)
 export const ownedSet = (o: OwnedMap | null) => new Set(Object.keys(o ?? {}))
 
 export function loadPlan(period: Period): Plan {
-  return normalizePlan(read(planKey(period.id)), period) ?? emptyPlan(period)
+  const { bans: _bans, ...plan } = normalizePlan(read(planKey(period.id)), period) ?? emptyPlan(period) // eslint-disable-line @typescript-eslint/no-unused-vars
+  return plan
 }
-export const savePlan = (plan: Plan) => write(planKey(plan.periodId), plan)
+/** The saved Custom bans plan for this period, or null when there is none yet. */
+export function loadCustomPlan(period: Period): Plan | null {
+  const plan = normalizePlan(read(planKey(period.id, true)), period)
+  return plan?.bans ? plan : null
+}
+/** Custom plans have their own slot, so they can never overwrite the real plan. */
+export const savePlan = (plan: Plan) => write(planKey(plan.periodId, !!plan.bans), plan)
 
 /** How the Roster page is laid out on wide screens: teams on top (stack) or characters and teams side by side. */
 export type RosterView = 'stack' | 'side'
