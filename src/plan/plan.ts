@@ -2,7 +2,7 @@ import type { Catalog, Period } from '../data/types'
 import { canAddToRoster, canSetFriend, layoutOf } from '../rules/roster'
 import { emptyTeams, firstEmpty, packTeams, rosterFromTeams, teamOf, teamShape, type SpotRef, type Teams } from '../rules/teams'
 import { OK, fail, type Result } from '../rules/result'
-import { eligibility } from '../rules/eligibility'
+import { canPlace } from '../rules/eligibility'
 import { isTrailblazer, releasedPaths } from '../data/trailblazer'
 import { readBans, type Bans } from './bans'
 
@@ -322,7 +322,7 @@ function reduceInner(ctx: PlanCtx) {
         const from = plan.roster.find(id => isTrailblazer(catalog.get(id)))
         const at = from ? teamOf(plan.teams, from) : null
         const to = catalog.get(action.to)
-        if (!from || !at || !to || from === to.id || !owned.has(to.id) || !eligibility(to.id, period, catalog).ok) return plan
+        if (!from || !at || !to || from === to.id || !owned.has(to.id) || !canPlace(to.id, period, catalog).ok) return plan
         if (!releasedPaths(catalog, Number(to.id) % 2 === 1).some(c => c.id === to.id)) return plan
         return withTeams(plan, setSpot(plan.teams, at, to.id))
       }

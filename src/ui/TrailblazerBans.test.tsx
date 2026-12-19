@@ -33,7 +33,7 @@ test('a placed Trailblazer whose element gets banned is marked, can switch path,
   await custom()
   expect(spot()).toHaveAccessibleName('Team 1 spot 1: Trailblazer (Remembrance) · Ice is banned')
   const menu = await openMenu(user, spot())
-  expect(menu.getByRole('option', { name: /^Remembrance · Ice · Ice is banned/ })).toHaveAttribute('aria-disabled', 'true')
+  expect(menu.getByRole('option', { name: /^Remembrance · Ice · Ice is banned/ })).not.toHaveAttribute('aria-disabled')
   await user.click(menu.getByRole('option', { name: /^Preservation/ }))
   expect(spot()).toHaveAccessibleName('Team 1 spot 1: Trailblazer (Preservation)')
   expect(saved(CUSTOM)).toMatchObject({ roster: ['8004', '1005'], stageTeams: { '1': 0, '2': 0 } })
@@ -51,13 +51,25 @@ test('a path the real period bans opens up once its ban is lifted', async () => 
   expect(spot()).toHaveAccessibleName('Team 1 spot 1: Trailblazer (Harmony)')
 })
 
-test('the element ban and the path ban both count in the path menu', async () => {
-  const { user, custom } = await start(['8008'], ['Ice', 'Elation'])
+test('banned paths are marked in the menu but can be picked, like other banned characters', async () => {
+  const { user, custom } = await start(['8008'], ['Fire', 'Elation'])
   await custom()
-  const menu = await openMenu(user, spot())
-  const off = menu.getAllByRole('option').filter(o => o.getAttribute('aria-disabled') === 'true').map(o => o.getAttribute('aria-label')!.split(' · ')[0])
-  expect(off).toEqual(['Remembrance', 'Elation'])
-  expect(saved(CUSTOM).roster).toEqual(['8008'])
+  let menu = await openMenu(user, spot())
+  const marked = menu.getAllByRole('option').filter(o => /is banned/.test(o.getAttribute('aria-label')!)).map(o => o.getAttribute('aria-label')!.split(' · ')[0])
+  expect(marked).toEqual(['Preservation', 'Elation'])
+  await user.click(menu.getByRole('option', { name: /^Preservation/ }))
+  expect(spot()).toHaveAccessibleName('Team 1 spot 1: Trailblazer (Preservation) · Fire is banned')
+  await user.selectOptions(screen.getByRole('combobox', { name: 'Challenge period' }), 'Period 1')
+  menu = await openMenu(user, spot())
+  expect(menu.getByRole('option', { name: /^Harmony/ })).toHaveAttribute('aria-disabled', 'true')
+})
+
+test('before placing, a banned path can be picked and stays picked', async () => {
+  const { user, custom } = await start([], ['Fire'])
+  await custom()
+  const menu = await openMenu(user, poolTb()[0])
+  await user.click(menu.getByRole('option', { name: /^Preservation/ }))
+  expect(poolTb()[0]).toHaveAccessibleName(/^Trailblazer \(Preservation\).*Fire is banned/)
 })
 
 test('a path picked before placing and banned later gives way to an allowed one, also with Hide banned on', async () => {

@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import type { Catalog, Character, Period } from '../../data/types'
-import { eligibility } from '../../rules/eligibility'
+import { canPlace, eligibility } from '../../rules/eligibility'
 
 interface Props {
   /** The Trailblazer card this badge sits on. */
@@ -17,7 +17,7 @@ interface Props {
 const stop = (e: React.SyntheticEvent) => e.stopPropagation()
 
 /**
- * Gold path badge on a Trailblazer card. Opens a list of paths; banned ones are greyed out with the reason.
+ * Gold path badge on a Trailblazer card. Opens a list of paths; banned ones are greyed out with the reason (in Custom bans they can still be picked).
  * The list is drawn in a portal at a fixed position, so no scrolling box or team card can clip it.
  */
 export default function PathMenu({ current, paths, catalog, period, onPick }: Props) {
@@ -67,12 +67,13 @@ export default function PathMenu({ current, paths, catalog, period, onPick }: Pr
           onPointerDown={stop} onClick={stop} onKeyDown={stop}>
           {paths.map(c => {
             const elig = eligibility(c.id, period, catalog)
+            const can = canPlace(c.id, period, catalog).ok
             const on = c.id === current
-            const pick = () => { if (!elig.ok) return; setOpen(false); if (!on) onPick(c.id) }
+            const pick = () => { if (!can) return; setOpen(false); if (!on) onPick(c.id) }
             return (
-              <li key={c.id} role="option" aria-selected={on} aria-disabled={!elig.ok || undefined} tabIndex={elig.ok ? 0 : -1}
+              <li key={c.id} role="option" aria-selected={on} aria-disabled={!can || undefined} tabIndex={can ? 0 : -1}
                 aria-label={[c.path, c.element, elig.ok ? undefined : elig.reason].filter(Boolean).join(' · ')}
-                className={`path-opt${on ? ' on' : ''}${elig.ok ? '' : ' off'}`}
+                className={`path-opt${on ? ' on' : ''}${elig.ok ? '' : can ? ' marked' : ' off'}`}
                 onClick={pick} onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); pick() } }}>
                 <img src={`/icons/paths/${c.path}.png`} alt="" />
                 <span>{c.path}</span>

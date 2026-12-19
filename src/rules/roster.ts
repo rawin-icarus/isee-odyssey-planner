@@ -1,7 +1,7 @@
 import type { Catalog, DifficultyLayout, Period } from '../data/types'
 import type { Plan } from '../plan/plan'
 import { isTrailblazer } from '../data/trailblazer'
-import { eligibility } from './eligibility'
+import { canPlace } from './eligibility'
 import { OK, fail, type Result } from './result'
 
 export function layoutOf(plan: Plan, period: Period): DifficultyLayout {
@@ -45,7 +45,7 @@ export function canAddToRoster(plan: Plan, period: Period, charId: string, owned
   const isTrial = period.trials.includes(charId) && !asOwn
   if (!isTrial && !owned.has(charId)) return fail('Not owned')
   if (otherTrailblazer(plan, charId, catalog)) return fail(ONE_TRAILBLAZER)
-  const elig = eligibility(charId, period, catalog)
+  const elig = canPlace(charId, period, catalog)
   if (!elig.ok) return elig
   const counts = isTrial ? period.rules.trialsCountTowardRoster : true
   if (counts && rosterCount(plan, period) >= layoutOf(plan, period).roster) return full(plan, period)
@@ -62,7 +62,7 @@ export function canSetFriend(plan: Plan, period: Period, charId: string, catalog
   if (plan.roster.includes(charId)) return fail('Already in your roster')
   if (otherTrailblazer({ ...plan, friend: null }, charId, catalog)) return fail(ONE_TRAILBLAZER)
   if (period.rules.friendObeysRules) {
-    const elig = eligibility(charId, period, catalog)
+    const elig = canPlace(charId, period, catalog)
     if (!elig.ok) return elig
   }
   if (period.rules.friendCountsTowardRoster && !plan.friend && rosterCount(plan, period) >= layoutOf(plan, period).roster) {

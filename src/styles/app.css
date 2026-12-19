@@ -525,6 +525,8 @@ code, kbd { background: #2a2c32; border-radius: 4px; padding: 0 5px; font-family
 .path-opt:hover, .path-opt:focus-visible { background: var(--panel-2); outline: none; }
 .path-opt.on { background: #d9b66e22; color: var(--gold); }
 .path-opt.off { color: var(--faint); cursor: not-allowed; }
+.path-opt.marked { color: var(--mute); }
+.path-opt.marked small { color: var(--danger); }
 .path-opt.off:hover { background: none; }
 
 /* The ban badges. Fixed widths on desktop, so the period dropdown stays put whatever is banned. */

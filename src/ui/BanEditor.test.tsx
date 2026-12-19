@@ -52,7 +52,7 @@ test('one element and one path: tapping another swaps, tapping again unbans, the
 
 test('the pop-up says who ignores bans and leaves out paths nobody has yet', async () => {
   await openEditor()
-  expect(popup().getByText('Trial and Fairwind characters ignore bans, so some characters may still be usable.')).toBeInTheDocument()
+  expect(popup().getByText(/^Trial and Fairwind characters ignore bans\. You can still add banned characters/)).toBeInTheDocument()
   expect(popup().queryByRole('button', { name: 'Finality' })).toBeNull()
 })
 
@@ -168,4 +168,39 @@ test('with nothing banned, "none" still opens the pop-up', async () => {
   await user.click(popup().getByRole('button', { name: 'Done' }))
   await user.click(header().getByText('none'))
   expect(isOpen()).toBe(true)
+})
+
+describe('adding banned characters', () => {
+  // Seele is The Hunt, which Period 1 bans.
+  const setup = async () => {
+    localStorage.setItem('iop.owned.v1', JSON.stringify({ '1102': 1 }))
+    const user = userEvent.setup()
+    render(<App />)
+    const mode = (name: string) => user.selectOptions(screen.getByRole('combobox', { name: 'Challenge period' }), name)
+    const seele = () => screen.getAllByRole('button', { name: /^Seele · Quantum · The Hunt/ })[0]
+    return { user, mode, seele }
+  }
+
+  test('works in Custom bans, where they stay marked; the real period still blocks them', async () => {
+    const { user, mode, seele } = await setup()
+    await user.click(seele())
+    expect(screen.getByText('The Hunt is banned')).toBeInTheDocument() // the toast
+    expect(screen.queryByRole('button', { name: /^Team 1 spot 1: Seele/ })).toBeNull()
+    await mode('Custom bans')
+    await user.click(seele())
+    expect(screen.getByRole('button', { name: 'Team 1 spot 1: Seele · The Hunt is banned' })).toHaveClass('dimmed')
+    expect(savedCustom().roster).toEqual(['1102'])
+    await mode('Period 1')
+    expect(screen.queryByRole('button', { name: /^Team 1 spot 1: Seele/ })).toBeNull()
+  })
+
+  test('a banned friend pick works in Custom bans too', async () => {
+    const { user, mode } = await setup()
+    await mode('Custom bans')
+    await user.click(popup().getByRole('button', { name: 'Done' }))
+    await user.click(screen.getByRole('button', { name: 'Pick a friend character' }))
+    await user.click(screen.getAllByRole('button', { name: /^Seele · Quantum · The Hunt/ })[0])
+    expect(savedCustom().friend).toBe('1102')
+    expect(screen.getByRole('img', { name: 'Seele · Quantum · The Hunt · The Hunt is banned' })).toHaveClass('dimmed')
+  })
 })

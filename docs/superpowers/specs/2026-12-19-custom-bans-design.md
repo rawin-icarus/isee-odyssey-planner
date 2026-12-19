@@ -14,11 +14,11 @@ Not included: custom stages, enemies, trials, Fortune or Fairwind; several saved
 - **Period dropdown:** each period, plus one "Custom bans" entry. The site still opens on the real period, never on Custom bans (a shared custom link is the exception).
 - **Header in Custom bans:** a gold CUSTOM badge, and the banned element and path ("none" when there are none), which are themselves the button that opens the pop-up (no separate Edit button; the user's call, 19/12/2026). The period dropdown stays in the same place whatever is banned. The real period's header does not change.
 - **Edit pop-up (option A in `design/custom-bans-options.html`):** every element and path with icon and name; tap to ban or unban, applied at once. It opens by itself when Custom bans is chosen in the dropdown (not from a shared link). One element and one path: tapping another swaps it. Closes with Done, Esc or a click outside. A path is listed once a released character has it, the same rule as the filters.
-- **Reminder in the pop-up, small text:** "Trial and Fairwind characters ignore bans, so some characters may still be usable."
+- **Reminder in the pop-up, small text:** "Trial and Fairwind characters ignore bans. You can still add banned characters, in case they become one; they stay marked with “!”."
 - **Reset to Period 1 bans:** puts back the period's bans and keeps the teams.
 - **Copy from Period 1:** replaces the custom plan's teams, stages and notes with the current real plan and keeps the custom bans. Asks first, because it overwrites.
 - **First open:** a copy of the period's plan and bans.
-- **Characters you ban stay in their teams** and are flagged by the existing warnings. Nothing is removed. Adding a banned character is blocked, as today.
+- **Characters you ban stay in their teams** and are flagged by the existing warnings. Nothing is removed. In Custom bans a banned character can also be added (team, friend, Trailblazer path) and stays marked, because it might be a Trial or Fairwind one in that future period (the user's call, 19/12/2026). The real period still blocks them.
 - **Overview and its image:** titled "Custom bans" with the CUSTOM badge and the custom ban list.
 - **Share links:** carry the custom bans and open in Custom bans. "Save as my plan" saves to the custom plan, never the real one.
 

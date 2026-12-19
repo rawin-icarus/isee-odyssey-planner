@@ -61,7 +61,7 @@ export default function BanEditor({ children, bans, base, onChange, onCopy, star
             {paths.map(p => chip(p, `/icons/paths/${p}.png`, bans.paths.includes(p),
               () => onChange({ ...bans, paths: toggle(bans.paths, p) })))}
           </div>
-          <p className="ban-note">Trial and Fairwind characters ignore bans, so some characters may still be usable.</p>
+          <p className="ban-note">Trial and Fairwind characters ignore bans. You can still add banned characters, in case they become one; they stay marked with “!”.</p>
           <div className="ban-actions">
             <button type="button" className="btn small" onClick={() => onChange(bansOf(base))}>Reset to {base.name} bans</button>
             {onCopy && <button type="button" className="btn small" onClick={copy}>Copy from {base.name}</button>}

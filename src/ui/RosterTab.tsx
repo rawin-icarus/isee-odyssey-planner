@@ -108,7 +108,7 @@ export default function RosterTab({ period, catalog, allCharacters, plan, dispat
   // Preview characters (before their patch) get their own Upcoming row, always shown like the trials.
   const upcoming = allCharacters.filter(c => c.preview).sort((a, b) => a.preview!.localeCompare(b.preview!, undefined, { numeric: true }))
   // Trailblazer: one card for every path. It shows the placed one, else the path picked in its menu
-  // (unless custom bans have banned it since), else the one you imported (if not banned), else the first path that isn't banned.
+  // (unless it is banned and "Hide banned" is on), else the one you imported (if not banned), else the first path that isn't banned.
   const [tbPick, setTbPick] = useState<string | null>(null)
   const tbPaths = useMemo(() => {
     const male = tbIsMale(ownedIds, catalog)
@@ -117,7 +117,7 @@ export default function RosterTab({ period, catalog, allCharacters, plan, dispat
   const okPath = (c: Character) => eligibility(c.id, period, catalog).ok
   const tbOf = (id: string | null | undefined) => tbPaths.find(c => c.id === id)?.id ?? null
   const tbPlaced = tbOf(plan.roster.find(id => isTrailblazer(catalog.get(id))))
-  const tbShown = tbPlaced ?? (tbPaths.find(c => c.id === tbPick && okPath(c)) ?? tbPaths.find(c => c.id in owned && okPath(c)) ?? tbPaths.find(okPath) ?? tbPaths[0])?.id ?? null
+  const tbShown = tbPlaced ?? (tbPaths.find(c => c.id === tbPick && (okPath(c) || (period.status === 'custom' && !hideBanned.mine))) ?? tbPaths.find(c => c.id in owned && okPath(c)) ?? tbPaths.find(okPath) ?? tbPaths[0])?.id ?? null
   const pickPath = (id: string) => (tbPlaced ? dispatch({ type: 'setTrailblazerPath', to: id }) : setTbPick(id))
   const pathMenu = (id: string) => (tbPaths.some(c => c.id === id)
     ? <PathMenu current={id} paths={tbPaths} catalog={catalog} period={period} onPick={pickPath} /> : null)
@@ -190,6 +190,8 @@ export default function RosterTab({ period, catalog, allCharacters, plan, dispat
   }
 
   const friend = plan.friend ? catalog.get(plan.friend) : undefined
+  const friendElig = friend && eligibility(friend.id, period, catalog)
+  const friendBanned = friendElig && !friendElig.ok ? friendElig.reason : undefined
 
   const [dragging, setDragging] = useState<string | null>(null)
   const sensors = useSensors(
@@ -245,7 +247,7 @@ export default function RosterTab({ period, catalog, allCharacters, plan, dispat
             {plan.friend && (
               <>
                 <Portrait id={plan.friend} char={friend} size={48} friend fortune={period.fortune.includes(plan.friend)} fairwind={period.fairwind.includes(plan.friend)}
-                  eidolon={plan.friendE ?? undefined} />
+                  eidolon={plan.friendE ?? undefined} dimmed={!!friendBanned} warning={friendBanned} />
                 <select className="e-pick friend-e" aria-label={`Eidolon for friend ${friend?.name ?? plan.friend}`} value={plan.friendE ?? ''}
                   title="Your friend's Eidolon for this character"
                   onChange={e => dispatch({ type: 'setFriendEidolon', eidolon: e.target.value === '' ? null : Number(e.target.value) })}>
