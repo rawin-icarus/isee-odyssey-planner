@@ -1,7 +1,10 @@
-import { renderHook } from '@testing-library/react'
+import { act, renderHook } from '@testing-library/react'
 import type { ReactNode } from 'react'
 import { periods } from '../data/periods'
 import { catalog } from '../data/catalog'
+import { CUSTOM_ID } from '../plan/bans'
+import { emptyPlan } from '../plan/plan'
+import { encodePlan } from '../plan/share'
 import { ToastProvider } from './Toast'
 import { usePlanner } from './usePlanner'
 
@@ -34,4 +37,92 @@ test('preview characters count as owned without being stored', () => {
   expect(result.current.ownedIds.has('pre-ellen')).toBe(true)
   expect(result.current.ownedIds.has('pre-astra')).toBe(true)
   expect(result.current.myOwned).toEqual({})
+})
+
+describe('custom bans', () => {
+  const p1 = periods.find(p => p.id === 'p1')!
+  const REAL = 'iop.plan.v1.p1', CUSTOM = 'iop.plan.v1.p1.custom'
+  const fire = { elements: ['Fire' as const], paths: [] }
+  const raw = (roster: string[], bans?: object) => ({ v: 1, periodId: 'p1', difficulty: '4', roster, friend: null, slots: {}, route: {}, notes: {}, ...(bans ? { bans } : {}) })
+  const put = (key: string, value: object) => localStorage.setItem(key, JSON.stringify(value))
+  const start = (aliases = {}) => renderHook(() => usePlanner(periods, catalog, aliases), { wrapper }).result
+
+  beforeEach(() => { put('iop.owned.v1', { '1005': 0, '1310': 2 }); put(REAL, raw(['1005', '1310'])) })
+
+  test('first open copies the real plan and its bans, and saves nothing yet', () => {
+    const r = start()
+    expect(r.current.period.status).toBe('preview')
+    act(() => r.current.setPeriodId(CUSTOM_ID))
+    expect(r.current.plan.roster).toEqual(['1005', '1310'])
+    expect(r.current.plan.bans).toEqual({ elements: ['Imaginary'], paths: ['The Hunt'] })
+    expect(r.current.period).toMatchObject({ name: 'Custom bans', status: 'custom' })
+    expect(r.current.basePeriod).toBe(p1)
+    expect(localStorage.getItem(CUSTOM)).toBeNull()
+  })
+
+  test('an unedited copy follows later changes to the real plan', () => {
+    const r = start()
+    act(() => r.current.setPeriodId(CUSTOM_ID))
+    act(() => r.current.setPeriodId('p1'))
+    act(() => r.current.dispatch({ type: 'toggleRoster', charId: '1005' }))
+    act(() => r.current.setPeriodId(CUSTOM_ID))
+    expect(r.current.plan.roster).toEqual(['1310'])
+  })
+
+  test('edits stay in the custom plan; the real plan is untouched; both come back', () => {
+    const before = localStorage.getItem(REAL)
+    const r = start()
+    act(() => r.current.setPeriodId(CUSTOM_ID))
+    act(() => r.current.dispatch({ type: 'setBans', bans: fire }))
+    expect(r.current.plan.roster).toEqual(['1005', '1310'])
+    expect(r.current.problems).toContainEqual(expect.objectContaining({ kind: 'banned', charId: '1310', message: 'Fire is banned' }))
+    act(() => r.current.dispatch({ type: 'toggleRoster', charId: '1005' }))
+    expect(localStorage.getItem(REAL)).toBe(before)
+    act(() => r.current.setPeriodId('p1'))
+    expect(r.current.plan.roster).toEqual(['1005', '1310'])
+    expect(r.current.period).toBe(p1)
+    act(() => r.current.setPeriodId(CUSTOM_ID))
+    expect(r.current.plan).toMatchObject({ roster: ['1310'], bans: fire })
+  })
+
+  test('copyFromBase brings in the real teams and keeps the custom bans', () => {
+    put(CUSTOM, raw([], fire))
+    const r = start()
+    act(() => r.current.setPeriodId(CUSTOM_ID))
+    act(() => r.current.copyFromBase())
+    expect(r.current.plan).toMatchObject({ roster: ['1005', '1310'], bans: fire })
+    expect(JSON.parse(localStorage.getItem(CUSTOM)!)).toMatchObject({ roster: ['1005', '1310'], bans: fire })
+  })
+
+  test('a shared custom link opens in Custom bans and saves only to the custom plan', () => {
+    const before = localStorage.getItem(REAL)
+    location.hash = `#plan=${encodePlan({ ...emptyPlan(p1), bans: fire }, null)}`
+    const r = start()
+    expect(r.current.viewing).toBe('shared')
+    expect(r.current.period).toMatchObject({ status: 'custom', bannedElements: ['Fire'] })
+    expect(r.current.saveReplaces).toBe(false) // the real plan has a roster, the custom one doesn't
+    act(() => r.current.saveShared())
+    expect(r.current.viewing).toBe('own')
+    expect(r.current.plan.bans).toEqual(fire)
+    expect(localStorage.getItem(REAL)).toBe(before)
+    expect(localStorage.getItem(CUSTOM)).not.toBeNull()
+  })
+
+  test('leaving a shared custom link goes back to the real plan', () => {
+    put(CUSTOM, raw(['1005'], fire))
+    location.hash = `#plan=${encodePlan({ ...emptyPlan(p1), bans: fire }, null)}`
+    const r = start()
+    expect(r.current.saveReplaces).toBe(true)
+    act(() => r.current.leaveShared())
+    expect(r.current.period).toBe(p1)
+    expect(r.current.plan.roster).toEqual(['1005', '1310'])
+  })
+
+  test('preview ids are swapped in the custom plan too', () => {
+    put(CUSTOM, raw(['old-kafka'], fire))
+    const r = start({ 'old-kafka': '1005' })
+    act(() => r.current.setPeriodId(CUSTOM_ID))
+    expect(r.current.plan.roster).toEqual(['1005'])
+    expect(JSON.parse(localStorage.getItem(CUSTOM)!).roster).toEqual(['1005'])
+  })
 })

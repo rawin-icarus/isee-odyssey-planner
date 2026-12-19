@@ -3,10 +3,11 @@ import { catalog as defaultCatalog } from '../data/catalog'
 import { periods as defaultPeriods, pickDefaultPeriod } from '../data/periods'
 import type { Catalog, Period } from '../data/types'
 import { planReducer, type Plan, type PlanAction } from '../plan/plan'
+import { CUSTOM_ID, bansOf, withBans } from '../plan/bans'
 import { ALIASES, migrateAliases } from '../plan/aliases'
 import { readShareHash } from '../plan/share'
 import { withTrailblazers } from '../data/trailblazer'
-import { loadOwned, loadPlan, ownedSet, saveOwned, savePlan, type OwnedMap } from '../plan/storage'
+import { loadCustomPlan, loadOwned, loadPlan, ownedSet, saveOwned, savePlan, type OwnedMap } from '../plan/storage'
 import { withPreview } from '../data/preview'
 import { findProblems } from '../rules/problems'
 import { useToast } from './Toast'
@@ -17,9 +18,9 @@ function clearHash() {
   if (location.hash) history.replaceState(null, '', location.pathname + location.search)
 }
 
-/** Your saved plan for a period, with temporary preview ids swapped for real ones (and saved back). */
-function loadOwnPlan(period: Period, owned: OwnedMap | null, aliases: Record<string, string>) {
-  const m = migrateAliases(loadPlan(period), owned, aliases)
+/** A saved plan (your real one unless given) with temporary preview ids swapped for real ones (and saved back). */
+function loadOwnPlan(period: Period, owned: OwnedMap | null, aliases: Record<string, string>, saved: Plan = loadPlan(period)) {
+  const m = migrateAliases(saved, owned, aliases)
   if (m.changed) {
     savePlan(m.plan)
     if (m.owned) saveOwned(m.owned)
@@ -33,9 +34,9 @@ export function usePlanner(periods: Period[] = defaultPeriods, catalog: Catalog 
   const [initialShare] = useState(() => readShareHash(location.hash, periods))
   const [periodId, setPeriodIdState] = useState(() =>
     initialShare.status === 'ok' ? initialShare.plan.periodId : pickDefaultPeriod(periods, todayIso()).id)
-  const period = periods.find(p => p.id === periodId) ?? periods[0]
+  const basePeriod = periods.find(p => p.id === periodId) ?? periods[0]
   const [boot] = useState(() => {
-    const own = loadOwnPlan(period, loadOwned(), aliases)
+    const own = loadOwnPlan(basePeriod, loadOwned(), aliases)
     const link = initialShare.status === 'ok' ? migrateAliases(initialShare.plan, initialShare.owned, aliases) : null
     return { own, link, linkHasBox: initialShare.status === 'ok' && initialShare.owned !== null }
   })
@@ -56,6 +57,8 @@ export function usePlanner(periods: Period[] = defaultPeriods, catalog: Catalog 
   // Preview characters are added here, never stored: everyone can plan with them until their patch.
   const owned$ = useMemo(() => withTrailblazers(withPreview(ownedSet(box), catalog), catalog), [box, catalog])
   const plan = shared ?? ownPlan
+  // A custom plan brings its own bans: everything below reads them from the period as usual.
+  const period = useMemo(() => withBans(basePeriod, plan.bans), [basePeriod, plan.bans])
   const reducer = useMemo(() => planReducer({ period, catalog, owned: owned$ }), [period, catalog, owned$])
 
   const dispatch = useCallback((a: PlanAction) => {
@@ -68,16 +71,25 @@ export function usePlanner(periods: Period[] = defaultPeriods, catalog: Catalog 
   }, [reducer, shared])
 
   const setPeriodId = useCallback((id: string) => {
-    const p = periods.find(x => x.id === id)
+    const custom = id === CUSTOM_ID
+    const p = custom ? basePeriod : periods.find(x => x.id === id)
     if (!p) return
     setShared(null)
     setTheirBox(null)
     clearHash()
-    setPeriodIdState(id)
-    const m = loadOwnPlan(p, owned, aliases)
+    setPeriodIdState(p.id)
+    const savedCustom = custom ? loadCustomPlan(p) : null
+    const m = loadOwnPlan(p, owned, aliases, savedCustom ?? undefined)
     if (m.owned !== owned) setOwnedState(m.owned)
-    setOwnPlan(m.plan)
-  }, [periods, owned, aliases])
+    // First time: a copy of the real plan. It is saved on the first change, so until then it keeps following the real one.
+    setOwnPlan(custom && !savedCustom ? { ...m.plan, bans: bansOf(p) } : m.plan)
+  }, [periods, basePeriod, owned, aliases])
+
+  /** Custom bans only: takes the real plan's teams, stages and notes again and keeps the custom bans. */
+  const copyFromBase = useCallback(() => {
+    if (shared || !ownPlan.bans) return
+    dispatch({ type: 'replace', plan: { ...loadOwnPlan(basePeriod, owned, aliases).plan, bans: ownPlan.bans } })
+  }, [shared, ownPlan.bans, dispatch, basePeriod, owned, aliases])
 
   const setOwned = useCallback((o: OwnedMap) => { saveOwned(o); setOwnedState(o) }, [])
 
@@ -91,19 +103,25 @@ export function usePlanner(periods: Period[] = defaultPeriods, catalog: Catalog 
   }, [shared])
   const leaveShared = useCallback(() => { setShared(null); setTheirBox(null); clearHash() }, [])
 
+  // A shared custom plan replaces your custom plan, never the real one: ask about the right one.
+  const saveReplaces = useMemo(
+    () => !!shared && ((shared.bans ? loadCustomPlan(basePeriod) : ownPlan)?.roster.length ?? 0) > 0,
+    [shared, basePeriod, ownPlan])
+
   const problems = useMemo(
     () => findProblems(plan, period, catalog, owned$),
     [plan, period, catalog, owned$])
 
   return {
-    period, periods, setPeriodId, catalog,
+    /** The period the plan is checked against: the real one, or with custom bans swapped in. */
+    period, basePeriod, periods, setPeriodId, copyFromBase, catalog,
     /** The box the plan is checked against: the sharer's while viewing their link, else yours. */
     owned: box, ownedIds: owned$,
     /** Always your own box (My characters edits this one). */
     myOwned: owned, setOwned,
     sharedHasBox: !!(shared && theirBox),
     plan, ownPlan, dispatch,
-    viewing: (shared ? 'shared' : 'own') as 'own' | 'shared', saveShared, leaveShared,
+    viewing: (shared ? 'shared' : 'own') as 'own' | 'shared', saveShared, saveReplaces, leaveShared,
     problems, toast,
   }
 }

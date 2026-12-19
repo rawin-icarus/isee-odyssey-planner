@@ -25,7 +25,7 @@ function Planner() {
     <div className="app">
       <Header planner={planner} tab={tab} onTab={setTab} onMyCharacters={() => setMyChars(true)} />
       {planner.viewing === 'shared' && (
-        <SharedBanner periodName={planner.period.name} theirBox={planner.sharedHasBox} ownHasRoster={planner.ownPlan.roster.length > 0}
+        <SharedBanner periodName={planner.period.name} theirBox={planner.sharedHasBox} ownHasRoster={planner.saveReplaces}
           onSave={planner.saveShared} onLeave={planner.leaveShared} />
       )}
       <main key={tab} className="panel-area" role="tabpanel">
