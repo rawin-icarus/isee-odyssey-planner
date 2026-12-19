@@ -23,8 +23,9 @@ test('custom bans replace the period bans; trials and Fairwind stay exempt', () 
   expect(withBans(p1)).toBe(p1)
 })
 
-test('readBans drops junk and repeats, keeps empty bans, rejects other shapes', () => {
-  expect(readBans({ elements: ['Wind', 'Fire', 'Fire', 'Lava', 3], paths: 'x' })).toEqual({ elements: ['Fire', 'Wind'], paths: [] })
+test('readBans keeps one element and one path, drops junk, keeps empty bans, rejects other shapes', () => {
+  expect(readBans({ elements: ['Lava', 3, 'Wind', 'Fire'], paths: ['Harmony', 'The Hunt'] })).toEqual({ elements: ['Wind'], paths: ['Harmony'] })
+  expect(readBans({ elements: ['Fire'], paths: 'x' })).toEqual({ elements: ['Fire'], paths: [] })
   expect(readBans({ elements: [], paths: [] })).toEqual(none)
   for (const bad of [undefined, null, 'x', ['Fire']]) expect(readBans(bad)).toBeUndefined()
 })
@@ -40,7 +41,7 @@ test('setBans keeps the teams and is ignored on a real plan', () => {
   const next = reduce({ ...real, bans: none }, { type: 'setBans', bans: fire })
   expect(next.bans).toEqual(fire)
   expect(next.teams).toEqual(real.teams)
-  expect(reduce(next, { type: 'setBans', bans: { elements: ['Wind', 'Ice'], paths: [] } }).bans!.elements).toEqual(['Ice', 'Wind'])
+  expect(reduce(next, { type: 'setBans', bans: { elements: ['Wind', 'Ice'], paths: [] } }).bans!.elements).toEqual(['Wind'])
 })
 
 test('normalizePlan keeps bans, even empty ones', () => {

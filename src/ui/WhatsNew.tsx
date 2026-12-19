@@ -6,7 +6,7 @@ export default function WhatsNew({ onClose }: { onClose: () => void }) {
   return (
     <section className="whats-new" aria-label="What's new">
       <b className="whats-new-title">What's new</b>
-      <p><b>Custom bans:</b> try other element and path bans and see how your teams hold up. Your real plan stays as it is. Find it in the period menu at the top.</p>
+      <p><b>Custom bans:</b> ban a different element and path and see how your teams hold up. Your real plan stays as it is. Find it in the period menu at the top.</p>
       <p><b>Trailblazer path:</b> tap the path badge on your Trailblazer to switch path. They keep their spot and stages.</p>
       <p><b>Hide assigned:</b> hide characters already in a team from your list.</p>
       <p className="muted">My characters can now import scanner files too. Thanks to everyone who sent ideas in!</p>

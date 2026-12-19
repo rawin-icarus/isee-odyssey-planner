@@ -18,6 +18,8 @@ Each challenge period (about every 6 weeks) needs one new JSON file. Pushing it 
 3. Run `npm test`. It checks every period file: unknown character IDs, a missing `rules` or `difficulties["4"]`, duplicate stage IDs, and forks with only one stage. The deploy build runs the same tests, so a broken file can't go live.
 4. Check it with `npm run dev`, then commit and push.
 
+If a period ever bans more than one element or one path, also raise the limit of one each in Custom bans (`readBans` in `src/plan/bans.ts` and `toggle` in `src/ui/BanEditor.tsx`).
+
 ## 2. Add a new character
 
 1. Run `npm run data:characters`. It refreshes `src/data/characters.json` and downloads any new icons from StarRailRes.

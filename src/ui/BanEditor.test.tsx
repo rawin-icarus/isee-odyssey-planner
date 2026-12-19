@@ -34,16 +34,18 @@ test('Custom bans shows its badge, the period bans and an Edit button', async ()
   expect(isOpen()).toBe(false)
 })
 
-test('tapping bans and unbans at once and keeps the pop-up open', async () => {
+test('one element and one path: tapping another swaps, tapping again unbans, the pop-up stays open', async () => {
   const user = await openEditor()
   await user.click(popup().getByRole('button', { name: 'Fire' }))
   expect(popup().getByRole('button', { name: 'Fire' })).toHaveAttribute('aria-pressed', 'true')
-  await user.click(popup().getByRole('button', { name: 'Imaginary' }))
-  await user.click(popup().getByRole('button', { name: 'The Hunt' }))
+  expect(popup().getByRole('button', { name: 'Imaginary' })).toHaveAttribute('aria-pressed', 'false')
+  expect(savedCustom().bans).toEqual({ elements: ['Fire'], paths: ['The Hunt'] })
+  await user.click(popup().getByRole('button', { name: 'Harmony' }))
   window.dispatchEvent(new Event('scroll'))
   expect(isOpen()).toBe(true)
-  expect(savedCustom().bans).toEqual({ elements: ['Fire'], paths: [] })
+  expect(savedCustom().bans).toEqual({ elements: ['Fire'], paths: ['Harmony'] })
   await user.click(popup().getByRole('button', { name: 'Fire' }))
+  await user.click(popup().getByRole('button', { name: 'Harmony' }))
   expect(header().getByText('none')).toBeInTheDocument()
 })
 

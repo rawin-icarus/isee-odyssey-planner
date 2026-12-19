@@ -52,11 +52,12 @@ test('a path the real period bans opens up once its ban is lifted', async () => 
   expect(spot()).toHaveAccessibleName('Team 1 spot 1: Trailblazer (Harmony)')
 })
 
-test('every path banned: the Trailblazer stays, marked, and no path can be picked', async () => {
-  const { user, custom } = await start(['8008'], ['Ice', 'Fire', 'Physical', 'Lightning'])
+test('the element ban and the path ban both count in the path menu', async () => {
+  const { user, custom } = await start(['8008'], ['Ice', 'Elation'])
   await custom()
   const menu = await openMenu(user, spot())
-  for (const o of menu.getAllByRole('option')) expect(o).toHaveAttribute('aria-disabled', 'true')
+  const off = menu.getAllByRole('option').filter(o => o.getAttribute('aria-disabled') === 'true').map(o => o.getAttribute('aria-label')!.split(' · ')[0])
+  expect(off).toEqual(['Remembrance', 'Elation'])
   expect(saved(CUSTOM).roster).toEqual(['8008'])
 })
 
