@@ -70,3 +70,12 @@ export function loadHideBanned(list: HideBannedList): boolean {
 export function saveHideBanned(list: HideBannedList, on: boolean) {
   write(HIDE_BANNED_KEY[list], on)
 }
+
+/** "Hide assigned" chip on the roster's Your characters. */
+const HIDE_ASSIGNED_KEY = 'iop.hideAssigned.v1'
+export function loadHideAssigned(): boolean {
+  return read(HIDE_ASSIGNED_KEY) === true
+}
+export function saveHideAssigned(on: boolean) {
+  write(HIDE_ASSIGNED_KEY, on)
+}

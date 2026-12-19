@@ -297,6 +297,30 @@ describe('hide banned', () => {
     expect(localStorage.getItem('iop.hideBanned.v1')).toBeNull()
   })
 })
+describe('hide assigned', () => {
+  test('hides characters as they join a team, brings them back when taken out, and is remembered', async () => {
+    const user = setup(['kafka', 'danheng'])
+    const chip = screen.getByRole('button', { name: 'Hide assigned' })
+    expect(chip).toHaveAttribute('aria-pressed', 'false')
+    await user.click(chip)
+    expect(chip).toHaveAttribute('aria-pressed', 'true')
+    expect(localStorage.getItem('iop.hideAssigned.v1')).toBe('true')
+    const grid = within(document.querySelector<HTMLElement>('.tile-grid')!)
+    await user.click(grid.getByRole('button', { name: /^kafka-name/ }))
+    expect(screen.getByText('1/24')).toBeInTheDocument()
+    expect(grid.queryByRole('button', { name: /^kafka-name/ })).toBeNull()
+    expect(grid.getByRole('button', { name: /^danheng-name/ })).toBeInTheDocument()
+    await user.click(within(screen.getByRole('group', { name: 'Team 1' })).getByRole('button', { name: /kafka-name/ }))
+    expect(await grid.findByRole('button', { name: /^kafka-name/ })).toBeInTheDocument()
+  })
+  test('starts on when it was saved, and hides a friend pick you also own', () => {
+    localStorage.setItem('iop.hideAssigned.v1', 'true')
+    setup(['kafka', 'danheng'], fxPlan({ friend: 'kafka' }))
+    const grid = within(document.querySelector<HTMLElement>('.tile-grid')!)
+    expect(grid.queryByRole('button', { name: /^kafka-name/ })).toBeNull()
+    expect(grid.getByRole('button', { name: /^danheng-name/ })).toBeInTheDocument()
+  })
+})
 test('"+ Add / edit" after Hide banned opens My characters; only in Your characters, only when given', async () => {
   const onMyCharacters = vi.fn()
   render(
@@ -335,6 +359,8 @@ describe('stacked character box scrolling', () => {
     setup(['kafka'])
     expect(box().style.maxHeight).toBe('445px')
     expect(box()).toHaveClass('own-scroll')
+    await resizeTo(999) // 1px too tall still counts: otherwise the page keeps a pointless scrollbar
+    expect(box().style.maxHeight).toBe('444px')
     await resizeTo(600)
     expect(box().style.maxHeight).toBe('')
     expect(box()).not.toHaveClass('own-scroll')

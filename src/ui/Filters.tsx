@@ -9,10 +9,12 @@ export function applyFilter(chars: Character[], f: FilterState): Character[] {
   return chars.filter(c => (!f.element || c.element === f.element) && (!f.path || c.path === f.path) && (!q || c.name.toLowerCase().includes(q)))
 }
 
-export default function Filters({ value, onChange, placeholder = 'Search characters…', characters = allCharacters, hideBanned, onAddEdit }:
+export default function Filters({ value, onChange, placeholder = 'Search characters…', characters = allCharacters, hideBanned, hideAssigned, onAddEdit }:
   { value: FilterState; onChange: (f: FilterState) => void; placeholder?: string; characters?: Character[]
     /** Shows a "Hide banned" chip at the end of the row when given. */
     hideBanned?: { on: boolean; onToggle: () => void }
+    /** Shows a "Hide assigned" chip after it when given. */
+    hideAssigned?: { on: boolean; onToggle: () => void }
     /** Shows a "+ Add / edit" chip at the end of the row (opens My characters) when given. */
     onAddEdit?: () => void }) {
   // A path gets a filter once a released character has it (a new path with only upcoming characters waits for its patch).
@@ -42,6 +44,12 @@ export default function Filters({ value, onChange, placeholder = 'Search charact
               Hide banned
             </button>
           </>
+        )}
+        {hideAssigned && (
+          <button type="button" className={`chip chip-text${hideAssigned.on ? ' on' : ''}`} aria-pressed={hideAssigned.on}
+            title="Hide characters already in a team. To take one out, use its team box." onClick={hideAssigned.onToggle}>
+            Hide assigned
+          </button>
         )}
         {onAddEdit && (
           <button type="button" className="chip chip-text chip-action" onClick={onAddEdit}

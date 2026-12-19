@@ -5,7 +5,7 @@ import {
 import { useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import type { Catalog, Character, Period } from '../data/types'
 import { canAddToTeam, canSwapIntoTeam, type Plan, type PlanAction } from '../plan/plan'
-import { loadHideBanned, loadRosterView, saveHideBanned, saveRosterView, type HideBannedList, type OwnedMap, type RosterView } from '../plan/storage'
+import { loadHideAssigned, loadHideBanned, loadRosterView, saveHideAssigned, saveHideBanned, saveRosterView, type HideBannedList, type OwnedMap, type RosterView } from '../plan/storage'
 import { eligibility } from '../rules/eligibility'
 import { canSetFriend, layoutOf, rosterCount } from '../rules/roster'
 import { teamOf } from '../rules/teams'
@@ -54,6 +54,8 @@ export default function RosterTab({ period, catalog, allCharacters, plan, dispat
     on: hideBanned[list],
     onToggle: () => { const on = !hideBanned[list]; setHideBanned(h => ({ ...h, [list]: on })); saveHideBanned(list, on) },
   })
+  const [hideAssigned, setHideAssigned] = useState(loadHideAssigned)
+  const assignedChip = { on: hideAssigned, onToggle: () => { setHideAssigned(!hideAssigned); saveHideAssigned(!hideAssigned) } }
   // Fairwind characters ignore the ban, so they stay visible.
   const notHidden = (list: HideBannedList) => (c: Character) => !hideBanned[list] || eligibility(c.id, period, catalog).ok
   // Team box picked by tapping its header: tapped characters go into it.
@@ -84,7 +86,9 @@ export default function RosterTab({ period, catalog, allCharacters, plan, dispat
       })
       if (h === null) { pageScrolls(); return }
       el.classList.add('own-scroll')
-      if (Math.abs(parseFloat(el.style.maxHeight || '0') - h) > 1) el.style.maxHeight = `${h}px`
+      // Shrink for even 1px of overflow (or the page keeps a scrollbar); skip 1px growth so it can't flicker.
+      const now = parseFloat(el.style.maxHeight || '0')
+      if (h < now || h > now + 1) el.style.maxHeight = `${h}px`
     }
     const later = () => { cancelAnimationFrame(frame); frame = requestAnimationFrame(fit) }
     fit()
@@ -121,8 +125,9 @@ export default function RosterTab({ period, catalog, allCharacters, plan, dispat
   const mine = useMemo(
     () => applyFilter([...ownedIds].map(id => catalog.get(id))
       .filter((c): c is Character => !!c && !c.preview && (!isTrailblazer(c) || c.id === tbShown)), filter)
-      .filter(notHidden('mine')).sort(byRarityThenName),
-    [ownedIds, period, catalog, filter, hideBanned.mine, tbShown])
+      .filter(notHidden('mine'))
+      .filter(c => !hideAssigned || !(plan.roster.includes(c.id) || plan.friend === c.id)).sort(byRarityThenName),
+    [ownedIds, period, catalog, filter, hideBanned.mine, hideAssigned, plan.roster, plan.friend, tbShown])
 
   // In the roster but neither a trial nor owned (a saved shared plan, a re-import, removed data): show them so they can be taken out.
   // One legend line per patch that has preview characters (e.g. 4.8 and 5.0).
@@ -287,7 +292,7 @@ export default function RosterTab({ period, catalog, allCharacters, plan, dispat
       <section>
         <h3 className="sec-title">Your characters</h3>
         {Object.keys(owned).length === 0 && <p className="muted">No characters yet. Open “My characters” at the top to tick the ones you own or import them from HoYoLAB.</p>}
-        <Filters value={filter} onChange={setFilter} hideBanned={hideChip('mine')} onAddEdit={onMyCharacters} />
+        <Filters value={filter} onChange={setFilter} hideBanned={hideChip('mine')} hideAssigned={assignedChip} onAddEdit={onMyCharacters} />
         <GridDrop><div className="tile-grid">{mine.map(c => draggable(c, tile(c, () => toggle(c.id, true), inAs(c.id, true), isTrialCopy(c.id) ? 'own' : undefined, pathMenu(c.id)), true))}</div></GridDrop>
       </section>
 
