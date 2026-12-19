@@ -1,9 +1,11 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { allCharacters } from '../data/catalog'
 import { ELEMENTS, PATHS, type Period } from '../data/types'
 import { bansOf, type Bans } from '../plan/bans'
 
 interface Props {
+  /** The ban badges: in Custom bans they are the button that opens the pop-up. */
+  children: ReactNode
   bans: Bans
   /** The real period, for "Reset to … bans" and "Copy from …". */
   base: Period
@@ -17,8 +19,8 @@ interface Props {
 /** One ban per kind: another one replaces it, the same one lifts it. */
 const toggle = <T,>(list: T[], x: T): T[] => (list.includes(x) ? [] : [x])
 
-/** Edit button and pop-up for the Custom bans mode. It sits in the header, so page scrolling never closes it. */
-export default function BanEditor({ bans, base, onChange, onCopy, startOpen = false }: Props) {
+/** The ban badges as a button, and the pop-up for the Custom bans mode. It sits in the header, so page scrolling never closes it. */
+export default function BanEditor({ children, bans, base, onChange, onCopy, startOpen = false }: Props) {
   const [open, setOpen] = useState(startOpen)
   const btn = useRef<HTMLButtonElement>(null)
   const box = useRef<HTMLDivElement>(null)
@@ -45,8 +47,8 @@ export default function BanEditor({ bans, base, onChange, onCopy, startOpen = fa
 
   return (
     <>
-      <button ref={btn} type="button" className="btn small" aria-label="Edit bans" aria-haspopup="dialog" aria-expanded={open}
-        onClick={() => setOpen(o => !o)}>Edit</button>
+      <button ref={btn} type="button" className="bans ban-edit" title="Change the bans" aria-haspopup="dialog" aria-expanded={open}
+        aria-label={`Edit bans: ${[...bans.elements, ...bans.paths].join(', ') || 'none'}`} onClick={() => setOpen(o => !o)}>{children}</button>
       {open && (
         <div ref={box} className="ban-editor" role="dialog" aria-label="Edit custom bans">
           <div className="ban-group">Element</div>

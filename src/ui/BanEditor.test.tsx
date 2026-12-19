@@ -16,7 +16,7 @@ async function openCustom() {
   localStorage.setItem('iop.plan.v1.p1', JSON.stringify({ v: 1, periodId: 'p1', difficulty: '4', roster: ['1005', '1310'], friend: null, slots: {}, route: {}, notes: {} }))
   const user = userEvent.setup()
   render(<App />)
-  expect(header().queryByRole('button', { name: 'Edit bans' })).toBeNull()
+  expect(header().queryByRole('button', { name: /^Edit bans/ })).toBeNull()
   await user.selectOptions(screen.getByRole('combobox', { name: 'Challenge period' }), 'Custom bans')
   return user
 }
@@ -81,7 +81,7 @@ test('Copy from Period 1 asks first', async () => {
 
 test('Done, Esc and a click outside close it', async () => {
   const user = await openEditor()
-  const edit = header().getByRole('button', { name: 'Edit bans' })
+  const edit = header().getByRole('button', { name: /^Edit bans/ })
   await user.click(popup().getByRole('button', { name: 'Done' }))
   expect(isOpen()).toBe(false)
   await user.click(edit)
@@ -107,7 +107,7 @@ test('a shared custom plan can be edited but not copied over', async () => {
   const user = userEvent.setup()
   render(<App />)
   expect(isOpen()).toBe(false) // a link shows the plan first
-  await user.click(header().getByRole('button', { name: 'Edit bans' }))
+  await user.click(header().getByRole('button', { name: /^Edit bans/ }))
   expect(popup().queryByRole('button', { name: 'Copy from Period 1' })).toBeNull()
   await user.click(popup().getByRole('button', { name: 'Wind' }))
   expect(popup().getByRole('button', { name: 'Wind' })).toHaveAttribute('aria-pressed', 'true')
@@ -148,5 +148,24 @@ test('the pop-up opens every time Custom bans is chosen', async () => {
   await user.selectOptions(picker, 'Period 1')
   expect(isOpen()).toBe(false)
   await user.selectOptions(picker, 'Custom bans')
+  expect(isOpen()).toBe(true)
+})
+
+test('the banned element and path are the button; there is no separate Edit button', async () => {
+  const user = await openEditor()
+  await user.click(popup().getByRole('button', { name: 'Done' }))
+  expect(header().queryByText('Edit')).toBeNull()
+  await user.click(header().getByText('The Hunt', { selector: '.ban' }))
+  expect(isOpen()).toBe(true)
+  await user.click(header().getByText('Imaginary', { selector: '.ban' }))
+  expect(isOpen()).toBe(false)
+})
+
+test('with nothing banned, "none" still opens the pop-up', async () => {
+  const user = await openEditor()
+  await user.click(popup().getByRole('button', { name: 'Imaginary' }))
+  await user.click(popup().getByRole('button', { name: 'The Hunt' }))
+  await user.click(popup().getByRole('button', { name: 'Done' }))
+  await user.click(header().getByText('none'))
   expect(isOpen()).toBe(true)
 })

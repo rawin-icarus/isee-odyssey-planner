@@ -20,6 +20,17 @@ export default function Header({ planner, tab, onTab, onMyCharacters, newBadge, 
     ['stages', '2 · Stages'],
     ['overview', '3 · Overview'],
   ]
+  const badges = (
+    <>
+      {period.bannedElements.map(e => (
+        <span key={e} className="ban"><img src={`/icons/elements/${e}.png`} alt="" />{e}</span>
+      ))}
+      {period.bannedPaths.map(p => (
+        <span key={p} className="ban"><img src={encodeURI(`/icons/paths/${p}.png`)} alt="" />{p}</span>
+      ))}
+      {!period.bannedElements.length && !period.bannedPaths.length && <span className="ban">none</span>}
+    </>
+  )
   return (
     <header className="top">
       <div className="logo">Isee's Odyssey Planner</div>
@@ -40,17 +51,10 @@ export default function Header({ planner, tab, onTab, onMyCharacters, newBadge, 
         </span>
         <span className={`status ${period.status}`}>{period.status.toUpperCase()}</span>
         <span className="banned-label">Banned:</span>
-        {period.bannedElements.map(e => (
-          <span key={e} className="ban"><img src={`/icons/elements/${e}.png`} alt="" />{e}</span>
-        ))}
-        {period.bannedPaths.map(p => (
-          <span key={p} className="ban"><img src={encodeURI(`/icons/paths/${p}.png`)} alt="" />{p}</span>
-        ))}
-        {!period.bannedElements.length && !period.bannedPaths.length && <span>none</span>}
-        {plan.bans && (
-          <BanEditor startOpen={choseCustom} bans={plan.bans} base={basePeriod} onChange={bans => dispatch({ type: 'setBans', bans })}
-            onCopy={planner.viewing === 'own' ? planner.copyFromBase : undefined} />
-        )}
+        {plan.bans
+          ? <BanEditor startOpen={choseCustom} bans={plan.bans} base={basePeriod} onChange={bans => dispatch({ type: 'setBans', bans })}
+              onCopy={planner.viewing === 'own' ? planner.copyFromBase : undefined}>{badges}</BanEditor>
+          : <span className="bans">{badges}</span>}
       </div>
       {planner.viewing === 'own' && <button className="btn" onClick={onMyCharacters}>My characters</button>}
     </header>
