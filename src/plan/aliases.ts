@@ -1,6 +1,7 @@
 import { rosterFromTeams } from '../rules/teams'
-import { deriveSlots, type Plan } from './plan'
+import { settleStages, type Plan } from './plan'
 import type { OwnedMap } from './storage'
+import { renameInSwaps } from './swaps'
 
 /**
  * Temporary preview id → the game's real id. Filled in when the patch lands and the real
@@ -32,12 +33,12 @@ export function migrateAliases(plan: Plan, owned: OwnedMap | null, aliases: Reco
   }))
   const friend = plan.friend ? swap(plan.friend) : null
   const ownTrials = plan.ownTrials?.map(swap)
-  const next: Plan = { ...plan, teams, friend, roster: rosterFromTeams(teams, friend), ...(ownTrials ? { ownTrials } : {}) }
+  const next: Plan = { ...plan, teams, friend, roster: rosterFromTeams(teams, friend), ...(ownTrials ? { ownTrials } : {}), stageSwaps: renameInSwaps(plan.stageSwaps, swap) }
 
   let box: OwnedMap | null = owned && Object.fromEntries(Object.entries(owned).map(([id, e]) => [swap(id), e]))
   for (const id of swapped) {
     if (id === friend || (box && id in box)) continue
     box = { ...(box ?? {}), [id]: null }
   }
-  return { plan: { ...next, slots: deriveSlots(next) }, owned: box, changed: true }
+  return { plan: settleStages(next), owned: box, changed: true }
 }

@@ -5,6 +5,8 @@ import { OK, fail, type Result } from '../rules/result'
 import { canPlace } from '../rules/eligibility'
 import { isTrailblazer, releasedPaths } from '../data/trailblazer'
 import { readBans, type Bans } from './bans'
+import { applySwaps, cleanSwaps, readSwaps, renameInSwaps, setPlace, type StageSwap, type StageSwaps } from './swaps'
+import type { SlotRef } from '../rules/stages'
 
 export interface Plan {
   v: 1
@@ -21,6 +23,8 @@ export interface Plan {
   teams: Teams
   /** Which team each stage uses (index into `teams`), or null. The source of truth for stages. */
   stageTeams: Record<string, number | null>
+  /** Characters traded on single stages, on top of the stage's team. Only present when there are any. */
+  stageSwaps?: StageSwaps
   /** Custom team names; '' or missing = the default "Team N". Only present when one is set. */
   teamNames?: string[]
   /** Team notes by team box ('' = none), up to TEAM_NOTE_MAX each. Only present when one is set. */
@@ -40,15 +44,24 @@ export const teamName = (plan: Plan, team: number): string => plan.teamNames?.[t
 export const teamNote = (plan: Plan, team: number): string => plan.teamNotes?.[team] ?? ''
 
 /**
- * Each stage's lineup, worked out from its team. `slots` is only ever rebuilt by this, never edited,
+ * Each stage's lineup, worked out from its team and the stage's swaps. `slots` is only ever rebuilt by this, never edited,
  * so stages can't drift from the teams on page 1.
  */
 export function deriveSlots(plan: Plan): Plan['slots'] {
   return Object.fromEntries(Object.entries(plan.slots).map(([stageId, arr]) => {
     const t = plan.stageTeams[stageId]
     const box = t === null || t === undefined ? undefined : plan.teams[t]
-    return [stageId, arr.map((_, i) => box?.[i] ?? null)]
+    const lineup = box && applySwaps(box, plan.stageSwaps?.[stageId])
+    return [stageId, arr.map((_, i) => lineup?.[i] ?? null)]
   }))
+}
+
+/** Swaps that no longer fit the teams are dropped, then every stage's lineup is worked out again. */
+export function settleStages(plan: Plan): Plan {
+  const { stageSwaps: old, ...rest } = plan
+  const stageSwaps = cleanSwaps(old, plan.teams, plan.stageTeams)
+  const next: Plan = stageSwaps ? { ...rest, stageSwaps } : rest
+  return { ...next, slots: deriveSlots(next) }
 }
 
 /** Team names trimmed and capped; returns undefined when every name is the default. */
@@ -143,8 +156,9 @@ export function normalizePlan(raw: unknown, period: Period): Plan | null {
   const teamNames = Array.isArray(raw.teamNames) ? cleanNames(raw.teamNames.slice(0, teams.length)) : undefined
   const teamNotes = Array.isArray(raw.teamNotes) ? cleanNotes(raw.teamNotes.slice(0, teams.length)) : undefined
   const bans = readBans(raw.bans)
-  const plan: Plan = { ...base, roster: rosterFromTeams(teams, friend), friend, teams, stageTeams, ...(bans ? { bans } : {}), ...(friendE !== null ? { friendE } : {}), ...(teamNames ? { teamNames } : {}), ...(teamNotes ? { teamNotes } : {}) }
-  return { ...withOwnTrials(plan, period, Array.isArray(raw.ownTrials) ? raw.ownTrials.filter((x): x is string => typeof x === 'string') : []), slots: deriveSlots(plan) }
+  const stageSwaps = readSwaps(raw.stageSwaps)
+  const plan: Plan = { ...base, roster: rosterFromTeams(teams, friend), friend, teams, stageTeams, ...(stageSwaps ? { stageSwaps } : {}), ...(bans ? { bans } : {}), ...(friendE !== null ? { friendE } : {}), ...(teamNames ? { teamNames } : {}), ...(teamNotes ? { teamNotes } : {}) }
+  return settleStages(withOwnTrials(plan, period, Array.isArray(raw.ownTrials) ? raw.ownTrials.filter((x): x is string => typeof x === 'string') : []))
 }
 
 export type PlanAction =
@@ -164,6 +178,8 @@ export type PlanAction =
   | { type: 'clearStages' }
   | { type: 'moveTeam'; from: string; to: string }
   | { type: 'swapTeams'; from: string; to: string }
+  | { type: 'swapSlots'; from: SlotRef; to: SlotRef }
+  | { type: 'resetStage'; stageId: string }
   | { type: 'setTrailblazerPath'; to: string }
   | { type: 'setBans'; bans: Bans }
   | { type: 'replace'; plan: Plan }
@@ -213,7 +229,7 @@ export function planReducer(ctx: PlanCtx) {
   return (plan: Plan, action: PlanAction): Plan => {
     const next = inner(plan, action)
     if (next === plan || action.type === 'replace') return next
-    return { ...withOwnTrials(next, ctx.period, next.ownTrials ?? []), slots: deriveSlots(next) }
+    return settleStages(withOwnTrials(next, ctx.period, next.ownTrials ?? []))
   }
 }
 
@@ -226,6 +242,27 @@ function withOwnTrials(plan: Plan, period: Period, ids: string[]): Plan {
 
 const hasStage = (plan: Plan, id: string) => id in plan.stageTeams
 const withStageTeams = (plan: Plan, changes: Record<string, number | null>): Plan => ({ ...plan, stageTeams: { ...plan.stageTeams, ...changes } })
+
+const teamBox = (plan: Plan, stageId: string) => {
+  const t = plan.stageTeams[stageId]
+  return t === null || t === undefined ? undefined : plan.teams[t]
+}
+const withSwaps = (plan: Plan, changes: Record<string, StageSwap[]>): Plan => ({ ...plan, stageSwaps: { ...plan.stageSwaps, ...changes } })
+
+/** Can the characters at two stage places trade (or the first move into an empty place)? Gives the reason shown when not. */
+export function canSwapSlots(plan: Plan, from: SlotRef, to: SlotRef, catalog: Catalog): Result {
+  if (from.stageId === to.stageId) return fail('Pick a different stage')
+  const a = plan.slots[from.stageId]
+  const b = plan.slots[to.stageId]
+  const moving = a?.[from.slot]
+  if (!moving || !b || b[to.slot] === undefined) return fail('Nothing to swap')
+  if (!teamBox(plan, to.stageId)) return fail(`Put a team on stage ${to.stageId} first`)
+  const already = (id: string, stageId: string) => fail(`${catalog.get(id)?.name ?? id} is already on stage ${stageId}`)
+  if (b.includes(moving)) return already(moving, to.stageId)
+  const back = b[to.slot]
+  if (back && a.includes(back)) return already(back, from.stageId)
+  return OK
+}
 
 function reduceInner(ctx: PlanCtx) {
   return (plan: Plan, action: PlanAction): Plan => {
@@ -261,21 +298,33 @@ function reduceInner(ctx: PlanCtx) {
         return { ...plan, roster: [], friend: null, friendE: null, teams: plan.teams.map(box => box.map(() => null)) }
       case 'placeTeam':
         if (!plan.teams[action.team] || !hasStage(plan, action.stageId)) return plan
-        return withStageTeams(plan, { [action.stageId]: action.team })
+        return withStageTeams(withSwaps(plan, { [action.stageId]: [] }), { [action.stageId]: action.team })
       case 'clearStage':
-        return hasStage(plan, action.stageId) ? withStageTeams(plan, { [action.stageId]: null }) : plan
+        return hasStage(plan, action.stageId) ? withStageTeams(withSwaps(plan, { [action.stageId]: [] }), { [action.stageId]: null }) : plan
       case 'moveTeam': {
         const { from, to } = action
         if (from === to || !hasStage(plan, from) || !hasStage(plan, to) || plan.stageTeams[from] === null) return plan
-        return withStageTeams(plan, { [to]: plan.stageTeams[from], [from]: null })
+        return withStageTeams(withSwaps(plan, { [to]: plan.stageSwaps?.[from] ?? [], [from]: [] }), { [to]: plan.stageTeams[from], [from]: null })
       }
       case 'swapTeams': {
         const { from, to } = action
         if (from === to || !hasStage(plan, from) || !hasStage(plan, to)) return plan
-        return withStageTeams(plan, { [to]: plan.stageTeams[from], [from]: plan.stageTeams[to] })
+        return withStageTeams(withSwaps(plan, { [to]: plan.stageSwaps?.[from] ?? [], [from]: plan.stageSwaps?.[to] ?? [] }),
+          { [to]: plan.stageTeams[from], [from]: plan.stageTeams[to] })
       }
+      case 'swapSlots': {
+        const { from, to } = action
+        if (!canSwapSlots(plan, from, to, catalog).ok) return plan
+        const put = (at: SlotRef, id: string | null) => setPlace(teamBox(plan, at.stageId)!, plan.stageSwaps?.[at.stageId], at.slot, id)
+        return withSwaps(plan, {
+          [from.stageId]: put(from, plan.slots[to.stageId][to.slot]),
+          [to.stageId]: put(to, plan.slots[from.stageId][from.slot]),
+        })
+      }
+      case 'resetStage':
+        return plan.stageSwaps?.[action.stageId]?.length ? withSwaps(plan, { [action.stageId]: [] }) : plan
       case 'clearStages':
-        return { ...plan, stageTeams: Object.fromEntries(Object.keys(plan.stageTeams).map(k => [k, null])) }
+        return { ...plan, stageSwaps: undefined, stageTeams: Object.fromEntries(Object.keys(plan.stageTeams).map(k => [k, null])) }
       case 'renameTeam': {
         if (!plan.teams[action.team]) return plan
         const names = plan.teams.map((_, t) => plan.teamNames?.[t] ?? '')
@@ -304,7 +353,8 @@ function reduceInner(ctx: PlanCtx) {
         const id = action.charId
         const at = oldSpot ?? spotFor(plan.teams, action.team) ?? firstEmpty(plan.teams)
         const teams = at ? setSpot(plan.teams, at, id) : packTeams([id], teamShape(layoutOf(plan, period)), plan.teams)
-        return { ...plan, friend: id, friendE: null, teams }
+        const stageSwaps = renameInSwaps(plan.stageSwaps, x => (x === old ? id : x))
+        return { ...plan, friend: id, friendE: null, teams, stageSwaps }
       }
       case 'setFriendEidolon': {
         const e = action.eidolon
@@ -324,7 +374,7 @@ function reduceInner(ctx: PlanCtx) {
         const to = catalog.get(action.to)
         if (!from || !at || !to || from === to.id || !owned.has(to.id) || !canPlace(to.id, period, catalog).ok) return plan
         if (!releasedPaths(catalog, Number(to.id) % 2 === 1).some(c => c.id === to.id)) return plan
-        return withTeams(plan, setSpot(plan.teams, at, to.id))
+        return withTeams({ ...plan, stageSwaps: renameInSwaps(plan.stageSwaps, x => (x === from ? to.id : x)) }, setSpot(plan.teams, at, to.id))
       }
       case 'setBans':
         return plan.bans ? { ...plan, bans: readBans(action.bans) } : plan

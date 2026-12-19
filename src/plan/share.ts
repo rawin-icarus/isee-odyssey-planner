@@ -7,10 +7,11 @@ import type { OwnedMap } from './storage'
  * v2 adds o: the sharer's box, ids joined with '.' grouped by Eidolon ('0'..'6', 'u' = unknown).
  * b: custom bans (only on custom plans).
  * v3 replaces s (each stage's characters) with st (stage → team index, -1 = none) and adds tn (team names, only when set).
+ * sw: characters traded on single stages, as [out, in, spot] ('' = nobody), only when there are any.
  */
 export interface Compact {
   v: 1 | 2 | 3; p: string; o?: Record<string, string>; d: string; r: string[]; f: string | null; fe?: number
-  s?: Record<string, string[]>; st?: Record<string, number>; tn?: string[]; tno?: string[]; ot?: string[]; b?: { e: string[]; p: string[] }; rt: Record<string, string>; n: Record<string, string>
+  s?: Record<string, string[]>; st?: Record<string, number>; sw?: Record<string, [string, string, number?][]>; tn?: string[]; tno?: string[]; ot?: string[]; b?: { e: string[]; p: string[] }; rt: Record<string, string>; n: Record<string, string>
 }
 
 function packBox(owned: OwnedMap): Record<string, string> {
@@ -37,6 +38,8 @@ export function encodePlan(plan: Plan, owned: OwnedMap | null): string {
     // r is written in team order ('' = empty spot, friend at its spot) so teams rebuild on open.
     v: 3, p: plan.periodId, d: plan.difficulty, r: plan.teams.flat().map(id => id ?? ''), f: plan.friend,
     st: Object.fromEntries(Object.entries(plan.stageTeams).map(([k, t]) => [k, t ?? -1])),
+    ...(plan.stageSwaps ? { sw: Object.fromEntries(Object.entries(plan.stageSwaps).map(([k, list]) =>
+      [k, list.map((s): [string, string, number?] => (s.out === null ? ['', s.in ?? '', s.spot] : [s.out, s.in ?? '']))])) } : {}),
     ...(plan.teamNames ? { tn: plan.teamNames } : {}),
     ...(plan.teamNotes ? { tno: plan.teamNotes.map(t => t.slice(0, TEAM_NOTE_MAX)) } : {}),
     ...(plan.ownTrials ? { ot: plan.ownTrials } : {}),
@@ -68,6 +71,8 @@ const toRaw = (c: Compact) => ({
     ? Object.fromEntries(Object.entries(c.s).map(([k, arr]) => [k, Array.isArray(arr) ? arr.map(id => id || null) : arr]))
     : c.s,
   ...(c.st && typeof c.st === 'object' ? { stageTeams: Object.fromEntries(Object.entries(c.st).map(([k, t]) => [k, t === -1 ? null : t])) } : {}),
+  ...(c.sw && typeof c.sw === 'object' ? { stageSwaps: Object.fromEntries(Object.entries(c.sw).map(([k, list]) =>
+    [k, Array.isArray(list) ? list.filter(Array.isArray).map(([o, i, spot]) => ({ out: o === '' ? null : o, in: i === '' ? null : i, spot })) : []])) } : {}),
   ...(Array.isArray(c.tn) ? { teamNames: c.tn } : {}),
   ...(Array.isArray(c.tno) ? { teamNotes: c.tno } : {}),
   ...(Array.isArray(c.ot) ? { ownTrials: c.ot } : {}),
