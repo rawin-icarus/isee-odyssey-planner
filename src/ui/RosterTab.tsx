@@ -304,7 +304,7 @@ export default function RosterTab({ period, catalog, allCharacters, plan, dispat
         <li><span className="mk mk-fortune">▲</span>Fortune (buffed)</li>
         <li><span className="mk mk-fairwind">▲</span>Fairwind (ignores ban)</li>
         <li><span className="mk mk-t">T</span>Trial character</li>
-        <li><span className="mk mk-own">Own</span>Trial you already own</li>
+        <li><span className="mk mk-own">Owned</span>Trial you already own</li>
         {previewTags.map(t => <li key={t}><span className="mk mk-pre">{t}</span>Coming in {t} (preview)</li>)}
         <li><span className="mk mk-f">F</span>Friend pick</li>
         <li><span className="mk mk-e">E2</span>Eidolon</li>

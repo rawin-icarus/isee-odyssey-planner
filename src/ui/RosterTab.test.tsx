@@ -168,7 +168,7 @@ test('a trial character you own shows twice: the trial tile and your own tile', 
 test('a trial character you own is marked on the trial tile only', () => {
   setup(['robin', 'kafka'])
   const [trial, own] = screen.getAllByRole('button', { name: /^robin-name/ })
-  expect(trial.querySelector('.b-own')).toHaveTextContent('Own')
+  expect(trial.querySelector('.b-own')).toHaveTextContent(/^Owned$/)
   expect(trial).toHaveAccessibleName(/You own this character/)
   expect(own.querySelector('.b-own')).toBeNull()
   expect(screen.getByRole('list', { name: 'What the markers mean' })).toHaveTextContent('Trial you already own')

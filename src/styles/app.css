@@ -71,8 +71,8 @@ a { color: var(--gold); }
 .b-w { right: -5px; top: -5px; background: var(--danger); color: #2a0d0d; }
 .b-o { right: 12px; top: -5px; background: #4a4c54; color: #fff; }
 .b-team { left: 50%; bottom: -7px; transform: translateX(-50%); background: #111214; color: var(--gold); border: 1px solid var(--gold); }
-/* Next to the "Own" badge: moved right so they do not overlap. */
-.b-own ~ .b-team { left: 23px; transform: none; }
+/* "Owned" fills the bottom edge, so the team number moves to the top edge (between T and the tick). */
+.b-own ~ .b-team { top: -7px; bottom: auto; }
 
 /* ---------- toasts ---------- */
 .toasts { position: fixed; left: 50%; bottom: 20px; transform: translateX(-50%); display: flex; flex-direction: column; gap: 6px; align-items: center; z-index: 50; pointer-events: none; }

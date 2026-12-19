@@ -64,7 +64,7 @@ export default function Portrait(props: PortraitProps) {
         : <span className="ini" style={{ fontSize: Math.round(size * 0.34) }} aria-hidden>{initials(char.name)}</span>}
       {char?.preview && !trial && !friend && <span className="b b-pre" aria-hidden>{char.preview}</span>}
       {trial && <span className="b b-t" aria-hidden>T</span>}
-      {ownedToo && <span className="b b-own" aria-hidden>Own</span>}
+      {ownedToo && <span className="b b-own" aria-hidden>Owned</span>}
       {friend && <span className="b b-f" aria-hidden>F</span>}
       {usesLeft !== undefined && <span className={`b b-n${usesLeft <= 0 ? ' zero' : ''}`} aria-hidden>{usesLeft}</span>}
       {eidolon !== undefined && eidolon !== null && <span className="b b-e" aria-hidden>E{eidolon}</span>}
