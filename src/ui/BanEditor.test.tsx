@@ -118,3 +118,21 @@ test('a banned character stays in its team box and is marked there', async () =>
   expect(spot).toHaveClass('dimmed')
   expect(within(spot).getByText('!')).toBeInTheDocument()
 })
+
+test('banned characters are greyed out on Stages and Overview too', async () => {
+  localStorage.setItem('iop.owned.v1', JSON.stringify({ '1005': 0, '1310': 2 }))
+  const plan = { v: 1, periodId: 'p1', difficulty: '4', roster: ['1005', '1310'], friend: null, slots: {}, route: {}, notes: {}, stageTeams: { '1': 0 } }
+  localStorage.setItem('iop.plan.v1.p1', JSON.stringify(plan))
+  localStorage.setItem(CUSTOM, JSON.stringify({ ...plan, bans: { elements: ['Fire'], paths: [] } }))
+  const user = userEvent.setup()
+  render(<App />)
+  const greyed = () => [...screen.getByRole('tabpanel').querySelectorAll('.portrait.dimmed img')].map(i => i.getAttribute('src'))
+  const firefly = '/icons/characters/1310.png'
+
+  await user.click(screen.getByRole('tab', { name: '2 · Stages' }))
+  expect(greyed()).toEqual([])
+  await user.selectOptions(screen.getByRole('combobox', { name: 'Challenge period' }), 'Custom bans')
+  expect(greyed()).toEqual([firefly, firefly]) // the pool row and stage 1
+  await user.click(screen.getByRole('tab', { name: '3 · Overview' }))
+  expect(greyed()).toEqual([firefly])
+})

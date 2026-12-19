@@ -3,7 +3,7 @@ import type { Catalog, Period, Stage } from '../../data/types'
 import type { Plan, PlanAction } from '../../plan/plan'
 import { NOTE_MAX, teamName, teamNote } from '../../plan/plan'
 import type { OwnedMap } from '../../plan/storage'
-import { problemsFor, type Problem } from '../../rules/problems'
+import { isBanned, problemsFor, type Problem } from '../../rules/problems'
 import type { SlotRef } from '../../rules/stages'
 import Portrait from '../Portrait'
 import { slotId, stageDropId, teamDragId, type TeamDrag } from './dnd'
@@ -27,7 +27,7 @@ function Slot({ stage, index, charId, catalog, period, plan, owned, problems, on
       className={`slot${isOver ? ' over' : ''}${warning ? ' has-warning' : ''}${teamIn && charId ? ' team-in' : ''}`}>
       <div role="img" aria-label={label} title={name ?? undefined} className="slot-inner" onClick={() => onTap(ref)}>
         {charId && (
-          <Portrait id={charId} char={char} size={48} aria-hidden="true" role="presentation" warning={warning}
+          <Portrait id={charId} char={char} size={48} aria-hidden="true" role="presentation" warning={warning} dimmed={isBanned(problems, charId)}
             notOwned={problemsFor(problems, charId).some(p => p.kind === 'notOwned')}
             trial={showTrial(period, owned, charId, plan)} friend={plan.friend === charId}
             fortune={period.fortune.includes(charId)} fairwind={period.fairwind.includes(charId)} eidolon={eidolonFor(plan, owned, charId, period)} />

@@ -398,7 +398,7 @@ code, kbd { background: #2a2c32; border-radius: 4px; padding: 0 5px; font-family
 .node .shape { position: relative; }
 .node img.emblem { position: absolute; inset: 0; margin: auto; width: 16px; height: 16px; border-radius: 0; object-fit: contain; opacity: .9; }
 /* no uses left: still recognisable */
-.portrait.used-up img { filter: grayscale(.7) brightness(.75); }
+.portrait.used-up:not(.dimmed) img { filter: grayscale(.7) brightness(.75); }
 .portrait.used-up .b-n.zero { background: var(--danger); color: #2a0d0d; }
 /* route map: enemy picture in a rounded square, purple = elite, red = boss, all the same size */
 .node.pic-sq { width: 44px; height: 44px; }

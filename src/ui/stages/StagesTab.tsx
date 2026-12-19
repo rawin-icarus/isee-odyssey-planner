@@ -4,7 +4,7 @@ import {
 } from '@dnd-kit/core'
 import { useEffect, useMemo, useState } from 'react'
 import type { Stage } from '../../data/types'
-import { findProblems, type Problem } from '../../rules/problems'
+import { findProblems, isBanned, type Problem } from '../../rules/problems'
 import { layoutOf } from '../../rules/roster'
 import { planStatus, playedStages, type SlotRef } from '../../rules/stages'
 import Portrait from '../Portrait'
@@ -159,7 +159,7 @@ export default function StagesTab(props: TabProps & { problems?: Problem[] }) {
       <DragOverlay dropAnimation={{ duration: 180, easing: 'cubic-bezier(.2,.8,.2,1)' }}>
         {overlayTeam ? (
           <div className="team-overlay">
-            {overlayTeam.filter((x): x is string => !!x).map(id => <Portrait key={id} id={id} char={catalog.get(id)} size={44} />)}
+            {overlayTeam.filter((x): x is string => !!x).map(id => <Portrait key={id} id={id} char={catalog.get(id)} size={44} dimmed={isBanned(problems, id)} />)}
           </div>
         ) : null}
       </DragOverlay>

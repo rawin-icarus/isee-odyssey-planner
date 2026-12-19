@@ -3,7 +3,7 @@ import { useState, type ReactNode } from 'react'
 import type { Catalog, Character, Period } from '../../data/types'
 import type { Plan } from '../../plan/plan'
 import type { OwnedMap } from '../../plan/storage'
-import { problemsFor, type Problem } from '../../rules/problems'
+import { isBanned, problemsFor, type Problem } from '../../rules/problems'
 import { rosterMembers } from '../../rules/roster'
 import { usesLeft } from '../../rules/stages'
 import Filters, { applyFilter, noFilter } from '../Filters'
@@ -25,7 +25,7 @@ function PoolItem({ id, char, period, plan, owned, problems, faded }: ItemProps)
     <div role="img" aria-label={portraitLabel(id, char, [`${left} uses left`, warning])}
       className={`pool-item${faded ? ' faded' : ''}`}>
       <Portrait id={id} char={char} size={48} aria-hidden="true" role="presentation"
-        usesLeft={left} usedUp={left <= 0} warning={warning}
+        usesLeft={left} usedUp={left <= 0} warning={warning} dimmed={isBanned(problems, id)}
         notOwned={problemsFor(problems, id).some(p => p.kind === 'notOwned')}
         trial={showTrial(period, owned, id, plan)} friend={plan.friend === id}
         fortune={period.fortune.includes(id)} fairwind={period.fairwind.includes(id)} eidolon={eidolonFor(plan, owned, id, period)} />

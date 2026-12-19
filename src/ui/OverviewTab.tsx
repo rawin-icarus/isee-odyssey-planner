@@ -5,7 +5,7 @@ import { encodePlan, shareUrl } from '../plan/share'
 import { loadShowBench, saveShowBench } from '../plan/storage'
 import { createShortLink } from '../plan/shortLink'
 import { benchOf } from '../rules/bench'
-import { findProblems, problemsFor, type Problem } from '../rules/problems'
+import { findProblems, isBanned, problemsFor, type Problem } from '../rules/problems'
 import { layoutOf } from '../rules/roster'
 import { playedStages } from '../rules/stages'
 import Portrait from './Portrait'
@@ -91,7 +91,7 @@ export default function OverviewTab(props: TabProps & { problems?: Problem[] }) 
   const face = (id: string, stageId?: string) => {
     const warning = problemsFor(problems, id, stageId).map(p => p.message).join(' · ') || undefined
     return (
-      <Portrait key={`${stageId}-${id}`} id={id} char={catalog.get(id)} size={stageId ? 48 : 32} warning={warning}
+      <Portrait key={`${stageId}-${id}`} id={id} char={catalog.get(id)} size={stageId ? 48 : 32} warning={warning} dimmed={isBanned(problems, id)}
         trial={showTrial(period, owned, id, plan)} friend={plan.friend === id}
         fortune={period.fortune.includes(id)} fairwind={period.fairwind.includes(id)} eidolon={stageId ? eidolonFor(plan, owned, id, period) : undefined} />
     )
