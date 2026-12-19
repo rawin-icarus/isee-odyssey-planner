@@ -14,7 +14,7 @@ const visit = () => render(<App />)
 test('a returning player sees the news once', async () => {
   returning()
   const first = visit()
-  expect(within(news()!).getByText(/Custom bans/)).toBeInTheDocument()
+  for (const title of ['Custom bans:', 'Trailblazer path:', 'Hide assigned:']) expect(within(news()!).getByText(title)).toBeInTheDocument()
   await userEvent.click(within(news()!).getByRole('button', { name: 'Got it' }))
   expect(news()).toBeNull()
   expect(badge()).toBeInTheDocument()
@@ -30,10 +30,10 @@ test('it keeps showing until it is closed', () => {
   expect(news()).toBeInTheDocument()
 })
 
-test('Try it opens Custom bans and clears both hints', async () => {
+test('Try Custom bans opens Custom bans and clears both hints', async () => {
   returning()
   const first = visit()
-  await userEvent.click(within(news()!).getByRole('button', { name: 'Try it' }))
+  await userEvent.click(within(news()!).getByRole('button', { name: 'Try Custom bans' }))
   expect(picker()).toHaveDisplayValue('Custom bans')
   expect(news()).toBeNull()
   expect(badge()).toBeNull()

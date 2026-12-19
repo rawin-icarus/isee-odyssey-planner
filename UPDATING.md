@@ -105,4 +105,4 @@ The footer's "Send feedback" link opens a form. Each message is emailed to you (
 
 Returning players see a small "What's new" card once, until they close it. First-time visitors don't.
 
-To announce something: edit the text in `src/ui/WhatsNew.tsx` and change `NEWS_ID` to today's date. The "Try it" button opens Custom bans (`onTry` in `src/ui/App.tsx`); change or remove it if the news is about something else.
+To announce something: edit the text in `src/ui/WhatsNew.tsx` and change `NEWS_ID` to today's date. The "Try Custom bans" button opens Custom bans (`onTry` in `src/ui/App.tsx`); change or remove it if the news is about something else.

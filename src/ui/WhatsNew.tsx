@@ -9,11 +9,12 @@ export default function WhatsNew({ onTry, onClose }: Props) {
     <section className="whats-new" aria-label="What's new">
       <b className="whats-new-title">What's new</b>
       <p><b>Custom bans:</b> try other element and path bans and see how your teams hold up. Your real plan stays as it is. Find it in the period menu at the top.</p>
-      <p className="muted">Also new: import from reliquary-archiver or Kel-Z scanner files, and a "Hide assigned" filter.</p>
-      <p className="muted">Thanks to everyone who sent these ideas in!</p>
+      <p><b>Trailblazer path:</b> tap the path badge on your Trailblazer to switch path. They keep their spot and stages.</p>
+      <p><b>Hide assigned:</b> hide characters already in a team from your list.</p>
+      <p className="muted">My characters can now import scanner files too. Thanks to everyone who sent ideas in!</p>
       <div className="whats-new-actions">
         <button type="button" className="btn small" onClick={onClose}>Got it</button>
-        <button type="button" className="btn small primary" onClick={onTry}>Try it</button>
+        <button type="button" className="btn small primary" onClick={onTry}>Try Custom bans</button>
       </div>
     </section>
   )
