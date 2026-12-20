@@ -14,7 +14,7 @@ const visit = () => render(<App />)
 test('a returning player sees the news once', async () => {
   returning()
   const first = visit()
-  for (const title of ['Enemy info:', '4★ / 5★ filter:', 'Owned trials:', 'Custom bans:', 'Also new:']) expect(within(news()!).getByText(title)).toBeInTheDocument()
+  expect(within(news()!).getByText('Swap on one stage:')).toBeInTheDocument()
   await userEvent.click(within(news()!).getByRole('button', { name: 'Got it' }))
   expect(news()).toBeNull()
   expect(badge()).toBeInTheDocument()

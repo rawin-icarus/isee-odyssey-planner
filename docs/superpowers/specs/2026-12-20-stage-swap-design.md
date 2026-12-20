@@ -1,6 +1,6 @@
 # Swap a character on one stage: design (2026-12-20)
 
-Status: built on branch `stage-swap`, not live; the user is trying it first · Changes one non-goal of `2026-12-17-stages-point-to-teams-design.md` ("No per-stage editing")
+Status: live since 2026-12-20 · Changes one non-goal of `2026-12-17-stages-point-to-teams-design.md` ("No per-stage editing")
 
 ## Why
 Feedback from a player with a limited roster: they need the same DPS with stronger supports on one stage and weaker ones on another. Stages only show whole teams, so that run can't be planned here. The user's reading: trade a character between Team 1 and Team 2 on one stage, while other stages keep the same team presets.
