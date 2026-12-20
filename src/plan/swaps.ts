@@ -48,6 +48,22 @@ export function renameInSwaps(swaps: StageSwaps | undefined, rename: (id: string
 }
 
 /**
+ * A team member who came back at a teammate's place takes their own place again, and whoever was standing in
+ * for them covers the teammate instead. So a swap is always a visitor (or an empty place), never a teammate.
+ */
+function settleHome(box: Lineup, swaps: StageSwap[]): StageSwap[] {
+  let list = swaps
+  for (;;) {
+    const back = list.find(s => s.in !== null && box.includes(s.in))
+    if (!back) return list
+    const standIn = list.find(s => s.out === back.in)
+    const rest = list.filter(s => s !== back && s !== standIn)
+    const id = standIn?.in ?? null
+    list = id === back.out ? rest : [...rest, { ...back, in: id }]
+  }
+}
+
+/**
  * Keeps only swaps that still make sense: the stage has a team, the replaced character is in it, the newcomer
  * is in some team, and nobody is on the stage twice. Undefined when none are left.
  */
@@ -73,6 +89,7 @@ export function cleanSwaps(swaps: StageSwaps | undefined, teams: Teams, stageTea
       if (!clash) break
       kept = kept.filter(s => s !== clash)
     }
+    kept = settleHome(box, kept)
     if (kept.length) out[stageId] = kept
   }
   return Object.keys(out).length ? out : undefined

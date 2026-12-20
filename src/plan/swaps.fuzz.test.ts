@@ -45,6 +45,7 @@ test('random edits never double a character, leave a stale swap, or lose anythin
         const t = p.stageTeams[s]
         const team = t === null ? [null, null, null, null] : p.teams[t]
         expect(p.slots[s].filter((id, i) => id !== team[i]).length).toBe(p.stageSwaps?.[s]?.length ?? 0)
+        for (const w of p.stageSwaps?.[s] ?? []) if (w.in) expect(team).not.toContain(w.in)
         for (const id of line) expect(p.teams.flat()).toContain(id)
       }
     }

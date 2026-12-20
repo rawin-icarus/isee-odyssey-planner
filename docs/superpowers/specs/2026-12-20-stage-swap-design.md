@@ -22,6 +22,7 @@ Feedback from a player with a limited roster: they need the same DPS with strong
 - Drag a character on a stage card onto a character on another stage: they trade places on those two stages. Onto an empty slot of another stage that has a team: they move there. Uses stay balanced either way.
 - Blocked with a toast: a trade that would put the same character twice in one stage. A stage with no team is not a target.
 - Look (user picked B, `design/stage-swap-options.html`): dashed gold outline on the swapped character, with "edited" and a Reset button under the team name (beside it, long names squashed the stage name).
+- Only visitors from another team count as swapped, wherever they stand. A character who comes back to a stage of their own team takes their usual place again, and the visitor who stood there covers the teammate who left (user's report, 2026-12-20).
 - Reset returns that stage to its team. The other stage keeps its half; if that puts someone over 2 uses, the existing warning shows. Dragging the pair back undoes both.
 - Everyone else on an edited stage still follows the team. A swap disappears when either character leaves the roster, or the replaced character leaves that team.
 - Swaps travel with the team when it is dragged to another stage. Placing a team from the list or clearing the stage drops them.

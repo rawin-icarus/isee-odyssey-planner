@@ -146,3 +146,27 @@ test('a preview id inside a swap becomes the real one', () => {
   expect(p.slots['1']).toEqual(['c01', 'c20', 'c03', 'c04'])
   expect(p.slots['3']).toEqual(['c05', 'c06', 'c21', 'c08'])
 })
+// Reported case: c04 goes to Team 2's stage, then comes back by trading with c03, a teammate.
+const homeAgain = () => reduce(base(), trade(['1', 3], ['3', 3]), trade(['3', 3], ['1', 2]))
+test('a character back on their own team is not a swap, even via another place: only the visitor is', () => {
+  const p = homeAgain()
+  expect(p.slots['1']).toEqual(['c01', 'c02', 'c08', 'c04'])
+  expect(p.slots['3']).toEqual(['c05', 'c06', 'c07', 'c03'])
+  expect(p.stageSwaps).toEqual({ '1': [{ out: 'c03', in: 'c08' }], '3': [{ out: 'c08', in: 'c03' }] })
+})
+test('once everyone is home, by any route, the stage is no longer edited', () => {
+  const p = reduce(homeAgain(), trade(['3', 3], ['1', 2]))
+  expect(p.slots).toEqual(base().slots)
+  expect(p).not.toHaveProperty('stageSwaps')
+})
+test('coming home while a place is empty leaves the right place empty', () => {
+  // c01 moves to stage 5, then comes back by trading with c02: c02 is the one away now.
+  const p = reduce(base(), trade(['1', 0], ['5', 2]), trade(['5', 2], ['1', 1]))
+  expect(p.slots['1']).toEqual(['c01', null, 'c03', 'c04'])
+  expect(p.slots['5']).toEqual(['c09', 'c10', 'c02', null])
+  expect(p.stageSwaps!['1']).toEqual([{ out: 'c02', in: null }])
+})
+test('a saved plan from before this fix opens tidied', () => {
+  const old = { ...base(), stageSwaps: { '1': [{ out: 'c04', in: 'c08' }, { out: 'c03', in: 'c04' }] } }
+  expect(normalizePlan(old, fx.period)!.stageSwaps).toEqual({ '1': [{ out: 'c03', in: 'c08' }] })
+})
