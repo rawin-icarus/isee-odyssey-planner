@@ -22,5 +22,5 @@ Free community website for planning Honkai: Star Rail's **Isee's Odyssey** mode 
 - Never a scrolling box inside a scrolling page.
 - Pick from the left, place on the right, on every page (Roster and Stages). Roster's default Stacked view (teams on top) is the approved exception.
 - How-to tips go in the ⓘ hover/tap tooltip, not inline (a long inline tip looked ugly and pushed the page down).
-- Rejected roster layouts, don't re-propose: pinning bar + teams to the top while the page scrolls (too tall); teams left / characters right (drag direction clashed with Stages). Mockups in `design/roster-*.html`.
-- `design/`: only `style-options.html` (the style reference) is in Git. The option mockups are local only (gitignored since 22/12/2026), so a fresh clone or worktree will not have them.
+- Rejected roster layouts, don't re-propose: pinning bar + teams to the top while the page scrolls (too tall); teams left / characters right (drag direction clashed with Stages).
+- `design/`: only `style-options.html` (the style reference) stays, and only it is in Git. Make option mockups there while the user is choosing, write the choice in the design doc, and once the feature is live ask to move them to the Recycle Bin. Older docs name mockups that were removed on 22/12/2026.
