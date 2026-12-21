@@ -7,6 +7,7 @@ Free community website for planning Honkai: Star Rail's **Isee's Odyssey** mode 
 - Design docs: `docs/superpowers/specs/2026-12-16-isee-odyssey-planner-design.md` (read it first; HoYoLAB import is §3, period data §6), `...-team-first-flow-design.md`, `...-feedback-form-design.md`. Plans in `docs/superpowers/plans/`.
 - Feedback form: Worker route `/api/feedback` (Turnstile + honeypot, Resend email, daily cap, over-cap messages kept in KV `isee-feedback`). Day-to-day steps (pause, cap, reading held messages) are in `UPDATING.md` §5. Secrets belong under Settings → Variables and Secrets, never Build variables.
 - **Preview characters (2026-12-17):** Upcoming roster row for unreleased characters (design: `docs/superpowers/specs/2026-12-17-preview-characters-design.md`). **On each patch day follow `UPDATING.md` §2**; 5.0 also needs the Finality key in `PATH_MAP`.
+- **Light cones (2026-12-22):** corner picture on characters, one popup for Eidolon + light cone (design: `docs/superpowers/specs/2026-12-22-light-cones-design.md`). Yours are saved apart from the plan; the friend's and trial ones are in the plan.
 
 ## How it's built
 - Style: clean minimal base + HSR gold accents. Use the `.min` CSS from `design/style-options.html` for layout, surfaces and type (grey, thin borders, no ornaments); gold from `.gold` for the active tab, section headings, the route map and the Fortune/Fairwind glow. No serif titles, slanted tabs or diamond dividers.

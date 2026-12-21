@@ -509,7 +509,7 @@ code, kbd { background: #2a2c32; border-radius: 4px; padding: 0 5px; font-family
 /* My characters: header (title, count, Clear all, Done) stays on screen while the list scrolls */
 .dialog { padding-top: 0; }
 .dialog-head { position: sticky; top: 0; z-index: 5; background: var(--panel, #18191c); margin: 0 -18px 12px; padding: 14px 18px 12px; border-bottom: 1px solid var(--line, #26272c); }
-.dialog-actions { margin-left: auto; display: flex; gap: 8px; }
+.dialog-actions { margin-left: auto; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
 .dialog-head .dialog-actions .btn.primary { margin-left: 0; }
 .btn.danger { background: var(--danger); color: #2a0d0d; border-color: var(--danger); }
 .btn:disabled { opacity: .4; cursor: default; }
