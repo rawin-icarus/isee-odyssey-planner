@@ -56,10 +56,13 @@ test('legend explains the markers', () => {
   for (const t of ['In your roster', 'Fortune (buffed)', 'Fairwind (ignores ban)', 'Trial character', 'Friend pick', 'Eidolon', 'Banned this period'])
     expect(legend).toHaveTextContent(t)
 })
-test('friend pick gets an Eidolon picker that shows on the portrait', async () => {
+test("the friend's Eidolon is set on the friend in the team, like everyone else's", async () => {
   const user = setup([], fxPlan({ friend: 'kafka' }))
-  await user.selectOptions(screen.getByRole('combobox', { name: 'Eidolon for friend kafka-name' }), 'E3')
-  expect(screen.getAllByText('E3', { selector: '.b-e' }).length).toBeGreaterThan(0)
+  expect(screen.queryByRole('combobox', { name: /Eidolon/ })).toBeNull()
+  await user.click(screen.getByRole('button', { name: 'Set the Eidolon' }))
+  await user.click(screen.getByRole('button', { name: 'E3' }))
+  // In the team and on the picture in the Friend section.
+  expect(screen.getAllByText('E3', { selector: '.b-e' })).toHaveLength(2)
 })
 
 test('tapping a character fills Team 1 and shows the team badge', async () => {

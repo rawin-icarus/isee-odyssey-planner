@@ -51,8 +51,12 @@ test('a scan gives each character its light cone, whatever its path', () => {
   expect(withCones([lc({}), lc({ id: '21004', superimposition: 5, location: '1005' }), lc({ id: '20000', location: '' })]))
     .toEqual({ '1310': { id: '23025', s: 1 }, '1005': { id: '21004', s: 5 } })
 })
-test('a light cone we do not know, or with bad data, is skipped', () => {
-  expect(withCones([lc({}), lc({ id: '99999', location: '1005' }), lc({ superimposition: 9, location: '1005' }), null])).toEqual({ '1310': { id: '23025', s: 1 } })
+test('a light cone with bad data is skipped', () => {
+  expect(withCones([lc({}), lc({ id: 'x', location: '1005' }), lc({ superimposition: 9, location: '1005' }), null])).toEqual({ '1310': { id: '23025', s: 1 } })
+})
+test('a light cone newer than our data is kept, to show once the data is updated', () => {
+  expect(withCones([lc({ id: '99999' })])).toEqual({ '1310': { id: '99999', s: 1 } })
+  expect(hoyo([{ id: 99999, rank: 3 }, null])).toEqual({ '1310': { id: '99999', s: 3 } })
 })
 test.each([[[]], [undefined], ['x'], [[lc({ location: '' })]], [[lc({ location: '99999' })]]])('a scan with nothing usable says nothing about light cones: %j', list => {
   expect(withCones(list)).toBeUndefined()

@@ -134,7 +134,7 @@ export default function TeamBoxes({ plan, period, catalog, owned, notOwned, cone
                     fortune={period.fortune.includes(id)} fairwind={period.fairwind.includes(id)}
                     notOwned={notOwned(id)} eidolon={setE ? undefined : eidolonFor(plan, owned, id, period)}
                     conePicker={<ConePicker name={name} path={c?.path} value={cone} onChange={next => setCone(id, next)}
-                      eidolon={setE && { value: eidolonFor(plan, owned, id, period), onChange: setE }}
+                      eidolon={setE && { value: eidolonFor(plan, owned, id, period), onChange: setE, askUnknown: plan.friend === id }}
                       copy={period.trials.includes(id) && id in owned && plan.friend !== id ? { trial, onSwitch: t => onTrialCopy(id, t) } : undefined} />}
                     onClick={() => onRemove(id)}
                     onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onRemove(id) } }}>{badge?.(id)}</Portrait></Spot>

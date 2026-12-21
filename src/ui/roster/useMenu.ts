@@ -7,7 +7,7 @@ export const keepInside = { onPointerDown: stop, onMouseDown: stop, onTouchStart
 
 /**
  * A menu drawn in a portal at a fixed position next to its button, so no scrolling box or team card can clip it.
- * Opens upward when it wouldn't fit below. Closes on Escape (only the menu, not a window it sits in), a press outside, scrolling or resizing.
+ * Opens upward when it wouldn't fit below. Closes on Escape (only the menu, not a window it sits in), a press outside, scrolling the page or resizing.
  * `other`: a second button for the same menu, so pressing it counts as inside.
  * `content`: change it when the menu's size changes, to place it again.
  */
@@ -29,15 +29,16 @@ export function useMenu<T extends HTMLElement>(btn: RefObject<HTMLButtonElement 
   useEffect(() => {
     if (!open) return
     const outside = (e: Event) => { if (![menu, btn, other].some(r => r?.current?.contains(e.target as Node))) close() }
+    const scrolled = (e: Event) => { if (!menu.current?.contains(e.target as Node)) close() }
     const esc = (e: KeyboardEvent) => { if (e.key === 'Escape') { e.stopPropagation(); close(); btn.current?.focus() } }
     document.addEventListener('pointerdown', outside)
     document.addEventListener('keydown', esc, true)
-    window.addEventListener('scroll', close, true)
+    window.addEventListener('scroll', scrolled, true)
     window.addEventListener('resize', close)
     return () => {
       document.removeEventListener('pointerdown', outside)
       document.removeEventListener('keydown', esc, true)
-      window.removeEventListener('scroll', close, true)
+      window.removeEventListener('scroll', scrolled, true)
       window.removeEventListener('resize', close)
     }
   }, [open, close, btn, other])

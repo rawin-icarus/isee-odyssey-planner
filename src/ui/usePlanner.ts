@@ -8,7 +8,7 @@ import { renameCones, withCone, type Cone, type ConeMap } from '../plan/cones'
 import { ALIASES, migrateAliases } from '../plan/aliases'
 import { readShareHash } from '../plan/share'
 import { withTrailblazers } from '../data/trailblazer'
-import { loadCones, loadCustomPlan, loadEidolonMemory, loadOwned, loadPlan, ownedSet, saveCones, saveEidolonMemory, saveOwned, savePlan, type OwnedMap } from '../plan/storage'
+import { loadCones, loadCustomPlan, loadOwned, loadPlan, ownedSet, rememberEidolon, saveCones, saveOwned, savePlan, type OwnedMap } from '../plan/storage'
 import { withPreview } from '../data/preview'
 import { findProblems } from '../rules/problems'
 import { useToast } from './Toast'
@@ -113,7 +113,7 @@ export function usePlanner(periods: Period[] = defaultPeriods, catalog: Catalog 
   const setEidolon = useCallback((charId: string, eidolon: number | null) => {
     if (shared) { setTheirBox(b => b && { ...b, [charId]: eidolon }); return }
     setOwned({ ...owned, [charId]: eidolon })
-    if (eidolon !== null) saveEidolonMemory({ ...loadEidolonMemory(), [charId]: eidolon })
+    rememberEidolon(charId, eidolon)
   }, [shared, owned, setOwned])
 
   const saveShared = useCallback(() => {

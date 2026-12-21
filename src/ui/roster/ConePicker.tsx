@@ -26,7 +26,7 @@ export default function ConePicker({ name, path, value, onChange, eidolon, copy 
   const [shown, setShown] = useState<Path>(own ?? withCones[0])
   const btn = useRef<HTMLButtonElement>(null)
   const eBtn = useRef<HTMLButtonElement>(null)
-  const { open, setOpen, menu, style } = useMenu<HTMLDivElement>(btn, shown, eBtn)
+  const { open, setOpen, menu, style } = useMenu<HTMLDivElement>(btn, `${shown} ${!!eidolon}`, eBtn)
   const press = useLongPress()
   useEffect(() => { if (open) menu.current?.focus({ preventScroll: true }) }, [open, menu])
 

@@ -39,6 +39,8 @@ export function loadEidolonMemory(): Record<string, number> {
   return out
 }
 export const saveEidolonMemory = (m: Record<string, number>) => write(EIDOLON_MEMORY_KEY, m)
+/** Remembers an Eidolon, so ticking the character again brings it back (null = not known: keeps the last one). */
+export const rememberEidolon = (id: string, e: number | null) => { if (e !== null) saveEidolonMemory({ ...loadEidolonMemory(), [id]: e }) }
 export const saveOwned = (o: OwnedMap) => write(OWNED_KEY, o)
 
 /** Your own light cones. Kept when a character is unticked, so ticking it again brings the light cone back. */

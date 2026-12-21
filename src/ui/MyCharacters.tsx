@@ -3,7 +3,7 @@ import { allCharacters } from '../data/catalog'
 import type { Character } from '../data/types'
 import { charsLink } from '../plan/charsLink'
 import type { Cone, ConeMap } from '../plan/cones'
-import { loadEidolonMemory, saveEidolonMemory, type OwnedMap } from '../plan/storage'
+import { loadEidolonMemory, rememberEidolon, saveEidolonMemory, type OwnedMap } from '../plan/storage'
 import Filters, { applyFilter, noFilter } from './Filters'
 import ImportBox from './ImportBox'
 import ConePicker from './roster/ConePicker'
@@ -33,12 +33,10 @@ export default function MyCharacters({ owned, setOwned, cones = {}, onCone = () 
   const commit = (next: OwnedMap) => { latest.current = next; setOwned(next) }
   const toggle = (id: string) => {
     const next = { ...latest.current }
-    const memory = loadEidolonMemory()
     if (id in next) {
-      const e = next[id]
-      if (e !== null) saveEidolonMemory({ ...memory, [id]: e })
+      rememberEidolon(id, next[id])
       delete next[id]
-    } else next[id] = memory[id] ?? null
+    } else next[id] = loadEidolonMemory()[id] ?? null
     commit(next)
   }
   const [confirmClear, setConfirmClear] = useState(false)
@@ -65,7 +63,7 @@ export default function MyCharacters({ owned, setOwned, cones = {}, onCone = () 
   }
   const setEidolon = (id: string, e: number | null) => {
     commit({ ...latest.current, [id]: e })
-    if (e !== null) saveEidolonMemory({ ...loadEidolonMemory(), [id]: e })
+    rememberEidolon(id, e)
   }
 
   return (

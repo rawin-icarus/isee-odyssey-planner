@@ -30,7 +30,7 @@ A small picture in the bottom-right corner of the character, with S1-S5 on it. T
 - Trials you don't own work as today. Teams already saved keep the version they have.
 
 ## Picker
-- One popup for both: E? and E0-E6 at the top (not for the trial version), then the light cone. Changing the Eidolon in a team changes it in My characters; the friend's stays in the plan.
+- One popup for both: E? and E0-E6 at the top (not for the trial version), then the light cone. Changing the Eidolon in a team changes it in My characters; the friend's stays in the plan (no dropdown in the Friend section).
 - Opens on the character's own path. Path buttons switch to any other path; the character's own path has a gold dot. No note about the passive.
 - 5★ first, then 4★, then 3★, newest first. All shown at once, never a scrolling box inside the page.
 - S1-S5 and Remove. A newly picked light cone starts at S1. Name on hover / long press.
@@ -45,7 +45,7 @@ A small picture in the bottom-right corner of the character, with S1-S5 on it. T
 - **Replace** makes all light cones match the file. **Add and update only** changes only the characters in the file.
 - A character with nothing equipped in the file ends up with none.
 - A scanner file with no light cones at all (that scan was turned off) leaves yours alone.
-- A light cone newer than our data is skipped; the character still imports.
+- A light cone newer than our data is saved but not shown; it appears once `npm run data:characters` adds it (changed 22/12/2026).
 - Players who imported before this need to import once more. The What's new card says so.
 
 ## Links

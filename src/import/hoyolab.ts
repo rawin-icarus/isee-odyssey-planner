@@ -1,5 +1,4 @@
 import type { Catalog } from '../data/types'
-import { lightCones } from '../data/lightcones'
 import { readCone, type ConeMap } from '../plan/cones'
 import type { OwnedMap } from '../plan/storage'
 
@@ -10,10 +9,10 @@ const NOT_JSON = "That isn't a HoYoLAB response or a scanner file. Copy everythi
 const INDEX = 'This is the index request, which only lists a few characters. In the filter, type avatar/info and copy that one.'
 const NO_LIST = 'No character list found. Make sure you copied the avatar/info request, not another one.'
 
-/** Notes a character's light cone when it is one we know. */
+/** Notes a character's light cone. One newer than our data is kept too: it shows once the data is updated. */
 export function addCone(cones: ConeMap, charId: string, id: unknown, s: unknown) {
   const cone = readCone({ id: String(id), s })
-  if (cone && lightCones.has(cone.id)) cones[charId] = cone
+  if (cone) cones[charId] = cone
 }
 export const conesResult = (cones: ConeMap) => (Object.keys(cones).length ? { cones } : {})
 

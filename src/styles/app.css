@@ -89,7 +89,7 @@ a { color: var(--gold); }
 .portrait.has-cone :is(.b-t, .b-f, .b-pre) ~ .b-up { top: 12px; }
 .portrait.has-cone .b-t ~ .b-f ~ .b-up { top: 29px; }
 
-.cone-menu { position: fixed; z-index: 1000; width: min(350px, calc(100vw - 16px)); padding: 12px; background: #0d0e10; box-shadow: 0 10px 30px #000a; animation: path-menu-in 140ms ease-out; outline: none; }
+.cone-menu { position: fixed; z-index: 1000; width: min(350px, calc(100vw - 16px)); max-height: calc(100dvh - 16px); overflow-y: auto; overscroll-behavior: contain; padding: 12px; background: #0d0e10; box-shadow: 0 10px 30px #000a; animation: path-menu-in 140ms ease-out; outline: none; }
 .cone-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 28px; margin-bottom: 10px; font-size: 13px; }
 .cone-head b span { color: var(--mute); font-weight: 400; }
 .cone-copy { display: inline-flex; flex: none; padding: 2px; border: 1px solid var(--line); border-radius: 7px; background: var(--panel-2); }
@@ -455,8 +455,6 @@ code, kbd { background: #2a2c32; border-radius: 4px; padding: 0 5px; font-family
   .roster-cols.view-side .roster-teams { position: sticky; top: 64px; }
 }
 .next-row { display: flex; justify-content: flex-end; padding: 8px 0 24px; }
-.e-pick { background: var(--panel-2); color: var(--text); border: 1px solid var(--line); border-radius: 6px; font-size: 11px; padding: 1px 2px; width: 52px; }
-.e-pick:focus-visible { outline: 2px solid var(--gold); }
 .marker-legend { list-style: none; margin: 24px 0 8px; padding: 12px 0 0; border-top: 1px solid var(--line); display: flex; flex-wrap: wrap; gap: 8px 20px; font-size: 12px; color: var(--mute); }
 .marker-legend li { display: flex; align-items: center; gap: 7px; }
 .mk { display: inline-grid; place-items: center; min-width: 16px; height: 16px; padding: 0 3px; border-radius: 4px; font-size: 9.5px; font-weight: 700; }
