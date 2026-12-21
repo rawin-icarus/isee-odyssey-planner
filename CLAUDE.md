@@ -22,4 +22,4 @@ Free community website for planning Honkai: Star Rail's **Isee's Odyssey** mode 
 - Pick from the left, place on the right, on every page (Roster and Stages). Roster's default Stacked view (teams on top) is the approved exception.
 - How-to tips go in the ⓘ hover/tap tooltip, not inline (a long inline tip looked ugly and pushed the page down).
 - Rejected roster layouts, don't re-propose: pinning bar + teams to the top while the page scrolls (too tall); teams left / characters right (drag direction clashed with Stages). Mockups in `design/roster-*.html`.
-- `design/` is local only (gitignored since 22/12/2026): a fresh clone or worktree will not have it.
+- `design/`: only `style-options.html` (the style reference) is in Git. The option mockups are local only (gitignored since 22/12/2026), so a fresh clone or worktree will not have them.

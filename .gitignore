@@ -9,5 +9,6 @@ dist
 .claude/skills/
 skills-lock.json
 
-# Design mockups (kept local)
-/design/
+# Design mockups (kept local), except the style reference
+/design/*
+!/design/style-options.html
