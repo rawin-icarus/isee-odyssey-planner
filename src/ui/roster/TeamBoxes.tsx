@@ -2,10 +2,12 @@ import { useDraggable, useDroppable } from '@dnd-kit/core'
 import { useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import type { Catalog, Period } from '../../data/types'
 import { TEAM_NAME_MAX, TEAM_NOTE_MAX, teamName, teamNote, type Plan } from '../../plan/plan'
+import type { Cone, ConeMap } from '../../plan/cones'
 import type { OwnedMap } from '../../plan/storage'
-import { eidolonFor, showTrial } from '../eidolon'
+import { coneFor, conesInPlan, eidolonFor, showTrial } from '../eidolon'
 import Portrait from '../Portrait'
 import { eligibility } from '../../rules/eligibility'
+import ConePicker from './ConePicker'
 import { spotId, type RosterDrag } from './dnd'
 
 /** A team spot: a drop target, and draggable when it holds someone. */
@@ -24,6 +26,12 @@ function Spot({ team, spot, charId, children }: { team: number; spot: number; ch
 
 interface Props {
   plan: Plan; period: Period; catalog: Catalog; owned: OwnedMap; notOwned: (id: string) => boolean
+  /** Your own light cones; the friend's and trial ones are in the plan. */
+  cones: ConeMap
+  onCone: (charId: string, cone: Cone | null) => void
+  onPlanCone: (charId: string, cone: Cone | null) => void
+  /** Switches a trial character you own between the trial version and your own copy. */
+  onTrialCopy: (charId: string, trial: boolean) => void
   selected: number | null
   onSelect: (team: number | null) => void
   onRemove: (charId: string) => void
@@ -86,7 +94,7 @@ function TeamName({ plan, team, onRename }: { plan: Plan; team: number; onRename
 }
 
 /** The team boxes on the Roster tab: select a box, tap a spot to take its character out. */
-export default function TeamBoxes({ plan, period, catalog, owned, notOwned, selected, onSelect, onRemove, onRename, onTeamNote, badge }: Props) {
+export default function TeamBoxes({ plan, period, catalog, owned, notOwned, cones, onCone, onPlanCone, onTrialCopy, selected, onSelect, onRemove, onRename, onTeamNote, badge }: Props) {
   return (
     <div className="team-boxes">
       {plan.teams.map((box, t) => {
@@ -110,14 +118,19 @@ export default function TeamBoxes({ plan, period, catalog, owned, notOwned, sele
                 const name = c?.name ?? `Unknown character (id ${id})`
                 // Happens when the bans change after the character was placed (Custom bans).
                 const elig = eligibility(id, period, catalog)
+                const cone = coneFor(plan, owned, cones, id, period)
+                const trial = showTrial(period, owned, id, plan)
+                const setCone = conesInPlan(plan, owned, id, period) ? onPlanCone : onCone
                 const banned = c && !elig.ok ? elig.reason : undefined
                 return (
                   <Spot key={s} team={t} spot={s} charId={id}><Portrait id={id} char={c} size={48} role="button" tabIndex={0} className="spot"
                     aria-label={`Team ${n} spot ${s + 1}: ${name}${banned ? ` · ${banned}` : ''}`}
                     dimmed={!!banned} warning={banned}
-                    trial={showTrial(period, owned, id, plan)} friend={plan.friend === id}
+                    trial={trial} friend={plan.friend === id}
                     fortune={period.fortune.includes(id)} fairwind={period.fairwind.includes(id)}
                     notOwned={notOwned(id)} eidolon={eidolonFor(plan, owned, id, period)}
+                    conePicker={<ConePicker name={name} path={c?.path} value={cone} onChange={next => setCone(id, next)}
+                      copy={period.trials.includes(id) && id in owned && plan.friend !== id ? { trial, onSwitch: t => onTrialCopy(id, t) } : undefined} />}
                     onClick={() => onRemove(id)}
                     onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onRemove(id) } }}>{badge?.(id)}</Portrait></Spot>
                 )

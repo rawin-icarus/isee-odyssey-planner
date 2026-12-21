@@ -1,10 +1,11 @@
 import type { Catalog, Period } from '../data/types'
-import { canAddToRoster, canSetFriend, layoutOf } from '../rules/roster'
+import { canAddToRoster, canSetFriend, layoutOf, rosterCount } from '../rules/roster'
 import { emptyTeams, firstEmpty, packTeams, rosterFromTeams, teamOf, teamShape, type SpotRef, type Teams } from '../rules/teams'
 import { OK, fail, type Result } from '../rules/result'
 import { canPlace } from '../rules/eligibility'
 import { isTrailblazer, releasedPaths } from '../data/trailblazer'
 import { readBans, type Bans } from './bans'
+import { pickCones, readCones, type Cone, type ConeMap } from './cones'
 import { applySwaps, cleanSwaps, readSwaps, renameInSwaps, setPlace, type StageSwap, type StageSwaps } from './swaps'
 import type { SlotRef } from '../rules/stages'
 
@@ -31,6 +32,8 @@ export interface Plan {
   teamNotes?: string[]
   /** Trial characters in the roster that are your own copy (shown with your Eidolon). Others are the trial version. */
   ownTrials?: string[]
+  /** Light cones of the friend and the trial characters (an import can't know them). Yours are saved apart. */
+  cones?: ConeMap
   /** Custom bans. Present = this is the custom plan, saved apart from the real one. */
   bans?: Bans
 }
@@ -157,8 +160,8 @@ export function normalizePlan(raw: unknown, period: Period): Plan | null {
   const teamNotes = Array.isArray(raw.teamNotes) ? cleanNotes(raw.teamNotes.slice(0, teams.length)) : undefined
   const bans = readBans(raw.bans)
   const stageSwaps = readSwaps(raw.stageSwaps)
-  const plan: Plan = { ...base, roster: rosterFromTeams(teams, friend), friend, teams, stageTeams, ...(stageSwaps ? { stageSwaps } : {}), ...(bans ? { bans } : {}), ...(friendE !== null ? { friendE } : {}), ...(teamNames ? { teamNames } : {}), ...(teamNotes ? { teamNotes } : {}) }
-  return settleStages(withOwnTrials(plan, period, Array.isArray(raw.ownTrials) ? raw.ownTrials.filter((x): x is string => typeof x === 'string') : []))
+  const plan: Plan = { ...base, roster: rosterFromTeams(teams, friend), friend, teams, stageTeams, ...(stageSwaps ? { stageSwaps } : {}), ...(bans ? { bans } : {}), ...(friendE !== null ? { friendE } : {}), ...(teamNames ? { teamNames } : {}), ...(teamNotes ? { teamNotes } : {}), cones: readCones(raw.cones) }
+  return settleStages(withCopies(plan, period, Array.isArray(raw.ownTrials) ? raw.ownTrials.filter((x): x is string => typeof x === 'string') : []))
 }
 
 export type PlanAction =
@@ -173,6 +176,8 @@ export type PlanAction =
   | { type: 'setTeamNote'; team: number; text: string }
   | { type: 'setFriend'; charId: string | null; team?: number }
   | { type: 'setFriendEidolon'; eidolon: number | null }
+  | { type: 'setPlanCone'; charId: string; cone: Cone | null }
+  | { type: 'setTrialCopy'; charId: string; own: boolean }
   | { type: 'setRoute'; group: string; stageId: string }
   | { type: 'setNote'; stageId: string; text: string }
   | { type: 'clearStages' }
@@ -229,15 +234,29 @@ export function planReducer(ctx: PlanCtx) {
   return (plan: Plan, action: PlanAction): Plan => {
     const next = inner(plan, action)
     if (next === plan || action.type === 'replace') return next
-    return settleStages(withOwnTrials(next, ctx.period, next.ownTrials ?? []))
+    return settleStages(withCopies(next, ctx.period, next.ownTrials ?? []))
   }
 }
 
-/** Keeps only own copies that are trial characters still in the roster; drops the field when none are left. */
-function withOwnTrials(plan: Plan, period: Period, ids: string[]): Plan {
-  const { ownTrials: _old, ...rest } = plan // eslint-disable-line @typescript-eslint/no-unused-vars
-  const kept = [...new Set(ids)].filter(id => period.trials.includes(id) && plan.roster.includes(id))
-  return kept.length ? { ...rest, ownTrials: kept } : rest
+/**
+ * Keeps only own copies that are trial characters still in the roster, and light cones of the friend and
+ * those trial characters (your own copy's too, for when it is switched back). Drops the fields when empty.
+ */
+function withCopies(plan: Plan, period: Period, ownIds: string[]): Plan {
+  const { ownTrials: _old, cones: oldCones, ...rest } = plan // eslint-disable-line @typescript-eslint/no-unused-vars
+  const trialIn = (id: string) => period.trials.includes(id) && plan.roster.includes(id)
+  const ownTrials = [...new Set(ownIds)].filter(trialIn)
+  const cones = pickCones(oldCones ?? {}, id => id === plan.friend || trialIn(id))
+  return { ...rest, ...(ownTrials.length ? { ownTrials } : {}), ...(Object.keys(cones).length ? { cones } : {}) }
+}
+
+/** Can the trial character in your roster become your own copy? */
+export function canUseOwnCopy(plan: Plan, period: Period, owned: Set<string>, charId: string): Result {
+  if (!period.trials.includes(charId) || !plan.roster.includes(charId) || !owned.has(charId)) return fail('Not owned')
+  const max = layoutOf(plan, period).roster
+  // Your own copy always counts; the trial one may not.
+  const next = { ...plan, ownTrials: [...(plan.ownTrials ?? []), charId] }
+  return rosterCount(next, period) > max ? fail(`Roster full (${max}/${max})`) : OK
 }
 
 const hasStage = (plan: Plan, id: string) => id in plan.stageTeams
@@ -360,6 +379,15 @@ function reduceInner(ctx: PlanCtx) {
         const e = action.eidolon
         if (!plan.friend || (e !== null && !(Number.isInteger(e) && e >= 0 && e <= 6))) return plan
         return { ...plan, friendE: e }
+      }
+      case 'setPlanCone': {
+        const { [action.charId]: _old, ...others } = plan.cones ?? {} // eslint-disable-line @typescript-eslint/no-unused-vars
+        return { ...plan, cones: action.cone ? { ...others, [action.charId]: action.cone } : others }
+      }
+      case 'setTrialCopy': {
+        if (action.own && !canUseOwnCopy(plan, period, owned, action.charId).ok) return plan
+        const others = (plan.ownTrials ?? []).filter(id => id !== action.charId)
+        return { ...plan, ownTrials: action.own ? [...others, action.charId] : others }
       }
       case 'setRoute': {
         const ok = layoutOf(plan, period).stages.some(s => s.id === action.stageId && s.routeGroup === action.group)

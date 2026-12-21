@@ -1,4 +1,5 @@
 import type { Period } from '../data/types'
+import { readCones, type ConeMap } from './cones'
 import { emptyPlan, normalizePlan, type Plan } from './plan'
 
 /** Owned character id → Eidolon (null when unknown, e.g. ticked by hand). */
@@ -39,6 +40,11 @@ export function loadEidolonMemory(): Record<string, number> {
 }
 export const saveEidolonMemory = (m: Record<string, number>) => write(EIDOLON_MEMORY_KEY, m)
 export const saveOwned = (o: OwnedMap) => write(OWNED_KEY, o)
+
+/** Your own light cones. Kept when a character is unticked, so ticking it again brings the light cone back. */
+const CONES_KEY = 'iop.cones.v1'
+export const loadCones = (): ConeMap => readCones(read(CONES_KEY))
+export const saveCones = (c: ConeMap) => write(CONES_KEY, c)
 export const ownedSet = (o: OwnedMap | null) => new Set(Object.keys(o ?? {}))
 
 export function loadPlan(period: Period): Plan {

@@ -1,5 +1,5 @@
 /**
- * Builds src/data/characters.json and copies icons into public/icons/ from the
+ * Builds src/data/characters.json and src/data/lightcones.json, and copies icons into public/icons/ from the
  * community repo Mar-7th/StarRailRes. Run: npm run data:characters
  */
 import { existsSync, mkdirSync, writeFileSync } from 'node:fs'
@@ -40,4 +40,14 @@ icons += await inBatches(Object.entries(ELEMENT_MAP), 8, ([srr, el]) => download
 const pathsRes = await fetch(RAW + 'index_new/en/paths.json')
 const paths = Object.values(await pathsRes.json() as Record<string, { id: string; icon: string }>)
 icons += await inBatches(paths.filter(p => PATH_MAP[p.id]), 8, p => download(RAW + p.icon, pub('paths', `${PATH_MAP[p.id]}.png`)))
-console.log(`${chars.length} characters, ${icons} new icons`)
+
+const conesRes = await fetch(RAW + 'index_new/en/light_cones.json')
+if (!conesRes.ok) throw new Error(`Fetch failed: ${conesRes.status}`)
+const rawCones = Object.values(await conesRes.json() as Record<string, { id: string; name: string; rarity: number; path: string; icon: string }>)
+const cones = rawCones.map(({ id, name, rarity, path }) => {
+  if (!PATH_MAP[path]) throw new Error(`Unknown path: ${path}`)
+  return { id, name, rarity, path: PATH_MAP[path] }
+}).sort((a, b) => a.id.localeCompare(b.id))
+writeFileSync(join(root, 'src/data/lightcones.json'), JSON.stringify(cones, null, 2) + '\n')
+icons += await inBatches(rawCones, 8, r => download(RAW + r.icon, pub('light-cones', `${r.id}.png`)))
+console.log(`${chars.length} characters, ${cones.length} light cones, ${icons} new icons`)

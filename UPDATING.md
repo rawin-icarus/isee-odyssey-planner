@@ -22,7 +22,7 @@ If a period ever bans more than one element or one path, also raise the limit of
 
 ## 2. Add a new character
 
-1. Run `npm run data:characters`. It refreshes `src/data/characters.json` and downloads any new icons from StarRailRes.
+1. Run `npm run data:characters`. It refreshes `src/data/characters.json` and `src/data/lightcones.json` (light cones) and downloads any new icons from StarRailRes.
 2. If the character still isn't there (StarRailRes hasn't added them yet), add an entry to `src/data/characters.manual.json`:
    ```json
    [

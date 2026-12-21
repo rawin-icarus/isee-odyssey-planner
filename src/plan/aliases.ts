@@ -1,3 +1,4 @@
+import { renameCones } from './cones'
 import { rosterFromTeams } from '../rules/teams'
 import { settleStages, type Plan } from './plan'
 import type { OwnedMap } from './storage'
@@ -33,7 +34,7 @@ export function migrateAliases(plan: Plan, owned: OwnedMap | null, aliases: Reco
   }))
   const friend = plan.friend ? swap(plan.friend) : null
   const ownTrials = plan.ownTrials?.map(swap)
-  const next: Plan = { ...plan, teams, friend, roster: rosterFromTeams(teams, friend), ...(ownTrials ? { ownTrials } : {}), stageSwaps: renameInSwaps(plan.stageSwaps, swap) }
+  const next: Plan = { ...plan, teams, friend, roster: rosterFromTeams(teams, friend), ...(ownTrials ? { ownTrials } : {}), ...(plan.cones ? { cones: renameCones(plan.cones, aliases) } : {}), stageSwaps: renameInSwaps(plan.stageSwaps, swap) }
 
   let box: OwnedMap | null = owned && Object.fromEntries(Object.entries(owned).map(([id, e]) => [swap(id), e]))
   for (const id of swapped) {

@@ -1,9 +1,10 @@
 import type { Catalog } from '../data/types'
 import type { OwnedMap } from '../plan/storage'
-import type { ImportResult } from './hoyolab'
+import type { ConeMap } from '../plan/cones'
+import { addCone, conesResult, type ImportResult } from './hoyolab'
 
 /** The export format shared by Kel-Z's HSR Scanner and reliquary-archiver. Only these fields are read. */
-export type Scan = { source: string; characters?: unknown }
+export type Scan = { source: string; characters?: unknown; light_cones?: unknown }
 
 const NO_CHARACTERS = 'This scan has no characters. Turn on character scanning in the tool and export again.'
 
@@ -20,5 +21,9 @@ export function parseScan(scan: Scan, catalog: Catalog): ImportResult {
     owned[id] = Number.isInteger(c.eidolon) && c.eidolon >= 0 && c.eidolon <= 6 ? c.eidolon : null
   }
   if (!Object.keys(owned).length && !unknownIds.length) return { ok: false, error: NO_CHARACTERS }
-  return { ok: true, owned, unknownIds }
+  const cones: ConeMap = {}
+  // location is the id of the character wearing it ('' = nobody).
+  for (const l of Array.isArray(scan.light_cones) ? scan.light_cones : [])
+    if (l && String(l.location) in owned) addCone(cones, String(l.location), l.id, l.superimposition)
+  return { ok: true, owned, unknownIds, ...conesResult(cones) }
 }

@@ -1,7 +1,9 @@
-import { useRef, type HTMLAttributes } from 'react'
+import type { HTMLAttributes, ReactNode } from 'react'
 import type { Character } from '../data/types'
 import { initials } from '../data/preview'
-import { useToast } from './Toast'
+import type { Cone } from '../plan/cones'
+import { ConeImage, coneLabel } from './ConeBadge'
+import { useLongPress } from './useLongPress'
 
 export interface PortraitProps extends Omit<HTMLAttributes<HTMLDivElement>, 'id'> {
   id: string
@@ -22,8 +24,10 @@ export interface PortraitProps extends Omit<HTMLAttributes<HTMLDivElement>, 'id'
   warning?: string
   notOwned?: boolean
   selected?: boolean
-  /** Team box number (1-based) the character is in, shown as a small badge. */
-  team?: number
+  /** Light cone to show in the corner (view only); it joins the label. */
+  cone?: Cone
+  /** The light cone button, instead of the view-only picture. */
+  conePicker?: ReactNode
 }
 
 export function portraitLabel(id: string, char: Character | undefined, extra: (string | undefined)[] = []) {
@@ -33,19 +37,13 @@ export function portraitLabel(id: string, char: Character | undefined, extra: (s
 }
 
 export default function Portrait(props: PortraitProps) {
-  const { id, char, size = 44, children, usesLeft, trial, ownedToo, friend, fortune, fairwind, eidolon, dimmed, usedUp, reason, warning, notOwned, selected, team,
+  const { id, char, size = 44, children, usesLeft, trial, ownedToo, friend, fortune, fairwind, eidolon, dimmed, usedUp, reason, warning, notOwned, selected, cone, conePicker,
     className, style, ...rest } = props
-  const toast = useToast()
-  const timer = useRef<number | undefined>(undefined)
-  const label = rest['aria-label'] ?? portraitLabel(id, char, [reason, warning, notOwned ? 'Not owned by you' : undefined])
+  const press = useLongPress()
+  const coneText = coneLabel(cone)
+  const label = [rest['aria-label'] ?? portraitLabel(id, char, [reason, warning, notOwned ? 'Not owned by you' : undefined]), coneText].filter(Boolean).join(' · ')
   const cls = ['portrait', usesLeft !== undefined && 'has-uses', dimmed && 'dimmed', usedUp && 'used-up', selected && 'selected',
-    !char && 'unknown', className].filter(Boolean).join(' ')
-
-  const startPress = (e: React.PointerEvent) => {
-    if (e.pointerType !== 'touch') return
-    timer.current = window.setTimeout(() => toast(label), 500)
-  }
-  const endPress = () => window.clearTimeout(timer.current)
+    (coneText || conePicker) && 'has-cone', !char && 'unknown', className].filter(Boolean).join(' ')
 
   return (
     <div
@@ -55,9 +53,9 @@ export default function Portrait(props: PortraitProps) {
       title={label}
       aria-label={label}
       role={rest.role ?? 'img'}
-      onPointerDown={e => { startPress(e); rest.onPointerDown?.(e) }}
-      onPointerUp={e => { endPress(); rest.onPointerUp?.(e) }}
-      onPointerLeave={e => { endPress(); rest.onPointerLeave?.(e) }}
+      onPointerDown={e => { press.start(e, label); rest.onPointerDown?.(e) }}
+      onPointerUp={e => { press.end(); rest.onPointerUp?.(e) }}
+      onPointerLeave={e => { press.end(); rest.onPointerLeave?.(e) }}
     >
       {!char ? <span className="q">?</span>
         : char.icon ? <img src={char.icon} alt="" draggable={false} loading="lazy" />
@@ -71,7 +69,7 @@ export default function Portrait(props: PortraitProps) {
       {(fortune || fairwind) && <span className={`b b-up ${fortune ? 'fortune' : 'fairwind'}`} aria-hidden>▲</span>}
       {warning && <span className="b b-w" aria-hidden>!</span>}
       {notOwned && <span className="b b-o" aria-hidden>✕</span>}
-      {team !== undefined && <span className="b b-team" aria-hidden>{team}</span>}
+      {conePicker ?? (cone && coneText && <span className="b-cone" aria-hidden><ConeImage cone={cone} /></span>)}
       {children}
     </div>
   )

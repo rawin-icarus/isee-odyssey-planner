@@ -2,17 +2,18 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { allCharacters } from '../data/catalog'
 import type { Character } from '../data/types'
 import { charsLink } from '../plan/charsLink'
+import type { ConeMap } from '../plan/cones'
 import { loadEidolonMemory, saveEidolonMemory, type OwnedMap } from '../plan/storage'
 import Filters, { applyFilter, noFilter } from './Filters'
 import ImportBox from './ImportBox'
 import Portrait, { portraitLabel } from './Portrait'
 import { useToast } from './Toast'
 
-interface Props { owned: OwnedMap | null; setOwned: (o: OwnedMap) => void; onClose: () => void; characters?: Character[] }
+interface Props { owned: OwnedMap | null; setOwned: (o: OwnedMap, cones?: ConeMap) => void; cones?: ConeMap; onClose: () => void; characters?: Character[] }
 
 const byRarityThenName = (a: Character, b: Character) => b.rarity - a.rarity || a.name.localeCompare(b.name)
 
-export default function MyCharacters({ owned, setOwned, onClose, characters = allCharacters }: Props) {
+export default function MyCharacters({ owned, setOwned, cones = {}, onClose, characters = allCharacters }: Props) {
   const [filter, setFilter] = useState(noFilter)
   // Upcoming characters only live in the roster's Upcoming row: they can't be owned before their patch.
   const list = useMemo(() => applyFilter(characters.filter(c => !c.preview), filter).sort(byRarityThenName), [characters, filter])
@@ -51,7 +52,7 @@ export default function MyCharacters({ owned, setOwned, onClose, characters = al
   const toast = useToast()
   // Shown only when the browser blocks copying, to copy by hand.
   const [manualCopy, setManualCopy] = useState(false)
-  const link = charsLink(own, `${location.origin}/`)
+  const link = charsLink(own, `${location.origin}/`, cones)
   const copyLink = async () => {
     try {
       await navigator.clipboard.writeText(link)
@@ -94,7 +95,7 @@ export default function MyCharacters({ owned, setOwned, onClose, characters = al
             <input readOnly aria-label="Characters link" value={link} onFocus={e => e.target.select()} />
           </label>
         )}
-        <ImportBox owned={owned} setOwned={setOwned} />
+        <ImportBox owned={owned} setOwned={setOwned} cones={cones} />
         <Filters value={filter} onChange={setFilter} />
         <div className="char-grid">
           {list.map(c => {

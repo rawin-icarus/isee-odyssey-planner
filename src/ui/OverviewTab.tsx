@@ -12,10 +12,10 @@ import Portrait from './Portrait'
 import type { TabProps } from './RosterTab'
 import { StageGlyph } from './stages/RouteMap'
 import { useToast } from './Toast'
-import { eidolonFor, showTrial } from './eidolon'
+import { coneFor, eidolonFor, showTrial } from './eidolon'
 
 export default function OverviewTab(props: TabProps & { problems?: Problem[] }) {
-  const { period, catalog, plan, owned, ownedIds } = props
+  const { period, catalog, plan, owned, ownedIds, cones = {} } = props
   const toast = useToast()
   const ref = useRef<HTMLDivElement>(null)
   const [busy, setBusy] = useState(false)
@@ -70,10 +70,10 @@ export default function OverviewTab(props: TabProps & { problems?: Problem[] }) 
   const copyLink = async () => {
     // Short link from the server; if that fails, the full link (it holds everything too).
     let fellBack = false
-    const link = createShortLink(encodePlan(plan, owned), location.origin).then(short => {
+    const link = createShortLink(encodePlan(plan, owned, cones), location.origin).then(short => {
       if (short) return short
       fellBack = true
-      return shareUrl(plan, owned, `${location.origin}/`)
+      return shareUrl(plan, owned, `${location.origin}/`, cones)
     })
     try {
       if (typeof ClipboardItem !== 'undefined' && navigator.clipboard?.write) {
@@ -93,7 +93,8 @@ export default function OverviewTab(props: TabProps & { problems?: Problem[] }) 
     return (
       <Portrait key={`${stageId}-${id}`} id={id} char={catalog.get(id)} size={stageId ? 48 : 32} warning={warning} dimmed={isBanned(problems, id)}
         trial={showTrial(period, owned, id, plan)} friend={plan.friend === id}
-        fortune={period.fortune.includes(id)} fairwind={period.fairwind.includes(id)} eidolon={stageId ? eidolonFor(plan, owned, id, period) : undefined} />
+        fortune={period.fortune.includes(id)} fairwind={period.fairwind.includes(id)} eidolon={stageId ? eidolonFor(plan, owned, id, period) : undefined}
+        cone={stageId ? coneFor(plan, owned, cones, id, period) : undefined} />
     )
   }
 

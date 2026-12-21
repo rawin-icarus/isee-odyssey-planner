@@ -1,0 +1,46 @@
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type RefObject } from 'react'
+
+/** Stops an event from reaching the card underneath (a click would remove the character, a press would start a drag). */
+const stop = (e: React.SyntheticEvent) => e.stopPropagation()
+/** For the menu's button and the menu itself: React events from a portal still bubble to the card. */
+export const keepInside = { onPointerDown: stop, onMouseDown: stop, onTouchStart: stop, onKeyDown: stop, onClick: stop }
+
+/**
+ * A menu drawn in a portal at a fixed position next to its button, so no scrolling box or team card can clip it.
+ * Opens upward when it wouldn't fit below. Closes on Escape, a press outside, scrolling or resizing.
+ * `content`: change it when the menu's size changes, to place it again.
+ */
+export function useMenu<T extends HTMLElement>(btn: RefObject<HTMLButtonElement | null>, content?: unknown) {
+  const [open, setOpen] = useState(false)
+  const [at, setAt] = useState<{ left: number; top: number } | null>(null)
+  const menu = useRef<T>(null)
+  const close = useCallback(() => setOpen(false), [])
+
+  useLayoutEffect(() => {
+    if (!open || !btn.current || !menu.current) return
+    const r = btn.current.getBoundingClientRect()
+    const { offsetHeight: h, offsetWidth: w } = menu.current
+    const below = r.bottom + 6, above = r.top - 6 - h
+    const top = below + h <= window.innerHeight - 8 ? below : above >= 8 ? above : Math.max(8, window.innerHeight - 8 - h)
+    setAt({ left: Math.max(8, Math.min(r.left - 8, window.innerWidth - w - 8)), top })
+  }, [open, content, btn])
+
+  useEffect(() => {
+    if (!open) return
+    const outside = (e: Event) => { if (!menu.current?.contains(e.target as Node) && !btn.current?.contains(e.target as Node)) close() }
+    const esc = (e: KeyboardEvent) => { if (e.key === 'Escape') { close(); btn.current?.focus() } }
+    document.addEventListener('pointerdown', outside)
+    document.addEventListener('keydown', esc, true)
+    window.addEventListener('scroll', close, true)
+    window.addEventListener('resize', close)
+    return () => {
+      document.removeEventListener('pointerdown', outside)
+      document.removeEventListener('keydown', esc, true)
+      window.removeEventListener('scroll', close, true)
+      window.removeEventListener('resize', close)
+    }
+  }, [open, close, btn])
+
+  const style: CSSProperties = at ? { left: at.left, top: at.top } : { visibility: 'hidden' }
+  return { open, setOpen, menu, style }
+}

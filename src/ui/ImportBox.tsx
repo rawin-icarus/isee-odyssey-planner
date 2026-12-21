@@ -3,19 +3,20 @@ import { catalog as defaultCatalog } from '../data/catalog'
 import type { Catalog } from '../data/types'
 import { diffOwned } from '../import/hoyolab'
 import { mergeOwned, parseImport } from '../import/parseImport'
+import { mergeCones, type ConeMap } from '../plan/cones'
 import { CHARS_BROKEN, readChars } from '../plan/charsLink'
 import type { OwnedMap } from '../plan/storage'
 import { CharsOffer } from './CharsOffer'
 
 /** missing: ticked characters a possibly partial scan leaves out. Above 0, adding without removing is offered too. */
-type Pending = { owned: OwnedMap; text: string; missing: number }
+type Pending = { owned: OwnedMap; cones?: ConeMap; text: string; missing: number }
 
-export default function ImportBox({ owned, setOwned, catalog = defaultCatalog }:
-  { owned: OwnedMap | null; setOwned: (o: OwnedMap) => void; catalog?: Catalog }) {
+export default function ImportBox({ owned, setOwned, cones = {}, catalog = defaultCatalog }:
+  { owned: OwnedMap | null; setOwned: (o: OwnedMap, cones?: ConeMap) => void; cones?: ConeMap; catalog?: Catalog }) {
   const [error, setError] = useState<string | null>(null)
   const [pending, setPending] = useState<Pending | null>(null)
   /** A pasted characters link asks its own question. */
-  const [link, setLink] = useState<{ owned: OwnedMap; unknown: number } | null>(null)
+  const [link, setLink] = useState<{ owned: OwnedMap; cones?: ConeMap; unknown: number } | null>(null)
   const [done, setDone] = useState<string | null>(null)
   const fileRef = useRef<HTMLInputElement>(null)
 
@@ -26,7 +27,7 @@ export default function ImportBox({ owned, setOwned, catalog = defaultCatalog }:
     if (l.status !== 'none') {
       setPending(null)
       setError(l.status === 'broken' ? CHARS_BROKEN : null)
-      if (l.status === 'ok') setLink({ owned: l.owned, unknown: l.unknownIds.length })
+      if (l.status === 'ok') setLink({ owned: l.owned, cones: l.cones, unknown: l.unknownIds.length })
       return
     }
     const r = parseImport(text, catalog)
@@ -38,9 +39,9 @@ export default function ImportBox({ owned, setOwned, catalog = defaultCatalog }:
     const question = missing
       ? `This scan is missing ${missing} character${missing === 1 ? '' : 's'} you have ticked. +${added.length} new.`
       : `Replace your owned list? +${added.length} added, −${removed.length} removed.`
-    setPending({ owned: r.owned, text: question + unknown, missing })
+    setPending({ owned: r.owned, cones: r.cones, text: question + (r.cones ? ' Light cones are updated too.' : '') + unknown, missing })
   }
-  const finish = (next: OwnedMap) => { setOwned(next); setPending(null); setLink(null); setDone('Imported.') }
+  const finish = (next: OwnedMap, nextCones?: ConeMap) => { setOwned(next, ...(nextCones ? [nextCones] : [])); setPending(null); setLink(null); setDone('Imported.') }
   const readFile = async (f: File | undefined) => { if (f) handle(await f.text()) }
 
   return (
@@ -75,14 +76,14 @@ export default function ImportBox({ owned, setOwned, catalog = defaultCatalog }:
       </div>
       {link && (
         <div className="confirm">
-          <CharsOffer owned={owned} incoming={link.owned} unknown={link.unknown} onSave={finish} onCancel={() => setLink(null)} />
+          <CharsOffer owned={owned} incoming={link.owned} cones={cones} incomingCones={link.cones} unknown={link.unknown} onSave={finish} onCancel={() => setLink(null)} />
         </div>
       )}
       {pending && (
         <div className="confirm">
           <span>{pending.text}</span>
-          {pending.missing > 0 && <button type="button" className="btn primary" onClick={() => finish(mergeOwned(owned ?? {}, pending.owned))}>Add and update only</button>}
-          <button type="button" className={pending.missing ? 'btn' : 'btn primary'} onClick={() => finish(pending.owned)}>
+          {pending.missing > 0 && <button type="button" className="btn primary" onClick={() => finish(mergeOwned(owned ?? {}, pending.owned), pending.cones && mergeCones(cones, pending.cones, Object.keys(pending.owned)))}>Add and update only</button>}
+          <button type="button" className={pending.missing ? 'btn' : 'btn primary'} onClick={() => finish(pending.owned, pending.cones)}>
             {pending.missing ? `Replace (removes ${pending.missing})` : 'Replace'}
           </button>
           <button type="button" className="btn" onClick={() => setPending(null)}>Cancel</button>

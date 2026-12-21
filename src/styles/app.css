@@ -70,9 +70,40 @@ a { color: var(--gold); }
 .b-own { left: -5px; bottom: -5px; background: #111214; color: #b9adff; border: 1px solid #7c6cf0; font-size: 9px; line-height: 12px; }
 .b-w { right: -5px; top: -5px; background: var(--danger); color: #2a0d0d; }
 .b-o { right: 12px; top: -5px; background: #4a4c54; color: #fff; }
-.b-team { left: 50%; bottom: -7px; transform: translateX(-50%); background: #111214; color: var(--gold); border: 1px solid var(--gold); }
-/* "Owned" fills the bottom edge, so the team number moves to the top edge (between T and the tick). */
-.b-own ~ .b-team { top: -7px; bottom: auto; }
+/* Light cone in the bottom-right corner. The ▲ then moves to the top left, below whatever is already there. */
+.b-cone { position: absolute; right: -7px; bottom: -7px; width: 23px; height: 23px; padding: 0; border-radius: 6px; background: #111214; border: 1px solid #6b5c3a; pointer-events: none; }
+.portrait .b-cone img { width: 21px; height: 21px; filter: none; }
+.b-cone i { position: absolute; right: -3px; bottom: -3px; padding: 0 1px; border-radius: 3px; background: #111214; color: var(--gold-strong); font: 700 9px/11px var(--font); }
+.b-cone.pick { pointer-events: auto; cursor: pointer; z-index: 1; color: var(--mute); font: 13px/1 var(--font); }
+/* The tappable area is bigger than the picture: a missed tap would remove the character. */
+.b-cone.pick::before { content: ''; position: absolute; inset: -8px -5px -8px -8px; }
+.b-cone.none { border: 1px dashed #5a5c66; }
+.b-cone.pick:hover, .b-cone.pick[aria-expanded="true"] { border-color: var(--gold); box-shadow: 0 0 0 2px #d9b66e33; }
+.b-cone.pick:focus-visible { outline: 2px solid var(--gold); outline-offset: 1px; }
+.portrait.has-cone .b-up { right: auto; left: -5px; top: -5px; bottom: auto; }
+.portrait.has-cone :is(.b-t, .b-f, .b-pre) ~ .b-up { top: 12px; }
+.portrait.has-cone .b-t ~ .b-f ~ .b-up { top: 29px; }
+
+.cone-menu { position: fixed; z-index: 1000; width: min(350px, calc(100vw - 16px)); padding: 12px; background: #0d0e10; box-shadow: 0 10px 30px #000a; animation: path-menu-in 140ms ease-out; outline: none; }
+.cone-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 28px; margin-bottom: 10px; font-size: 13px; }
+.cone-head b span { color: var(--mute); font-weight: 400; }
+.cone-copy { display: inline-flex; flex: none; padding: 2px; border: 1px solid var(--line); border-radius: 7px; background: var(--panel-2); }
+.cone-copy button { padding: 3px 10px; border: 0; border-radius: 5px; background: none; color: var(--mute); font: 12px var(--font); cursor: pointer; }
+.cone-copy .on { background: var(--gold); color: #1b1506; font-weight: 600; }
+.cone-menu .chip { position: relative; }
+.chip.own-path::after { content: ''; position: absolute; left: 50%; bottom: -6px; width: 4px; height: 4px; margin-left: -2px; border-radius: 50%; background: var(--gold); }
+.cone-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 5px; margin: 12px 0 10px; }
+.cone { padding: 0; aspect-ratio: 1; border: 1px solid var(--line); border-radius: 6px; background: var(--panel-2); cursor: pointer; }
+.cone img { display: block; width: 100%; pointer-events: none; }
+.cone.r5 { border-color: #d9b66e66; }
+.cone.r4 { border-color: #9b8cf566; }
+.cone:hover { border-color: var(--gold); }
+.cone[aria-pressed="true"] { outline: 2px solid var(--gold); }
+.cone-copy button:focus-visible, .cone:focus-visible { outline: 2px solid var(--gold-strong); outline-offset: 1px; }
+.cone-foot { display: flex; gap: 6px; }
+.cone-foot .btn[aria-pressed="true"] { border-color: var(--gold); color: var(--gold); }
+.cone-foot .ghost { margin-left: auto; }
+@media (prefers-reduced-motion: reduce) { .cone-menu { animation: none; } }
 
 /* ---------- toasts ---------- */
 .toasts { position: fixed; left: 50%; bottom: 20px; transform: translateX(-50%); display: flex; flex-direction: column; gap: 6px; align-items: center; z-index: 50; pointer-events: none; }
@@ -188,7 +219,7 @@ code, kbd { background: #2a2c32; border-radius: 4px; padding: 0 5px; font-family
 .team-name-input { font: inherit; font-size: 12px; color: var(--text); background: var(--panel-2); border: 1px solid var(--gold); border-radius: 4px; padding: 2px 4px; width: 60%; }
 .team-box.selected .team-head { color: var(--gold); }
 .team-head:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; border-radius: 4px; }
-.team-box .spots { display: flex; gap: 10px; flex-wrap: wrap; }
+.team-box .spots { display: flex; gap: 12px 17px; flex-wrap: wrap; }
 .team-body { display: flex; gap: 12px; align-items: center; }
 .team-body .spots { flex: none; }
 .team-note-wrap { flex: 1; min-width: 0; display: flex; flex-direction: column; }
@@ -335,7 +366,7 @@ code, kbd { background: #2a2c32; border-radius: 4px; padding: 0 5px; font-family
 .ov-row.boss .ov-label span { color: var(--danger); }
 .ov-enemy { display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 600; min-width: 0; }
 .ov-enemy span:last-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.ov-team { display: flex; gap: 8px; align-items: center; }
+.ov-team { display: flex; gap: 14px; align-items: center; }
 .ov-team-name { font-size: 12px; color: var(--gold); min-width: 5.5em; max-width: 8em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ov-team-name small { display: block; font-size: 10.5px; color: var(--mute); }
 .ov-empty { width: 48px; height: 48px; border-radius: 8px; border: 1.5px dashed #34363c; }
@@ -352,7 +383,9 @@ code, kbd { background: #2a2c32; border-radius: 4px; padding: 0 5px; font-family
   .overview { padding: 12px; }
   .ov-row { grid-template-columns: 48px 1fr; padding-right: 8px; gap: 8px; }
   .ov-label { grid-row: span 3; }
-  .ov-team { gap: 4px; }
+  /* The team name gets its own line, so four characters with light cones fit beside each other. */
+  .ov-team { flex-wrap: wrap; gap: 8px 14px; }
+  .ov-team-name { flex-basis: 100%; max-width: none; }
 }
 .status-strip .not-owned-count { color: var(--mute); }
 
@@ -568,6 +601,7 @@ code, kbd { background: #2a2c32; border-radius: 4px; padding: 0 5px; font-family
 .portrait .b-path:focus-visible { outline: 2px solid var(--gold); outline-offset: 1px; }
 /* The path badge takes the top-right corner, so a Trailblazer's warning moves to the top-left. */
 .portrait:has(.b-path) .b-w { right: auto; left: -5px; }
+.portrait.has-cone:has(.b-path):has(.b-w) .b-up { top: 12px; }
 .path-menu { position: fixed; z-index: 1000; list-style: none; margin: 0; padding: 4px; width: 210px; background: #0d0e10; box-shadow: 0 10px 30px #000a; animation: path-menu-in 140ms ease-out; }
 @keyframes path-menu-in { from { opacity: 0; transform: translateY(-4px) scale(0.98); } }
 @media (prefers-reduced-motion: reduce) { .path-menu { animation: none; } }

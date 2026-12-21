@@ -41,3 +41,28 @@ test.each(['<html>', '[1]', 'null', '{"source":"HSR-Sc'])('not a supported file:
 test('merge keeps ticked characters and known Eidolons', () => {
   expect(mergeOwned({ a: 1, b: 2, c: 3 }, { b: 4, c: null, d: 0 })).toEqual({ a: 1, b: 4, c: 3, d: 0 })
 })
+
+const lc = (o: object) => ({ id: '23025', level: 80, superimposition: 1, location: '1310', ...o })
+const withCones = (light_cones: unknown) => {
+  const r = parseImport(JSON.stringify({ source: 'reliquary_archiver', characters: [{ id: '1310', eidolon: 0 }, { id: '1005', eidolon: 0 }], light_cones }), cat)
+  return r.ok ? r.cones : r
+}
+test('a scan gives each character its light cone, whatever its path', () => {
+  expect(withCones([lc({}), lc({ id: '21004', superimposition: 5, location: '1005' }), lc({ id: '20000', location: '' })]))
+    .toEqual({ '1310': { id: '23025', s: 1 }, '1005': { id: '21004', s: 5 } })
+})
+test('a light cone we do not know, or with bad data, is skipped', () => {
+  expect(withCones([lc({}), lc({ id: '99999', location: '1005' }), lc({ superimposition: 9, location: '1005' }), null])).toEqual({ '1310': { id: '23025', s: 1 } })
+})
+test.each([[[]], [undefined], ['x'], [[lc({ location: '' })]], [[lc({ location: '99999' })]]])('a scan with nothing usable says nothing about light cones: %j', list => {
+  expect(withCones(list)).toBeUndefined()
+})
+const hoyo = (equips: unknown[]) => {
+  const r = parseImport(JSON.stringify({ retcode: 0, data: { avatar_list: ['1310', '1005'].map((id, i) => ({ id: Number(id), rank: 0, equip: equips[i] })) } }), cat)
+  return r.ok ? r.cones : r
+}
+test('HoYoLAB gives the equipped light cone; nobody equipped says nothing', () => {
+  expect(hoyo([{ id: 23025, level: 80, rank: 2, name: 'x' }, null])).toEqual({ '1310': { id: '23025', s: 2 } })
+  expect(hoyo([{}, null])).toBeUndefined()
+  expect(hoyo([undefined, undefined])).toBeUndefined()
+})

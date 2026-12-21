@@ -49,6 +49,7 @@ function Planner() {
   const tabProps: TabProps = {
     period: planner.period, catalog: planner.catalog, allCharacters,
     plan: planner.plan, dispatch: planner.dispatch, owned: planner.owned ?? {}, ownedIds: planner.ownedIds,
+    cones: planner.cones, onCone: planner.setCone,
   }
   return (
     <div className="app">
@@ -68,13 +69,13 @@ function Planner() {
       {news && !offer && <WhatsNew onClose={closeNews} />}
       {feedback && (
         <FeedbackDialog onClose={() => setFeedback(false)}
-          planUrl={planner.plan.roster.length ? currentPlanLink(planner.plan, planner.owned) : null} />
+          planUrl={planner.plan.roster.length ? currentPlanLink(planner.plan, planner.owned, planner.cones) : null} />
       )}
       {offer && (
-        <CharsDialog owned={planner.myOwned} incoming={offer.owned} unknown={offer.unknownIds.length} onCancel={closeOffer}
-          onSave={next => { planner.setOwned(next); setMyChars(false); closeOffer(); toast('Characters saved.') }} />
+        <CharsDialog owned={planner.myOwned} incoming={offer.owned} cones={planner.myCones} incomingCones={offer.cones} unknown={offer.unknownIds.length} onCancel={closeOffer}
+          onSave={(next, cones) => { planner.setOwned(next, cones); setMyChars(false); closeOffer(); toast('Characters saved.') }} />
       )}
-      {myChars && !offer && <MyCharacters owned={planner.myOwned} setOwned={planner.setOwned} onClose={() => setMyChars(false)} />}
+      {myChars && !offer && <MyCharacters owned={planner.myOwned} cones={planner.myCones} setOwned={planner.setOwned} onClose={() => setMyChars(false)} />}
     </div>
   )
 }

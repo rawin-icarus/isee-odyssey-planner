@@ -1,13 +1,23 @@
 import type { Catalog } from '../data/types'
+import { lightCones } from '../data/lightcones'
+import { readCone, type ConeMap } from '../plan/cones'
 import type { OwnedMap } from '../plan/storage'
 
-export type ImportResult = { ok: true; owned: OwnedMap; unknownIds: string[] } | { ok: false; error: string }
+/** cones is missing when the file has no light cone we can use (e.g. that scan was turned off): keep the ones here. */
+export type ImportResult = { ok: true; owned: OwnedMap; unknownIds: string[]; cones?: ConeMap } | { ok: false; error: string }
 
 const NOT_JSON = "That isn't a HoYoLAB response or a scanner file. Copy everything from the avatar/info request's Response tab, or use the scanner's .json file."
 const INDEX = 'This is the index request, which only lists a few characters. In the filter, type avatar/info and copy that one.'
 const NO_LIST = 'No character list found. Make sure you copied the avatar/info request, not another one.'
 
-/** Parses the Battle Chronicle avatar/info response in the browser. Only id and rank (Eidolon) are read. */
+/** Notes a character's light cone when it is one we know. */
+export function addCone(cones: ConeMap, charId: string, id: unknown, s: unknown) {
+  const cone = readCone({ id: String(id), s })
+  if (cone && lightCones.has(cone.id)) cones[charId] = cone
+}
+export const conesResult = (cones: ConeMap) => (Object.keys(cones).length ? { cones } : {})
+
+/** Parses the Battle Chronicle avatar/info response in the browser. Only id, rank (Eidolon) and the light cone (equip) are read. */
 export function parseHoyolab(text: string, catalog: Catalog): ImportResult {
   let json: unknown
   try {
@@ -25,13 +35,15 @@ export function parseHoyolab(text: string, catalog: Catalog): ImportResult {
 
   const owned: OwnedMap = {}
   const unknownIds: string[] = []
+  const cones: ConeMap = {}
   for (const a of list) {
     if (!a || (typeof a.id !== 'number' && typeof a.id !== 'string')) continue
     const id = String(a.id)
     if (!catalog.has(id)) { unknownIds.push(id); continue }
     owned[id] = Number.isInteger(a.rank) && a.rank >= 0 && a.rank <= 6 ? a.rank : null
+    addCone(cones, id, a.equip?.id, a.equip?.rank)
   }
-  return { ok: true, owned, unknownIds }
+  return { ok: true, owned, unknownIds, ...conesResult(cones) }
 }
 
 export function diffOwned(prev: OwnedMap, next: OwnedMap): { added: string[]; removed: string[] } {

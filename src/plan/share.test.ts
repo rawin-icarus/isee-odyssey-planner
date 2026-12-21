@@ -66,7 +66,7 @@ test('readShareHash: missing short link', () => {
   expect(readShareHash('#plan-missing', periods)).toEqual({ status: 'missing' })
 })
 test('readShareHash', () => {
-  expect(readShareHash('#plan=' + encodePlan(full, { a: 1 }), periods)).toEqual({ status: 'ok', plan: full, owned: { a: 1 } })
+  expect(readShareHash('#plan=' + encodePlan(full, { a: 1 }), periods)).toEqual({ status: 'ok', plan: full, owned: { a: 1 }, cones: {} })
   expect(readShareHash('#plan=zzz', periods)).toEqual({ status: 'broken' })
   expect(readShareHash('', periods)).toEqual({ status: 'none' })
   expect(readShareHash('#other', periods)).toEqual({ status: 'none' })

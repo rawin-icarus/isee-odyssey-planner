@@ -14,7 +14,7 @@ const visit = () => render(<App />)
 test('a returning player sees the news once', async () => {
   returning()
   const first = visit()
-  expect(within(news()!).getByText('Swap on one stage:')).toBeInTheDocument()
+  expect(within(news()!).getByText('Light cones:')).toBeInTheDocument()
   await userEvent.click(within(news()!).getByRole('button', { name: 'Got it' }))
   expect(news()).toBeNull()
   expect(badge()).toBeInTheDocument()

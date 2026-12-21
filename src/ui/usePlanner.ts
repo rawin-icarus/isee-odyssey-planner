@@ -4,10 +4,11 @@ import { periods as defaultPeriods, pickDefaultPeriod } from '../data/periods'
 import type { Catalog, Period } from '../data/types'
 import { planReducer, type Plan, type PlanAction } from '../plan/plan'
 import { CUSTOM_ID, bansOf, withBans } from '../plan/bans'
+import { renameCones, type Cone, type ConeMap } from '../plan/cones'
 import { ALIASES, migrateAliases } from '../plan/aliases'
 import { readShareHash } from '../plan/share'
 import { withTrailblazers } from '../data/trailblazer'
-import { loadCustomPlan, loadOwned, loadPlan, ownedSet, saveOwned, savePlan, type OwnedMap } from '../plan/storage'
+import { loadCones, loadCustomPlan, loadOwned, loadPlan, ownedSet, saveCones, saveOwned, savePlan, type OwnedMap } from '../plan/storage'
 import { withPreview } from '../data/preview'
 import { findProblems } from '../rules/problems'
 import { useToast } from './Toast'
@@ -45,6 +46,10 @@ export function usePlanner(periods: Period[] = defaultPeriods, catalog: Catalog 
   const [shared, setShared] = useState<Plan | null>(boot.link?.plan ?? null)
   // The sharer's box (owned + Eidolons). Only in memory: your own box is never touched.
   const [theirBox, setTheirBox] = useState<OwnedMap | null>(boot.linkHasBox ? boot.link!.owned : null)
+
+  const [myCones, setMyCones] = useState<ConeMap>(() => renameCones(loadCones(), aliases))
+  // The sharer's light cones, in memory only, like their box.
+  const [theirCones, setTheirCones] = useState<ConeMap>(() => (initialShare.status === 'ok' ? renameCones(initialShare.cones, aliases) : {}))
 
   useEffect(() => {
     if (initialShare.status === 'broken') toast('This share link is broken or from a newer version.')
@@ -91,7 +96,21 @@ export function usePlanner(periods: Period[] = defaultPeriods, catalog: Catalog 
     dispatch({ type: 'replace', plan: { ...loadOwnPlan(basePeriod, owned, aliases).plan, bans: ownPlan.bans } })
   }, [shared, ownPlan.bans, dispatch, basePeriod, owned, aliases])
 
-  const setOwned = useCallback((o: OwnedMap) => { saveOwned(o); setOwnedState(o) }, [])
+  /** `cones`: also replaces your light cones (an import or a characters link). */
+  const setOwned = useCallback((o: OwnedMap, cones?: ConeMap) => {
+    saveOwned(o)
+    setOwnedState(o)
+    if (cones) { saveCones(cones); setMyCones(cones) }
+  }, [])
+  /** Changes a character's light cone: yours for good, or the sharer's just on this screen. */
+  const setCone = useCallback((charId: string, cone: Cone | null) => {
+    const change = (all: ConeMap): ConeMap => {
+      const { [charId]: _old, ...others } = all // eslint-disable-line @typescript-eslint/no-unused-vars
+      return cone ? { ...others, [charId]: cone } : others
+    }
+    if (shared) setTheirCones(change)
+    else setMyCones(all => { const next = change(all); saveCones(next); return next })
+  }, [shared])
 
   const saveShared = useCallback(() => {
     if (!shared) return
@@ -119,6 +138,8 @@ export function usePlanner(periods: Period[] = defaultPeriods, catalog: Catalog 
     owned: box, ownedIds: owned$,
     /** Always your own box (My characters edits this one). */
     myOwned: owned, setOwned,
+    /** Light cones to show: the sharer's while viewing their link, else yours. */
+    cones: shared ? theirCones : myCones, myCones, setCone,
     sharedHasBox: !!(shared && theirBox),
     plan, ownPlan, dispatch,
     viewing: (shared ? 'shared' : 'own') as 'own' | 'shared', saveShared, saveReplaces, leaveShared,

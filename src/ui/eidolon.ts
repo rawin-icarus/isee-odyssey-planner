@@ -1,3 +1,4 @@
+import type { Cone, ConeMap } from '../plan/cones'
 import type { Plan } from '../plan/plan'
 import type { OwnedMap } from '../plan/storage'
 
@@ -14,3 +15,9 @@ export function eidolonFor(plan: Plan, owned: OwnedMap, id: string, period?: { t
   if (period && showTrial(period, owned, id, plan)) return undefined
   return owned[id]
 }
+
+/** The friend's and a trial version's light cone is in the plan; anyone else has your own (`cones`). */
+export const conesInPlan = (plan: Plan, owned: OwnedMap, id: string, period: { trials: string[] }) =>
+  plan.friend === id || showTrial(period, owned, id, plan)
+export const coneFor = (plan: Plan, owned: OwnedMap, cones: ConeMap, id: string, period: { trials: string[] }): Cone | undefined =>
+  (conesInPlan(plan, owned, id, period) ? plan.cones : cones)?.[id]

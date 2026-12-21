@@ -1,5 +1,6 @@
 import LZString from 'lz-string'
 import type { Period } from '../data/types'
+import { packCones, pickCones, unpackCones, type ConeMap } from './cones'
 import { NOTE_MAX, TEAM_NOTE_MAX, normalizePlan, type Plan } from './plan'
 import type { OwnedMap } from './storage'
 
@@ -7,11 +8,12 @@ import type { OwnedMap } from './storage'
  * v2 adds o: the sharer's box, ids joined with '.' grouped by Eidolon ('0'..'6', 'u' = unknown).
  * b: custom bans (only on custom plans).
  * v3 replaces s (each stage's characters) with st (stage → team index, -1 = none) and adds tn (team names, only when set).
+ * lc: the sharer's light cones for characters in teams; pc: the plan's own (friend and trials). Both only when there are any.
  * sw: characters traded on single stages, as [out, in, spot] ('' = nobody), only when there are any.
  */
 export interface Compact {
   v: 1 | 2 | 3; p: string; o?: Record<string, string>; d: string; r: string[]; f: string | null; fe?: number
-  s?: Record<string, string[]>; st?: Record<string, number>; sw?: Record<string, [string, string, number?][]>; tn?: string[]; tno?: string[]; ot?: string[]; b?: { e: string[]; p: string[] }; rt: Record<string, string>; n: Record<string, string>
+  s?: Record<string, string[]>; st?: Record<string, number>; sw?: Record<string, [string, string, number?][]>; tn?: string[]; tno?: string[]; lc?: Record<string, string>; pc?: Record<string, string>; ot?: string[]; b?: { e: string[]; p: string[] }; rt: Record<string, string>; n: Record<string, string>
 }
 
 export function packBox(owned: OwnedMap): Record<string, string> {
@@ -32,8 +34,9 @@ export function unpackBox(o: unknown): OwnedMap | null {
   return out
 }
 
-/** The part after `#plan=`: the plan plus the sharer's box, so helpers see what they own. */
-export function encodePlan(plan: Plan, owned: OwnedMap | null): string {
+/** The part after `#plan=`: the plan plus the sharer's box, and their light cones, so helpers see what they own. */
+export function encodePlan(plan: Plan, owned: OwnedMap | null, cones: ConeMap = {}): string {
+  const lc = pickCones(cones, id => plan.roster.includes(id))
   const compact: Compact = {
     // r is written in team order ('' = empty spot, friend at its spot) so teams rebuild on open.
     v: 3, p: plan.periodId, d: plan.difficulty, r: plan.teams.flat().map(id => id ?? ''), f: plan.friend,
@@ -43,6 +46,8 @@ export function encodePlan(plan: Plan, owned: OwnedMap | null): string {
     ...(plan.teamNames ? { tn: plan.teamNames } : {}),
     ...(plan.teamNotes ? { tno: plan.teamNotes.map(t => t.slice(0, TEAM_NOTE_MAX)) } : {}),
     ...(plan.ownTrials ? { ot: plan.ownTrials } : {}),
+    ...(Object.keys(lc).length ? { lc: packCones(lc) } : {}),
+    ...(plan.cones ? { pc: packCones(plan.cones) } : {}),
     ...(plan.bans ? { b: { e: plan.bans.elements, p: plan.bans.paths } } : {}),
     rt: plan.route,
     ...(plan.friend && plan.friendE != null ? { fe: plan.friendE } : {}),
@@ -76,30 +81,31 @@ const toRaw = (c: Compact) => ({
   ...(Array.isArray(c.tn) ? { teamNames: c.tn } : {}),
   ...(Array.isArray(c.tno) ? { teamNotes: c.tno } : {}),
   ...(Array.isArray(c.ot) ? { ownTrials: c.ot } : {}),
+  ...(c.pc ? { cones: unpackCones(c.pc) } : {}),
   ...(c.b && typeof c.b === 'object' ? { bans: { elements: c.b.e, paths: c.b.p } } : {}),
   route: c.rt, notes: c.n,
 })
 
-export function decodeShare(encoded: string, periods: Period[]): { plan: Plan; owned: OwnedMap | null } | null {
+export function decodeShare(encoded: string, periods: Period[]): { plan: Plan; owned: OwnedMap | null; cones: ConeMap } | null {
   const c = unpack(encoded)
   const period = c && periods.find(p => p.id === c.p)
   const plan = period ? normalizePlan(toRaw(c), period) : null
-  return plan ? { plan, owned: unpackBox(c!.o) } : null
+  return plan ? { plan, owned: unpackBox(c!.o), cones: unpackCones(c!.lc) } : null
 }
 
 export const decodePlan = (encoded: string, periods: Period[]) => decodeShare(encoded, periods)?.plan ?? null
 
-export const shareUrl = (plan: Plan, owned: OwnedMap | null, base: string) => `${base}#plan=${encodePlan(plan, owned)}`
+export const shareUrl = (plan: Plan, owned: OwnedMap | null, base: string, cones?: ConeMap) => `${base}#plan=${encodePlan(plan, owned, cones)}`
 
 /** Share link for the plan, always at the site root (the app has no other pages). */
-export const currentPlanLink = (plan: Plan, owned: OwnedMap | null) => shareUrl(plan, owned, `${location.origin}/`)
+export const currentPlanLink = (plan: Plan, owned: OwnedMap | null, cones?: ConeMap) => shareUrl(plan, owned, `${location.origin}/`, cones)
 
 /** The Worker sends expired or unknown short links here. */
 export const MISSING_HASH = '#plan-missing'
 
 export type ShareRead =
   | { status: 'none' } | { status: 'broken' } | { status: 'unknownPeriod' } | { status: 'missing' }
-  | { status: 'ok'; plan: Plan; owned: OwnedMap | null }
+  | { status: 'ok'; plan: Plan; owned: OwnedMap | null; cones: ConeMap }
 
 export function readShareHash(hash: string, periods: Period[]): ShareRead {
   if (hash === MISSING_HASH) return { status: 'missing' }

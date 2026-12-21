@@ -4,7 +4,8 @@ import {
 } from '@dnd-kit/core'
 import { useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import type { Catalog, Character, Period } from '../data/types'
-import { canAddToTeam, canSwapIntoTeam, type Plan, type PlanAction } from '../plan/plan'
+import type { Cone, ConeMap } from '../plan/cones'
+import { canAddToTeam, canSwapIntoTeam, canUseOwnCopy, type Plan, type PlanAction } from '../plan/plan'
 import { loadHideAssigned, loadHideBanned, loadRosterView, saveHideAssigned, saveHideBanned, saveRosterView, type HideBannedList, type OwnedMap, type RosterView } from '../plan/storage'
 import { eligibility } from '../rules/eligibility'
 import { canSetFriend, layoutOf, rosterCount } from '../rules/roster'
@@ -17,9 +18,9 @@ import { fitBoxHeight } from './roster/fit'
 import { ROSTER_GRID_DROP, gridDragId, rosterDropAction, type RosterDrag } from './roster/dnd'
 
 /** Lets a grid tile be dragged into a team spot (tapping still works: drags start after 4 px). */
-function GridDrag({ id, asOwn, children }: { id: string; asOwn: boolean; children: ReactNode }) {
+function GridDrag({ id, dragId, asOwn, children }: { id: string; dragId: string; asOwn: boolean; children: ReactNode }) {
   const data: RosterDrag = { charId: id, ...(asOwn ? { asOwn } : {}) }
-  const { setNodeRef, attributes, listeners, isDragging } = useDraggable({ id: gridDragId(id, asOwn), data })
+  const { setNodeRef, attributes, listeners, isDragging } = useDraggable({ id: dragId, data })
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
   const { role, tabIndex, ...attrs } = attributes
   return <div ref={setNodeRef} {...attrs} {...listeners} className={`grid-drag${isDragging ? ' dragging' : ''}`}>{children}</div>
@@ -38,6 +39,9 @@ import { useToast } from './Toast'
 export interface TabProps {
   period: Period; catalog: Catalog; allCharacters: Character[]
   plan: Plan; dispatch: (a: PlanAction) => void; owned: OwnedMap; ownedIds: Set<string>
+  /** Your own light cones (the sharer's while viewing their link). */
+  cones?: ConeMap
+  onCone?: (charId: string, cone: Cone | null) => void
   onNext?: () => void
   /** Opens My characters (only given while on your own plan). */
   onMyCharacters?: () => void
@@ -45,7 +49,7 @@ export interface TabProps {
 
 const byRarityThenName = (a: Character, b: Character) => b.rarity - a.rarity || a.name.localeCompare(b.name)
 
-export default function RosterTab({ period, catalog, allCharacters, plan, dispatch, owned, ownedIds, onNext, onMyCharacters }: TabProps) {
+export default function RosterTab({ period, catalog, allCharacters, plan, dispatch, owned, ownedIds, cones = {}, onCone = () => {}, onNext, onMyCharacters }: TabProps) {
   const toast = useToast()
   const [filter, setFilter] = useState(noFilter)
   const [picking, setPicking] = useState(false)
@@ -157,6 +161,15 @@ export default function RosterTab({ period, catalog, allCharacters, plan, dispat
     if (!r.ok) { toast(r.reason); return }
     dispatch({ type: 'addToTeam', charId: id, team, ...(own ? { asOwn: true } : {}) })
     afterAdd()
+    return true
+  }
+  const ownsTrial = (id: string) => isTrialCopy(id) && ownedIds.has(id)
+  // A trial character you own joins as your own copy: say so, and where the trial version is.
+  const tellOwn = (id: string) => toast(`Added your own ${catalog.get(id)?.name ?? id}. Tap the light cone to use the trial.`)
+  const tapTrial = (id: string) => {
+    if (!ownsTrial(id)) toggle(id)
+    else if (plan.roster.includes(id)) remove(id)
+    else if (toggle(id, true)) tellOwn(id)
   }
   const pickFriend = (id: string) => {
     const r = canSetFriend(plan, period, id, catalog)
@@ -167,7 +180,7 @@ export default function RosterTab({ period, catalog, allCharacters, plan, dispat
   }
 
   /** `copy`: 'trial' or 'own' for the two tiles of a trial character you own; otherwise undefined. */
-  const tile = (c: Character, onClick: () => void, pressed: boolean, copy?: 'trial' | 'own', extra?: ReactNode) => {
+  const tile = (c: Character, onClick: () => void, pressed: boolean, copy?: 'trial' | 'own', extra?: ReactNode, cone?: Cone) => {
     const elig = eligibility(c.id, period, catalog)
     const reason = elig.ok ? undefined : elig.reason
     // For the two tiles of an owned trial character, only the copy that is in the roster shows its team.
@@ -184,7 +197,7 @@ export default function RosterTab({ period, catalog, allCharacters, plan, dispat
         fortune={period.fortune.includes(c.id)}
         fairwind={period.fairwind.includes(c.id)}
         eidolon={copy === 'trial' ? undefined : owned[c.id]}
-        team={inTeam ? inTeam.team + 1 : undefined}
+        cone={cone}
         onClick={onClick}
         onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onClick() } }}
       >{extra}</Portrait>
@@ -215,15 +228,23 @@ export default function RosterTab({ period, catalog, allCharacters, plan, dispat
       if (!r.ok) { toast(r.reason); return }
     }
     dispatch(action)
+    if (action.type === 'swapIntoTeam' && ownsTrial(data.charId) && e.active.id === gridDragId(data.charId)) tellOwn(data.charId)
   }
-  const draggable = (c: Character, el: ReactNode, asOwn = false) =>
-    (plan.roster.includes(c.id) || plan.friend === c.id ? el : <GridDrag key={c.id} id={c.id} asOwn={asOwn && isTrialCopy(c.id)}>{el}</GridDrag>)
+  const draggable = (c: Character, el: ReactNode, asOwn = false, dragId = gridDragId(c.id, asOwn && isTrialCopy(c.id))) =>
+    (plan.roster.includes(c.id) || plan.friend === c.id ? el : <GridDrag key={c.id} id={c.id} dragId={dragId} asOwn={asOwn && isTrialCopy(c.id)}>{el}</GridDrag>)
 
   const teamsCol = (
       <div className="roster-teams" key="teams">
       <TeamBoxes plan={plan} period={period} catalog={catalog} owned={owned}
         badge={id => (id === tbPlaced && id !== plan.friend ? pathMenu(id) : null)}
         notOwned={id => id !== plan.friend && !period.trials.includes(id) && !ownedIds.has(id)}
+        cones={cones} onCone={onCone}
+        onPlanCone={(charId, cone) => dispatch({ type: 'setPlanCone', charId, cone })}
+        onTrialCopy={(charId, trial) => {
+          const r = trial ? null : canUseOwnCopy(plan, period, ownedIds, charId)
+          if (r && !r.ok) { toast(r.reason); return }
+          dispatch({ type: 'setTrialCopy', charId, own: !trial })
+        }}
         selected={selTeam} onSelect={setSelTeam} onRemove={remove}
         onRename={(team, name) => dispatch({ type: 'renameTeam', team, name })}
         onTeamNote={(team, text) => dispatch({ type: 'setTeamNote', team, text })} />
@@ -235,7 +256,7 @@ export default function RosterTab({ period, catalog, allCharacters, plan, dispat
       <div className="roster-top">
         <section>
           <h3 className="sec-title">Trial characters</h3>
-          <div className="tile-row">{trials.map(c => draggable(c, tile(c, () => toggle(c.id), inAs(c.id, false), ownedIds.has(c.id) ? 'trial' : undefined)))}</div>
+          <div className="tile-row">{trials.map(c => draggable(c, tile(c, () => tapTrial(c.id), plan.roster.includes(c.id), ownedIds.has(c.id) ? 'trial' : undefined), ownedIds.has(c.id), gridDragId(c.id)))}</div>
         </section>
         {upcoming.length > 0 && (
           <section>
@@ -297,7 +318,7 @@ export default function RosterTab({ period, catalog, allCharacters, plan, dispat
         <h3 className="sec-title">Your characters</h3>
         {Object.keys(owned).length === 0 && <p className="muted">No characters yet. Open “My characters” at the top to tick the ones you own or import them from HoYoLAB.</p>}
         <Filters value={filter} onChange={setFilter} hideBanned={hideChip('mine')} hideAssigned={assignedChip} onAddEdit={onMyCharacters} />
-        <GridDrop><div className="tile-grid">{mine.map(c => draggable(c, tile(c, () => toggle(c.id, true), inAs(c.id, true), isTrialCopy(c.id) ? 'own' : undefined, pathMenu(c.id)), true))}</div></GridDrop>
+        <GridDrop><div className="tile-grid">{mine.map(c => draggable(c, tile(c, () => toggle(c.id, true), inAs(c.id, true), isTrialCopy(c.id) ? 'own' : undefined, pathMenu(c.id), cones[c.id]), true))}</div></GridDrop>
       </section>
 
       <ul className="marker-legend" aria-label="What the markers mean">
@@ -309,6 +330,7 @@ export default function RosterTab({ period, catalog, allCharacters, plan, dispat
         {previewTags.map(t => <li key={t}><span className="mk mk-pre">{t}</span>Coming in {t} (preview)</li>)}
         <li><span className="mk mk-f">F</span>Friend pick</li>
         <li><span className="mk mk-e">E2</span>Eidolon</li>
+        <li><span className="mk mk-e">S1</span>Light cone</li>
         <li><span className="mk mk-ban" />Banned this period</li>
       </ul>
       </div>
