@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>UX/UI polish tools: research (17/12/2026)</title>
+<style>
+body{background:#111316;color:#e6e6e6;font:15px/1.6 system-ui,sans-serif;max-width:860px;margin:32px auto;padding:0 20px}
+h1{font-size:22px;margin:0 0 4px}h2{font-size:17px;color:#d8b46a;margin:28px 0 8px;border-bottom:1px solid #2a2d33;padding-bottom:4px}
+.sub{color:#8a8f98;margin:0 0 20px}a{color:#9cc3ff}
+.card{border:1px solid #2a2d33;border-radius:8px;padding:12px 14px;margin:10px 0;background:#171a1f}
+.card b{color:#fff}.tag{display:inline-block;font-size:12px;padding:1px 8px;border-radius:10px;background:#2a2416;color:#d8b46a;margin-left:6px}
+code{background:#22262c;padding:1px 5px;border-radius:4px;font-size:13px}
+.note{border-left:3px solid #d8b46a;padding:6px 12px;background:#1a1810;color:#ddd}
+li{margin:4px 0}
+</style></head><body>
+<h1>Tools to fix "it works but feels off"</h1>
+<p class="sub">Research, 17/12/2026. Focus: UX first, UI second. Third-party skills: read the SKILL.md before installing.</p>
+
+<div class="note"><b>The honest finding:</b> most "design" skills review <i>code or screenshots</i>. "Feels off" usually comes from the <i>flow</i>: an extra click, no feedback after an action, a surprise, a dead end. Only two things catch that well: something that <b>actually uses the app like a player</b>, and <b>watching real people use it</b>. So the best setup is one live-testing skill + one polish skill + a short checklist.</div>
+
+<h2>Skills (Claude Code)</h2>
+<div class="card"><b>1. jezweb / ux-audit</b><span class="tag">best for UX</span><br>
+Drives the live app in a browser <i>as a user</i> and reports each problem with steps to reproduce, evidence and the suspected code location. This is the closest thing to "use it and notice what feels wrong".<br>
+<code>npx skills add jezweb/claude-skills --skill ux-audit</code> · <a href="https://www.skills.sh/jezweb/claude-skills/ux-audit">skills.sh</a></div>
+
+<div class="card"><b>2. Impeccable (pbakaus)</b><span class="tag">best for polish</span><br>
+Very popular (~86K stars, Apache-2.0). Commands include <code>/critique</code> (UX and design effectiveness), <code>/audit</code> (technical quality), <code>/polish</code> (final pass), plus animate/simplify/harden. Its own recommended order matches our problem: build it working → critique/audit → fix big issues → polish. One-time <code>/teach-impeccable</code> stores our style rules (minimal + gold).<br>
+<code>npx skills add https://github.com/pbakaus/impeccable --skill impeccable</code> · <a href="https://www.mintlify.com/pbakaus/impeccable/usage/commands-overview">docs</a></div>
+
+<div class="card"><b>3. Vercel Web Interface Guidelines</b><span class="tag">checklist</span><br>
+Official, concrete rules: keyboard and focus, forms, feedback, animation, performance, touch targets. Run as <code>/web-interface-guidelines</code> on the files we changed. Catches the many small "papercuts".<br>
+<code>npx skills add vercel-labs/agent-skills</code> · <a href="https://vercel.com/design/guidelines">read the guidelines</a></div>
+
+<div class="card"><b>Already in use: Emil Kowalski's apple-design</b> covers motion and drag feel. Keep it; the above fill the UX gap it doesn't cover.</div>
+
+<p style="color:#8a8f98">Skipped: UI/UX Pro Max and frontend-design (mainly visual style generators, we already picked our style); small single-author "ux-audit" clones.</p>
+
+<h2>Sites worth reading (free)</h2>
+<ul>
+<li><a href="https://www.nngroup.com/articles/ten-usability-heuristics/">NN/g: 10 usability heuristics</a>: the standard checklist. Turn each "feels off" into "breaks heuristic #N".</li>
+<li><a href="https://lawsofux.com/">Laws of UX</a>: Fitts's law (big, close targets), Hick's law (fewer choices), goal-gradient (show progress).</li>
+<li><a href="https://vercel.com/design/guidelines">Vercel Web Interface Guidelines</a>: the detail checklist above, in human form.</li>
+<li><a href="https://mintlify.com/raphaelsalaja/userinterface-wiki/principles/laws-of-ux">userinterface.wiki</a>: interaction details with examples.</li>
+</ul>
+
+<h2>Suggested process for each feature</h2>
+<ol>
+<li>Build it working (as now, test-first).</li>
+<li><b>Walkthrough:</b> Claude plays the app in the browser with a real task ("plan teams for period 1 from scratch") and logs every hesitation, extra click, missing feedback.</li>
+<li><code>/critique</code> + Vercel checklist on the changed screens.</li>
+<li>Fix, then <code>/polish</code>.</li>
+<li>Every few features: watch 3–5 real players (ihsr viewers) try it without help. This finds things no skill will.</li>
+</ol>
+</body></html>

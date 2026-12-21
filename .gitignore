@@ -4,3 +4,10 @@ dist
 *.local
 .dev.vars
 .wrangler/
+
+# Third-party agent skills (kept local)
+.claude/skills/
+skills-lock.json
+
+# Design mockups (kept local)
+/design/
