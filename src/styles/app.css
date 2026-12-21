@@ -100,8 +100,10 @@ a { color: var(--gold); }
 .cone:hover { border-color: var(--gold); }
 .cone[aria-pressed="true"] { outline: 2px solid var(--gold); }
 .cone-copy button:focus-visible, .cone:focus-visible { outline: 2px solid var(--gold-strong); outline-offset: 1px; }
+.cone-e { display: grid; grid-template-columns: repeat(7, 1fr); gap: 5px; margin-bottom: 12px; }
+.cone-e .btn { padding-left: 0; padding-right: 0; }
 .cone-foot { display: flex; gap: 6px; }
-.cone-foot .btn[aria-pressed="true"] { border-color: var(--gold); color: var(--gold); }
+.cone-e .btn[aria-pressed="true"], .cone-foot .btn[aria-pressed="true"] { border-color: var(--gold); color: var(--gold); }
 .cone-foot .ghost { margin-left: auto; }
 @media (prefers-reduced-motion: reduce) { .cone-menu { animation: none; } }
 
@@ -307,7 +309,7 @@ code, kbd { background: #2a2c32; border-radius: 4px; padding: 0 5px; font-family
 .route { font-size: 10px; padding: 1px 7px; border-radius: 4px; background: var(--panel-2); color: var(--faint); }
 .route.on { background: #26372f; color: var(--ok); }
 .btn.small { padding: 2px 8px; font-size: 11px; }
-.slots { display: flex; gap: 8px; align-items: center; }
+.slots { display: flex; gap: 12px; align-items: center; }
 .slot { width: 52px; height: 52px; flex: none; border-radius: 9px; border: 1.5px dashed #34363c; display: grid; place-items: center; }
 .slot.over { border-color: var(--gold); background: #2a2516; }
 .slot.selected { border-style: solid; border-color: var(--gold-strong); }
@@ -328,12 +330,12 @@ code, kbd { background: #2a2c32; border-radius: 4px; padding: 0 5px; font-family
 .note:hover { border-bottom-color: var(--line); }
 .note:focus { outline: none; border-bottom-color: var(--gold); color: var(--text); }
 .stage-notes { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
-.stage-notes .note { width: auto; flex: none; }
+.stage-notes .note { width: 100%; min-width: 0; flex: none; }
 .stage-team-note { font-size: 12px; color: #b9a77f; line-height: 1.3; padding: 0 2px; overflow-wrap: anywhere; }
 .stage-team-note .tag { color: var(--faint); font-size: 11px; margin-right: 4px; }
 .drag-overlay { cursor: grabbing; }
 
-@media (max-width: 1100px) { .stage-grid { grid-template-columns: 1fr; } }
+@media (max-width: 1100px) { .stage-grid { grid-template-columns: minmax(0, 1fr); } }
 @media (max-width: 768px) {
   .stages-tab { grid-template-columns: 1fr; padding-bottom: 56px; }
   .pool { position: fixed; left: 0; right: 0; bottom: 0; top: auto; z-index: 30; max-height: 60vh; border-radius: 14px 14px 0 0; padding: 0; transform: translateY(calc(100% - 44px)); transition: transform .2s ease; box-shadow: 0 -10px 30px rgba(0,0,0,.45); }
@@ -341,7 +343,7 @@ code, kbd { background: #2a2c32; border-radius: 4px; padding: 0 5px; font-family
   .pool.picking .filters, .pool.picking .legend { display: none; }
   .drawer-handle { display: block; width: 100%; height: 44px; background: var(--panel-2); border: 0; border-bottom: 1px solid var(--line); color: var(--gold-strong); font-weight: 600; cursor: pointer; position: sticky; top: 0; z-index: 1; }
   .pool-body { padding: 12px; }
-  .slots { gap: 6px; }
+  .slots { gap: 11px; }
   .slot { width: 48px; height: 48px; }
   .slot-inner { width: 44px; height: 44px; }
   .slot-inner .portrait { width: 44px !important; height: 44px !important; }

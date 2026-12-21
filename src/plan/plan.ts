@@ -5,7 +5,7 @@ import { OK, fail, type Result } from '../rules/result'
 import { canPlace } from '../rules/eligibility'
 import { isTrailblazer, releasedPaths } from '../data/trailblazer'
 import { readBans, type Bans } from './bans'
-import { pickCones, readCones, type Cone, type ConeMap } from './cones'
+import { pickCones, readCones, withCone, type Cone, type ConeMap } from './cones'
 import { applySwaps, cleanSwaps, readSwaps, renameInSwaps, setPlace, type StageSwap, type StageSwaps } from './swaps'
 import type { SlotRef } from '../rules/stages'
 
@@ -380,10 +380,8 @@ function reduceInner(ctx: PlanCtx) {
         if (!plan.friend || (e !== null && !(Number.isInteger(e) && e >= 0 && e <= 6))) return plan
         return { ...plan, friendE: e }
       }
-      case 'setPlanCone': {
-        const { [action.charId]: _old, ...others } = plan.cones ?? {} // eslint-disable-line @typescript-eslint/no-unused-vars
-        return { ...plan, cones: action.cone ? { ...others, [action.charId]: action.cone } : others }
-      }
+      case 'setPlanCone':
+        return { ...plan, cones: withCone(plan.cones ?? {}, action.charId, action.cone) }
       case 'setTrialCopy': {
         if (action.own && !canUseOwnCopy(plan, period, owned, action.charId).ok) return plan
         const others = (plan.ownTrials ?? []).filter(id => id !== action.charId)

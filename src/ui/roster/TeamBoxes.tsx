@@ -29,6 +29,9 @@ interface Props {
   /** Your own light cones; the friend's and trial ones are in the plan. */
   cones: ConeMap
   onCone: (charId: string, cone: Cone | null) => void
+  /** Sets the Eidolon of a character in `owned`; left out when it can't be changed. */
+  onEidolon?: (charId: string, eidolon: number) => void
+  onFriendEidolon: (eidolon: number) => void
   onPlanCone: (charId: string, cone: Cone | null) => void
   /** Switches a trial character you own between the trial version and your own copy. */
   onTrialCopy: (charId: string, trial: boolean) => void
@@ -94,7 +97,7 @@ function TeamName({ plan, team, onRename }: { plan: Plan; team: number; onRename
 }
 
 /** The team boxes on the Roster tab: select a box, tap a spot to take its character out. */
-export default function TeamBoxes({ plan, period, catalog, owned, notOwned, cones, onCone, onPlanCone, onTrialCopy, selected, onSelect, onRemove, onRename, onTeamNote, badge }: Props) {
+export default function TeamBoxes({ plan, period, catalog, owned, notOwned, cones, onCone, onEidolon, onFriendEidolon, onPlanCone, onTrialCopy, selected, onSelect, onRemove, onRename, onTeamNote, badge }: Props) {
   return (
     <div className="team-boxes">
       {plan.teams.map((box, t) => {
@@ -120,6 +123,7 @@ export default function TeamBoxes({ plan, period, catalog, owned, notOwned, cone
                 const elig = eligibility(id, period, catalog)
                 const cone = coneFor(plan, owned, cones, id, period)
                 const trial = showTrial(period, owned, id, plan)
+                const setE = plan.friend === id ? onFriendEidolon : !trial && id in owned && onEidolon ? (e: number) => onEidolon(id, e) : undefined
                 const setCone = conesInPlan(plan, owned, id, period) ? onPlanCone : onCone
                 const banned = c && !elig.ok ? elig.reason : undefined
                 return (
@@ -130,6 +134,7 @@ export default function TeamBoxes({ plan, period, catalog, owned, notOwned, cone
                     fortune={period.fortune.includes(id)} fairwind={period.fairwind.includes(id)}
                     notOwned={notOwned(id)} eidolon={eidolonFor(plan, owned, id, period)}
                     conePicker={<ConePicker name={name} path={c?.path} value={cone} onChange={next => setCone(id, next)}
+                      eidolon={setE && { value: eidolonFor(plan, owned, id, period), onChange: setE }}
                       copy={period.trials.includes(id) && id in owned && plan.friend !== id ? { trial, onSwitch: t => onTrialCopy(id, t) } : undefined} />}
                     onClick={() => onRemove(id)}
                     onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onRemove(id) } }}>{badge?.(id)}</Portrait></Spot>

@@ -4,11 +4,11 @@ import { periods as defaultPeriods, pickDefaultPeriod } from '../data/periods'
 import type { Catalog, Period } from '../data/types'
 import { planReducer, type Plan, type PlanAction } from '../plan/plan'
 import { CUSTOM_ID, bansOf, withBans } from '../plan/bans'
-import { renameCones, type Cone, type ConeMap } from '../plan/cones'
+import { renameCones, withCone, type Cone, type ConeMap } from '../plan/cones'
 import { ALIASES, migrateAliases } from '../plan/aliases'
 import { readShareHash } from '../plan/share'
 import { withTrailblazers } from '../data/trailblazer'
-import { loadCones, loadCustomPlan, loadOwned, loadPlan, ownedSet, saveCones, saveOwned, savePlan, type OwnedMap } from '../plan/storage'
+import { loadCones, loadCustomPlan, loadEidolonMemory, loadOwned, loadPlan, ownedSet, saveCones, saveEidolonMemory, saveOwned, savePlan, type OwnedMap } from '../plan/storage'
 import { withPreview } from '../data/preview'
 import { findProblems } from '../rules/problems'
 import { useToast } from './Toast'
@@ -102,15 +102,19 @@ export function usePlanner(periods: Period[] = defaultPeriods, catalog: Catalog 
     setOwnedState(o)
     if (cones) { saveCones(cones); setMyCones(cones) }
   }, [])
+  const setMyCone = useCallback((charId: string, cone: Cone | null) =>
+    setMyCones(all => { const next = withCone(all, charId, cone); saveCones(next); return next }), [])
   /** Changes a character's light cone: yours for good, or the sharer's just on this screen. */
   const setCone = useCallback((charId: string, cone: Cone | null) => {
-    const change = (all: ConeMap): ConeMap => {
-      const { [charId]: _old, ...others } = all // eslint-disable-line @typescript-eslint/no-unused-vars
-      return cone ? { ...others, [charId]: cone } : others
-    }
-    if (shared) setTheirCones(change)
-    else setMyCones(all => { const next = change(all); saveCones(next); return next })
-  }, [shared])
+    if (shared) setTheirCones(all => withCone(all, charId, cone))
+    else setMyCone(charId, cone)
+  }, [shared, setMyCone])
+  /** The same for the Eidolon. */
+  const setEidolon = useCallback((charId: string, eidolon: number) => {
+    if (shared) { setTheirBox(b => b && { ...b, [charId]: eidolon }); return }
+    setOwned({ ...owned, [charId]: eidolon })
+    saveEidolonMemory({ ...loadEidolonMemory(), [charId]: eidolon })
+  }, [shared, owned, setOwned])
 
   const saveShared = useCallback(() => {
     if (!shared) return
@@ -139,7 +143,9 @@ export function usePlanner(periods: Period[] = defaultPeriods, catalog: Catalog 
     /** Always your own box (My characters edits this one). */
     myOwned: owned, setOwned,
     /** Light cones to show: the sharer's while viewing their link, else yours. */
-    cones: shared ? theirCones : myCones, myCones, setCone,
+    cones: shared ? theirCones : myCones, myCones, setCone, setMyCone,
+    /** Missing while viewing an old link without the sharer's box: that screen shows your own characters. */
+    setEidolon: shared && !theirBox ? undefined : setEidolon,
     sharedHasBox: !!(shared && theirBox),
     plan, ownPlan, dispatch,
     viewing: (shared ? 'shared' : 'own') as 'own' | 'shared', saveShared, saveReplaces, leaveShared,

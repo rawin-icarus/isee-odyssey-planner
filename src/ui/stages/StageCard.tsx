@@ -2,24 +2,26 @@ import { useDraggable, useDroppable } from '@dnd-kit/core'
 import type { Catalog, Period, Stage } from '../../data/types'
 import type { Plan, PlanAction } from '../../plan/plan'
 import { NOTE_MAX, teamName, teamNote } from '../../plan/plan'
+import type { ConeMap } from '../../plan/cones'
 import type { OwnedMap } from '../../plan/storage'
 import { isBanned, problemsFor, type Problem } from '../../rules/problems'
 import type { SlotRef } from '../../rules/stages'
 import Portrait from '../Portrait'
 import { charDragId, slotId, stageDropId, teamDragId, type CharDrag, type TeamDrag } from './dnd'
-import { eidolonFor, showTrial } from '../eidolon'
+import { coneLabel } from '../ConeBadge'
+import { coneFor, eidolonFor, showTrial } from '../eidolon'
 import { useEnemyCard } from '../EnemyCard'
 import { StageTypeIcon } from './StageTypeIcon'
 
 interface SlotProps {
-  stage: Stage; index: number; charId: string | null; catalog: Catalog; period: Period; plan: Plan; owned: OwnedMap
+  stage: Stage; index: number; charId: string | null; catalog: Catalog; period: Period; plan: Plan; owned: OwnedMap; cones: ConeMap
   problems: Problem[]; onTap: (ref: SlotRef) => void; teamIn?: boolean
   /** The team's own character for this place (or null), when this stage has someone else here. */
   replaces?: string | null
 }
 
 /** One place in a stage. Drag its character onto another stage's character to trade them; a tap goes to the team picker. */
-function Slot({ stage, index, charId, catalog, period, plan, owned, problems, onTap, teamIn, replaces }: SlotProps) {
+function Slot({ stage, index, charId, catalog, period, plan, owned, cones, problems, onTap, teamIn, replaces }: SlotProps) {
   const ref: SlotRef = { stageId: stage.id, slot: index }
   const { setNodeRef: dropRef, isOver } = useDroppable({ id: slotId(ref) })
   const data: CharDrag = { char: ref }
@@ -31,17 +33,19 @@ function Slot({ stage, index, charId, catalog, period, plan, owned, problems, on
   const name = charId ? (char?.name ?? `Unknown character (id ${charId})`) : null
   const swapped = replaces !== undefined
   const inFor = replaces ? ` · in for ${catalog.get(replaces)?.name ?? replaces} on this stage` : ''
-  const label = `Stage ${stage.id} slot ${index + 1}${name ? `: ${name}` : ', empty'}${inFor}${warning ? ` · ${warning}` : ''}`
+  const cone = charId ? coneFor(plan, owned, cones, charId, period) : undefined
+  const coneText = cone && coneLabel(cone) ? ` · ${coneLabel(cone)}` : ''
+  const label = `Stage ${stage.id} slot ${index + 1}${name ? `: ${name}` : ', empty'}${coneText}${inFor}${warning ? ` · ${warning}` : ''}`
   return (
     <div ref={dropRef} style={teamIn ? ({ '--i': index } as React.CSSProperties) : undefined}
       className={`slot${isOver ? ' over' : ''}${warning ? ' has-warning' : ''}${swapped ? ' swapped' : ''}${teamIn && charId ? ' team-in' : ''}`}>
       <div ref={dragRef} {...(charId ? { ...attributes, ...grab } : {})} role="img" aria-label={label}
-        title={name ? `${name}${inFor}` : undefined} className={`slot-inner${charId ? ' movable' : ''}${isDragging ? ' dragging' : ''}`} onClick={() => onTap(ref)}>
+        title={name ? `${name}${coneText}${inFor}` : undefined} className={`slot-inner${charId ? ' movable' : ''}${isDragging ? ' dragging' : ''}`} onClick={() => onTap(ref)}>
         {charId && (
           <Portrait id={charId} char={char} size={48} aria-hidden="true" role="presentation" warning={warning} dimmed={isBanned(problems, charId)}
             notOwned={problemsFor(problems, charId).some(p => p.kind === 'notOwned')}
             trial={showTrial(period, owned, charId, plan)} friend={plan.friend === charId}
-            fortune={period.fortune.includes(charId)} fairwind={period.fairwind.includes(charId)} eidolon={eidolonFor(plan, owned, charId, period)} />
+            fortune={period.fortune.includes(charId)} fairwind={period.fairwind.includes(charId)} eidolon={eidolonFor(plan, owned, charId, period)} cone={cone} />
         )}
       </div>
     </div>
@@ -49,7 +53,7 @@ function Slot({ stage, index, charId, catalog, period, plan, owned, problems, on
 }
 
 interface Props {
-  stage: Stage; played: boolean; plan: Plan; period: Period; catalog: Catalog; owned: OwnedMap; problems: Problem[]
+  stage: Stage; played: boolean; plan: Plan; period: Period; catalog: Catalog; owned: OwnedMap; cones?: ConeMap; problems: Problem[]
   onTapSlot: (ref: SlotRef) => void; dispatch: (a: PlanAction) => void
   onSelectStage?: (id: string) => void
   /** A team just landed here (plays the fill-in stagger). */
@@ -70,7 +74,7 @@ function TeamHandle({ stageId }: { stageId: string }) {
   )
 }
 
-export default function StageCard({ stage, played, plan, period, catalog, owned, problems, onTapSlot, dispatch, onSelectStage, justPlaced = false, picking = false }: Props) {
+export default function StageCard({ stage, played, plan, period, catalog, owned, cones = {}, problems, onTapSlot, dispatch, onSelectStage, justPlaced = false, picking = false }: Props) {
   const slots = plan.slots[stage.id] ?? []
   const team = plan.stageTeams[stage.id] ?? null
   const box = team === null ? undefined : plan.teams[team]
@@ -122,7 +126,7 @@ export default function StageCard({ stage, played, plan, period, catalog, owned,
       </div>
       <div className="slots">
         {Array.from({ length: stage.slots }, (_, i) => (
-          <Slot key={i} stage={stage} index={i} charId={slots[i] ?? null} catalog={catalog} period={period} plan={plan} owned={owned}
+          <Slot key={i} stage={stage} index={i} charId={slots[i] ?? null} catalog={catalog} period={period} plan={plan} owned={owned} cones={cones}
             problems={problems} onTap={onTapSlot} teamIn={justPlaced}
             replaces={edited && (slots[i] ?? null) !== (box?.[i] ?? null) ? box?.[i] ?? null : undefined} />
         ))}

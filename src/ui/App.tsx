@@ -49,7 +49,7 @@ function Planner() {
   const tabProps: TabProps = {
     period: planner.period, catalog: planner.catalog, allCharacters,
     plan: planner.plan, dispatch: planner.dispatch, owned: planner.owned ?? {}, ownedIds: planner.ownedIds,
-    cones: planner.cones, onCone: planner.setCone,
+    cones: planner.cones, onCone: planner.setCone, onEidolon: planner.setEidolon,
   }
   return (
     <div className="app">
@@ -75,7 +75,7 @@ function Planner() {
         <CharsDialog owned={planner.myOwned} incoming={offer.owned} cones={planner.myCones} incomingCones={offer.cones} unknown={offer.unknownIds.length} onCancel={closeOffer}
           onSave={(next, cones) => { planner.setOwned(next, cones); setMyChars(false); closeOffer(); toast('Characters saved.') }} />
       )}
-      {myChars && !offer && <MyCharacters owned={planner.myOwned} cones={planner.myCones} setOwned={planner.setOwned} onClose={() => setMyChars(false)} />}
+      {myChars && !offer && <MyCharacters owned={planner.myOwned} cones={planner.myCones} onCone={planner.setMyCone} setOwned={planner.setOwned} onClose={() => setMyChars(false)} />}
     </div>
   )
 }

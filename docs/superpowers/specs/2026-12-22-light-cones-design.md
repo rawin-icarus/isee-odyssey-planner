@@ -17,9 +17,10 @@ Mockups (local only): `design/light-cone-*.html`, `design/owned-trial-options.ht
 A small picture in the bottom-right corner of the character, with S1-S5 on it. The name is in the hover / long-press text.
 - **Team boxes (Roster):** tap the picture to open the picker; a dashed "+" when there is none. The tappable area is bigger than the picture, because tapping the character still removes it. Dragging still works. Characters sit 7px further apart so S1 doesn't touch the next E badge.
 - **Your characters (Roster):** view only. No light cone = no picture.
-- **My characters window:** view only, on the characters you ticked.
+- **My characters window:** on the characters you ticked; tap it (or the "+") to open the popup.
+- **Stages:** view only, on the stage cards. The team list on the left keeps its uses-left number in that corner.
 - **Overview, its image, and shared plans:** view only, and nothing when there is no light cone. Not on the bench.
-- **Trial, Upcoming and friend-picker tiles, and Stages:** no light cone.
+- **Trial, Upcoming and friend-picker tiles:** no light cone.
 - **▲ badge:** where a light cone (or "+") is shown it moves to the top left, just below T or F when there is one. Elsewhere it stays put.
 - **Team number:** removed from the bottom of the character tiles (too many numbers). The gold border and ✓ still show who is placed, and the team stays in the hover / screen-reader text.
 
@@ -29,6 +30,7 @@ A small picture in the bottom-right corner of the character, with S1-S5 on it. T
 - Trials you don't own work as today. Teams already saved keep the version they have.
 
 ## Picker
+- One popup for both: E0-E6 at the top (not for the trial version), then the light cone. Changing the Eidolon in a team changes it in My characters; the friend's stays in the plan.
 - Opens on the character's own path. Path buttons switch to any other path; the character's own path has a gold dot. No note about the passive.
 - 5★ first, then 4★, then 3★, newest first. All shown at once, never a scrolling box inside the page.
 - S1-S5 and Remove. A newly picked light cone starts at S1. Name on hover / long press.

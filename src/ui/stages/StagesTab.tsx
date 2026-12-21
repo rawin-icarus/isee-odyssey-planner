@@ -48,7 +48,7 @@ const collision: CollisionDetection = args => {
 }
 
 export default function StagesTab(props: TabProps & { problems?: Problem[] }) {
-  const { period, catalog, plan, dispatch, owned, onNext } = props
+  const { period, catalog, plan, dispatch, owned, cones, onNext } = props
   const toast = useToast()
   const [draggingTeam, setDraggingTeam] = useState<string | null>(null)
   // Team row picked in the pool: tapping a stage then places the whole team there.
@@ -173,7 +173,7 @@ export default function StagesTab(props: TabProps & { problems?: Problem[] }) {
               <h3 className="sec-title">{sec.title}</h3>
               <div className="stage-grid">
                 {sec.stages.map(s => (
-                  <StageCard key={s.id} stage={s} played={played.has(s.id)} plan={plan} period={period} catalog={catalog} owned={owned}
+                  <StageCard key={s.id} stage={s} played={played.has(s.id)} plan={plan} period={period} catalog={catalog} owned={owned} cones={cones}
                     problems={problems} onTapSlot={tapSlot} dispatch={dispatch} onSelectStage={selectStage} justPlaced={justPlaced === s.id} picking={pickStage === s.id} />
                 ))}
               </div>

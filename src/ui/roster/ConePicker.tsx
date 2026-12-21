@@ -12,14 +12,16 @@ interface Props {
   path: Path | undefined
   value: Cone | undefined
   onChange: (cone: Cone | null) => void
+  /** Left out where the Eidolon can't be changed (a trial version, a character you haven't ticked). */
+  eidolon?: { value: number | null | undefined; onChange: (eidolon: number) => void }
   /** Only for a trial character you own: which copy is in the team. */
   copy?: { trial: boolean; onSwitch: (trial: boolean) => void }
 }
 
 const withCones = PATHS.filter(p => conesOfPath(p).length)
 
-/** The light cone on a placed character. Tapping it opens the list of light cones. */
-export default function ConePicker({ name, path, value, onChange, copy }: Props) {
+/** The light cone on a character. Tapping it opens one popup for the Eidolon and the light cone. */
+export default function ConePicker({ name, path, value, onChange, eidolon, copy }: Props) {
   const own = withCones.find(p => p === path)
   const [shown, setShown] = useState<Path>(own ?? withCones[0])
   const btn = useRef<HTMLButtonElement>(null)
@@ -37,7 +39,7 @@ export default function ConePicker({ name, path, value, onChange, copy }: Props)
         {known ? <ConeImage cone={value} /> : '+'}
       </button>
       {open && createPortal(
-        <div ref={menu} tabIndex={-1} role="dialog" aria-label={`Light cone for ${name}`} className="cone-menu card" style={style} {...keepInside}>
+        <div ref={menu} tabIndex={-1} role="dialog" aria-label={`${eidolon ? 'Eidolon and light cone' : 'Light cone'} for ${name}`} className="cone-menu card" style={style} {...keepInside}>
           <div className="cone-head">
             <b>{name}{known && <span> · {known.name}</span>}</b>
             {copy && (
@@ -49,6 +51,13 @@ export default function ConePicker({ name, path, value, onChange, copy }: Props)
               </span>
             )}
           </div>
+          {eidolon && (
+            <div className="cone-e" role="group" aria-label="Eidolon">
+              {[0, 1, 2, 3, 4, 5, 6].map(e => (
+                <button key={e} type="button" className="btn small" aria-pressed={eidolon.value === e} onClick={() => eidolon.onChange(e)}>E{e}</button>
+              ))}
+            </div>
+          )}
           <div className="chips">
             {withCones.map(p => (
               <button key={p} type="button" className={`chip${p === shown ? ' on' : ''}${p === own ? ' own-path' : ''}`} aria-pressed={p === shown}

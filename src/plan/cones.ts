@@ -34,3 +34,9 @@ export const mergeCones = (prev: ConeMap, incoming: ConeMap | undefined, fileIds
 
 export const renameCones = (cones: ConeMap, aliases: Record<string, string>): ConeMap =>
   Object.fromEntries(Object.entries(cones).map(([charId, c]) => [aliases[charId] ?? charId, c]))
+
+/** `cones` with one character's light cone changed (null = none). */
+export function withCone(cones: ConeMap, charId: string, cone: Cone | null): ConeMap {
+  const { [charId]: _old, ...others } = cones // eslint-disable-line @typescript-eslint/no-unused-vars
+  return cone ? { ...others, [charId]: cone } : others
+}

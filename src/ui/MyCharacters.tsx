@@ -2,18 +2,19 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { allCharacters } from '../data/catalog'
 import type { Character } from '../data/types'
 import { charsLink } from '../plan/charsLink'
-import type { ConeMap } from '../plan/cones'
+import type { Cone, ConeMap } from '../plan/cones'
 import { loadEidolonMemory, saveEidolonMemory, type OwnedMap } from '../plan/storage'
 import Filters, { applyFilter, noFilter } from './Filters'
 import ImportBox from './ImportBox'
+import ConePicker from './roster/ConePicker'
 import Portrait, { portraitLabel } from './Portrait'
 import { useToast } from './Toast'
 
-interface Props { owned: OwnedMap | null; setOwned: (o: OwnedMap, cones?: ConeMap) => void; cones?: ConeMap; onClose: () => void; characters?: Character[] }
+interface Props { owned: OwnedMap | null; setOwned: (o: OwnedMap, cones?: ConeMap) => void; cones?: ConeMap; onCone?: (charId: string, cone: Cone | null) => void; onClose: () => void; characters?: Character[] }
 
 const byRarityThenName = (a: Character, b: Character) => b.rarity - a.rarity || a.name.localeCompare(b.name)
 
-export default function MyCharacters({ owned, setOwned, cones = {}, onClose, characters = allCharacters }: Props) {
+export default function MyCharacters({ owned, setOwned, cones = {}, onCone = () => {}, onClose, characters = allCharacters }: Props) {
   const [filter, setFilter] = useState(noFilter)
   // Upcoming characters only live in the roster's Upcoming row: they can't be owned before their patch.
   const list = useMemo(() => applyFilter(characters.filter(c => !c.preview), filter).sort(byRarityThenName), [characters, filter])
@@ -111,6 +112,8 @@ export default function MyCharacters({ owned, setOwned, cones = {}, onClose, cha
                 className={lit ? 'owned' : 'not-owned'}
                 eidolon={own[c.id]}
                 cone={lit ? cones[c.id] : undefined}
+                conePicker={lit ? <ConePicker name={c.name} path={c.path} value={cones[c.id]} onChange={cone => onCone(c.id, cone)}
+                  eidolon={{ value: own[c.id], onChange: e => setEidolon(c.id, String(e)) }} /> : undefined}
                 onClick={press}
                 onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); press() } }}
               />

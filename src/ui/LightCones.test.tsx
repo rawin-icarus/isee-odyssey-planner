@@ -10,7 +10,6 @@ import { loadCones, saveCones, savePlan } from '../plan/storage'
 import App from './App'
 import { CharsOffer } from './CharsOffer'
 import ImportBox from './ImportBox'
-import MyCharacters from './MyCharacters'
 import ConePicker from './roster/ConePicker'
 import { ToastProvider } from './Toast'
 import { catalog } from '../data/catalog'
@@ -131,8 +130,46 @@ test('an opened characters link saves its light cones', async () => {
   expect(loadCones()).toEqual({ [KAFKA]: PAST })
 })
 test('the catalog still has the characters these tests use', () => expect(allCharacters.filter(c => c.id in owned)).toHaveLength(3))
-test('My characters shows the light cone of ticked characters only', () => {
-  render(<ToastProvider><MyCharacters owned={{ [KAFKA]: 0 }} setOwned={() => {}} onClose={() => {}} cones={{ [KAFKA]: PAST, [RM]: PAST }} /></ToastProvider>)
-  expect(screen.getByRole('button', { name: /^Kafka/ })).toHaveAccessibleName(/Past Self in Mirror S5/)
-  expect(document.querySelectorAll('.b-cone')).toHaveLength(1)
+test('My characters: one popup changes the Eidolon and light cone of ticked characters; Escape closes only the popup', async () => {
+  const user = start({ [KAFKA]: PAST })
+  await user.click(screen.getByRole('button', { name: 'My characters' }))
+  const win = within(screen.getByRole('dialog', { name: 'My characters' }))
+  const kafka = () => win.getByRole('button', { name: /^Kafka/ })
+  expect(kafka()).toHaveAccessibleName(/Past Self in Mirror S5/)
+  expect(document.querySelectorAll('.char-grid .b-cone')).toHaveLength(3)
+  await user.click(within(kafka()).getByRole('button'))
+  await user.click(screen.getByRole('button', { name: 'E4' }))
+  await user.click(screen.getByRole('button', { name: 'S2' }))
+  expect(JSON.parse(localStorage['iop.owned.v1'])).toEqual({ ...owned, [KAFKA]: 4 })
+  expect(loadCones()).toEqual({ [KAFKA]: { ...PAST, s: 2 } })
+  await user.keyboard('{Escape}')
+  expect(screen.queryByRole('dialog', { name: /light cone/ })).toBeNull()
+  expect(screen.getByRole('dialog', { name: 'My characters' })).toBeInTheDocument()
+})
+test('changing the Eidolon in a team saves it to My characters', async () => {
+  const user = start()
+  await user.click(within(spot()).getByRole('button', { name: 'Add a light cone' }))
+  await user.click(screen.getByRole('button', { name: 'E5' }))
+  expect(JSON.parse(localStorage['iop.owned.v1'])).toEqual({ ...owned, [placeable]: 5 })
+  expect(spot().querySelector('.b-e')).toHaveTextContent('E5')
+})
+test("on a shared plan the Eidolon changes on screen only", async () => {
+  const user = start({}, `#plan=${encodePlan(planWith(placeable), owned)}`)
+  await user.click(within(spot()).getByRole('button', { name: 'Add a light cone' }))
+  await user.click(screen.getByRole('button', { name: 'E6' }))
+  expect(spot().querySelector('.b-e')).toHaveTextContent('E6')
+  expect(JSON.parse(localStorage['iop.owned.v1'])).toEqual(owned)
+})
+test('an old link without the sharer’s box offers no Eidolon', async () => {
+  const user = start({}, `#plan=${encodePlan(planWith(placeable), null)}`)
+  await user.click(within(spot()).getByRole('button', { name: 'Add a light cone' }))
+  expect(screen.queryByRole('button', { name: 'E6' })).toBeNull()
+})
+test('stage cards show the light cone and name it', async () => {
+  const p = planReducer({ period: periods[0], catalog, owned: new Set(Object.keys(owned)) })(planWith(placeable), { type: 'placeTeam', team: 0, stageId: '1' })
+  const user = start({}, `#plan=${encodePlan(p, owned, { [placeable]: DREAMS })}`)
+  await user.click(screen.getByRole('tab', { name: /Stages/ }))
+  const slot = screen.getByRole('img', { name: /^Stage 1 slot 1: .*Whereabouts Should Dreams Rest S1/ })
+  expect(slot.querySelector('.b-cone')).not.toBeNull()
+  expect(document.querySelector('.pool .b-cone')).toBeNull()
 })

@@ -42,6 +42,7 @@ export interface TabProps {
   /** Your own light cones (the sharer's while viewing their link). */
   cones?: ConeMap
   onCone?: (charId: string, cone: Cone | null) => void
+  onEidolon?: (charId: string, eidolon: number) => void
   onNext?: () => void
   /** Opens My characters (only given while on your own plan). */
   onMyCharacters?: () => void
@@ -49,7 +50,7 @@ export interface TabProps {
 
 const byRarityThenName = (a: Character, b: Character) => b.rarity - a.rarity || a.name.localeCompare(b.name)
 
-export default function RosterTab({ period, catalog, allCharacters, plan, dispatch, owned, ownedIds, cones = {}, onCone = () => {}, onNext, onMyCharacters }: TabProps) {
+export default function RosterTab({ period, catalog, allCharacters, plan, dispatch, owned, ownedIds, cones = {}, onCone = () => {}, onEidolon, onNext, onMyCharacters }: TabProps) {
   const toast = useToast()
   const [filter, setFilter] = useState(noFilter)
   const [picking, setPicking] = useState(false)
@@ -238,7 +239,8 @@ export default function RosterTab({ period, catalog, allCharacters, plan, dispat
       <TeamBoxes plan={plan} period={period} catalog={catalog} owned={owned}
         badge={id => (id === tbPlaced && id !== plan.friend ? pathMenu(id) : null)}
         notOwned={id => id !== plan.friend && !period.trials.includes(id) && !ownedIds.has(id)}
-        cones={cones} onCone={onCone}
+        cones={cones} onCone={onCone} onEidolon={onEidolon}
+        onFriendEidolon={eidolon => dispatch({ type: 'setFriendEidolon', eidolon })}
         onPlanCone={(charId, cone) => dispatch({ type: 'setPlanCone', charId, cone })}
         onTrialCopy={(charId, trial) => {
           const r = trial ? null : canUseOwnCopy(plan, period, ownedIds, charId)
