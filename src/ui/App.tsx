@@ -1,7 +1,9 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { allCharacters } from '../data/catalog'
+import { CHARS_BROKEN, readChars, type CharsRead } from '../plan/charsLink'
 import { currentPlanLink } from '../plan/share'
 import { loadNewsSeen, loadPeriodMenuSeen, saveNewsSeen, savePeriodMenuSeen } from '../plan/storage'
+import { CharsDialog } from './CharsOffer'
 import FeedbackDialog from './feedback/FeedbackDialog'
 import Footer from './Footer'
 import Header, { type TabId } from './Header'
@@ -11,12 +13,30 @@ import RosterTab, { type TabProps } from './RosterTab'
 import SharedBanner from './SharedBanner'
 import StagesTab from './stages/StagesTab'
 import { ToastProvider } from './Toast'
-import { usePlanner } from './usePlanner'
+import { clearHash, usePlanner } from './usePlanner'
 import WhatsNew, { NEWS_ID } from './WhatsNew'
 
 function Planner() {
   const planner = usePlanner()
   const [tab, setTab] = useState<TabId>('roster')
+  const { toast, catalog } = planner
+  // A characters link: from the address bar on load, or opened later in this same tab.
+  const [charsRead, setCharsRead] = useState<CharsRead>(() => readChars(location.hash, catalog))
+  const offer = charsRead.status === 'ok' ? charsRead : null
+  useEffect(() => {
+    const onHash = () => {
+      const r = readChars(location.hash, catalog)
+      if (r.status !== 'none') setCharsRead(r)
+    }
+    window.addEventListener('hashchange', onHash)
+    return () => window.removeEventListener('hashchange', onHash)
+  }, [catalog])
+  useEffect(() => {
+    if (charsRead.status !== 'broken') return
+    toast(CHARS_BROKEN)
+    clearHash()
+  }, [charsRead, toast])
+  const closeOffer = useCallback(() => { setCharsRead({ status: 'none' }); clearHash() }, [])
   const [myChars, setMyChars] = useState(planner.myOwned === null && planner.viewing === 'own')
   const [feedback, setFeedback] = useState(false)
   // News is for players who were here before. On a first visit everything is new, so it counts as seen.
@@ -45,12 +65,16 @@ function Planner() {
         {tab === 'overview' && <OverviewTab {...tabProps} problems={planner.problems} />}
       </main>
       <Footer onFeedback={() => setFeedback(true)} />
-      {news && <WhatsNew onClose={closeNews} />}
+      {news && !offer && <WhatsNew onClose={closeNews} />}
       {feedback && (
         <FeedbackDialog onClose={() => setFeedback(false)}
           planUrl={planner.plan.roster.length ? currentPlanLink(planner.plan, planner.owned) : null} />
       )}
-      {myChars && <MyCharacters owned={planner.myOwned} setOwned={planner.setOwned} onClose={() => setMyChars(false)} />}
+      {offer && (
+        <CharsDialog owned={planner.myOwned} incoming={offer.owned} unknown={offer.unknownIds.length} onCancel={closeOffer}
+          onSave={next => { planner.setOwned(next); setMyChars(false); closeOffer(); toast('Characters saved.') }} />
+      )}
+      {myChars && !offer && <MyCharacters owned={planner.myOwned} setOwned={planner.setOwned} onClose={() => setMyChars(false)} />}
     </div>
   )
 }

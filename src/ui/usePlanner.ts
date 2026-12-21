@@ -14,7 +14,7 @@ import { useToast } from './Toast'
 
 const todayIso = () => new Date().toISOString().slice(0, 10)
 
-function clearHash() {
+export function clearHash() {
   if (location.hash) history.replaceState(null, '', location.pathname + location.search)
 }
 

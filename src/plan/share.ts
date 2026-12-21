@@ -14,13 +14,13 @@ export interface Compact {
   s?: Record<string, string[]>; st?: Record<string, number>; sw?: Record<string, [string, string, number?][]>; tn?: string[]; tno?: string[]; ot?: string[]; b?: { e: string[]; p: string[] }; rt: Record<string, string>; n: Record<string, string>
 }
 
-function packBox(owned: OwnedMap): Record<string, string> {
+export function packBox(owned: OwnedMap): Record<string, string> {
   const groups: Record<string, string[]> = {}
   for (const [id, e] of Object.entries(owned)) (groups[e ?? 'u'] ??= []).push(id)
   return Object.fromEntries(Object.entries(groups).map(([k, ids]) => [k, ids.join('.')]))
 }
 
-function unpackBox(o: unknown): OwnedMap | null {
+export function unpackBox(o: unknown): OwnedMap | null {
   if (o === undefined) return null
   const out: OwnedMap = {}
   if (!o || typeof o !== 'object' || Array.isArray(o)) return out

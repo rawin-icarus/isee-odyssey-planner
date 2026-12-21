@@ -1,10 +1,12 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { allCharacters } from '../data/catalog'
 import type { Character } from '../data/types'
+import { charsLink } from '../plan/charsLink'
 import { loadEidolonMemory, saveEidolonMemory, type OwnedMap } from '../plan/storage'
 import Filters, { applyFilter, noFilter } from './Filters'
 import ImportBox from './ImportBox'
 import Portrait, { portraitLabel } from './Portrait'
+import { useToast } from './Toast'
 
 interface Props { owned: OwnedMap | null; setOwned: (o: OwnedMap) => void; onClose: () => void; characters?: Character[] }
 
@@ -46,6 +48,19 @@ export default function MyCharacters({ owned, setOwned, onClose, characters = al
     commit({})
     setConfirmClear(false)
   }
+  const toast = useToast()
+  // Shown only when the browser blocks copying, to copy by hand.
+  const [manualCopy, setManualCopy] = useState(false)
+  const link = charsLink(own, `${location.origin}/`)
+  const copyLink = async () => {
+    try {
+      await navigator.clipboard.writeText(link)
+      setManualCopy(false)
+      toast('Link copied. Open it on your other device.')
+    } catch {
+      setManualCopy(true)
+    }
+  }
   const setEidolon = (id: string, value: string) => {
     const e = value === '' ? null : Number(value)
     commit({ ...latest.current, [id]: e })
@@ -65,11 +80,20 @@ export default function MyCharacters({ owned, setOwned, onClose, characters = al
                 <button type="button" className="btn" onClick={() => setConfirmClear(false)}>Cancel</button>
               </>
             ) : (
-              <button type="button" className="btn" disabled={count === 0} onClick={() => setConfirmClear(true)}>Clear all</button>
+              <>
+                <button type="button" className="btn" disabled={count === 0} onClick={copyLink}>Copy link for another device</button>
+                <button type="button" className="btn" disabled={count === 0} onClick={() => setConfirmClear(true)}>Clear all</button>
+              </>
             )}
             <button type="button" className="btn primary" onClick={onClose}>Done</button>
           </div>
         </div>
+        {manualCopy && count > 0 && (
+          <label className="manual-copy">
+            <span>Your browser blocked copying. Copy this link and open it on your other device:</span>
+            <input readOnly aria-label="Characters link" value={link} onFocus={e => e.target.select()} />
+          </label>
+        )}
         <ImportBox owned={owned} setOwned={setOwned} />
         <Filters value={filter} onChange={setFilter} />
         <div className="char-grid">
