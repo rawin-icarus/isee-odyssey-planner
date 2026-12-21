@@ -110,10 +110,10 @@ export function usePlanner(periods: Period[] = defaultPeriods, catalog: Catalog 
     else setMyCone(charId, cone)
   }, [shared, setMyCone])
   /** The same for the Eidolon. */
-  const setEidolon = useCallback((charId: string, eidolon: number) => {
+  const setEidolon = useCallback((charId: string, eidolon: number | null) => {
     if (shared) { setTheirBox(b => b && { ...b, [charId]: eidolon }); return }
     setOwned({ ...owned, [charId]: eidolon })
-    saveEidolonMemory({ ...loadEidolonMemory(), [charId]: eidolon })
+    if (eidolon !== null) saveEidolonMemory({ ...loadEidolonMemory(), [charId]: eidolon })
   }, [shared, owned, setOwned])
 
   const saveShared = useCallback(() => {

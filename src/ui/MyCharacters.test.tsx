@@ -114,17 +114,23 @@ test('re-ticking a character brings its Eidolon back, even after a reload', asyn
   unmount()
   render(<Live initial={{}} />)
   await user.click(screen.getByRole('button', { name: /^Firefly · Fire ·/ }))
-  expect(screen.getByLabelText('Eidolon for Firefly')).toHaveValue('2')
+  expect(screen.getByRole('button', { name: 'Change Eidolon: E2' })).toBeInTheDocument()
 })
 
 test('Eidolon can be set by hand for owned characters only', async () => {
   const user = userEvent.setup()
   render(<Live initial={{ '1310': null }} />)
-  expect(screen.queryByLabelText('Eidolon for Kafka')).toBeNull()
-  await user.selectOptions(screen.getByLabelText('Eidolon for Firefly'), '4')
+  // Only Firefly is ticked, so there is one Eidolon badge.
+  await user.click(screen.getByRole('button', { name: 'Set the Eidolon' }))
+  await user.click(screen.getByRole('button', { name: 'E4' }))
   expect(screen.getByText('E4', { selector: '.b-e' })).toBeInTheDocument()
-  await user.selectOptions(screen.getByLabelText('Eidolon for Firefly'), '')
-  expect(screen.queryByText('E4', { selector: '.b-e' })).toBeNull()
+  // Pressing the badge again closes the popup, and once more opens it.
+  await user.click(screen.getByRole('button', { name: 'Change Eidolon: E4' }))
+  expect(screen.queryByRole('dialog', { name: /Firefly/ })).toBeNull()
+  await user.click(screen.getByRole('button', { name: 'Change Eidolon: E4' }))
+  await user.click(screen.getByRole('button', { name: 'E?' }))
+  expect(screen.getByRole('button', { name: 'Set the Eidolon' })).toHaveTextContent('E?')
+  expect(screen.getByRole('button', { name: /^Firefly · Fire ·/ })).toHaveAttribute('aria-pressed', 'true')
 })
 
 test('Clear all asks to confirm, then empties the list and remembers Eidolons', async () => {

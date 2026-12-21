@@ -13,26 +13,33 @@ interface Props {
   value: Cone | undefined
   onChange: (cone: Cone | null) => void
   /** Left out where the Eidolon can't be changed (a trial version, a character you haven't ticked). */
-  eidolon?: { value: number | null | undefined; onChange: (eidolon: number) => void }
+  eidolon?: { value: number | null | undefined; onChange: (eidolon: number | null) => void; /** Show an "E?" badge while it isn't known. */ askUnknown?: boolean }
   /** Only for a trial character you own: which copy is in the team. */
   copy?: { trial: boolean; onSwitch: (trial: boolean) => void }
 }
 
 const withCones = PATHS.filter(p => conesOfPath(p).length)
 
-/** The light cone on a character. Tapping it opens one popup for the Eidolon and the light cone. */
+/** The Eidolon (bottom left) and light cone (bottom right) on a character. Tapping either opens one popup for both. */
 export default function ConePicker({ name, path, value, onChange, eidolon, copy }: Props) {
   const own = withCones.find(p => p === path)
   const [shown, setShown] = useState<Path>(own ?? withCones[0])
   const btn = useRef<HTMLButtonElement>(null)
-  const { open, setOpen, menu, style } = useMenu<HTMLDivElement>(btn, shown)
+  const eBtn = useRef<HTMLButtonElement>(null)
+  const { open, setOpen, menu, style } = useMenu<HTMLDivElement>(btn, shown, eBtn)
   const press = useLongPress()
   useEffect(() => { if (open) menu.current?.focus({ preventScroll: true }) }, [open, menu])
 
   const known = value && lightCones.get(value.id)
   const toggle = () => { setShown(own ?? withCones[0]); setOpen(o => !o) }
+  const e = eidolon?.value ?? null
   return (
     <>
+      {eidolon && (e !== null || eidolon.askUnknown) && (
+        <button ref={eBtn} type="button" className={`b b-e pick${e === null ? ' none' : ''}`} aria-haspopup="dialog" aria-expanded={open}
+          aria-label={e === null ? 'Set the Eidolon' : `Change Eidolon: E${e}`} title={e === null ? 'Set the Eidolon' : 'Change Eidolon'}
+          {...keepInside} onClick={ev => { ev.stopPropagation(); toggle() }}>E{e ?? '?'}</button>
+      )}
       <button ref={btn} type="button" className={`b-cone pick${known ? '' : ' none'}`} aria-haspopup="dialog" aria-expanded={open}
         aria-label={known ? `Change light cone: ${coneLabel(value)}` : 'Add a light cone'} title={known ? coneLabel(value) : 'Add a light cone'}
         {...keepInside} onClick={e => { e.stopPropagation(); toggle() }}>
@@ -53,8 +60,9 @@ export default function ConePicker({ name, path, value, onChange, eidolon, copy 
           </div>
           {eidolon && (
             <div className="cone-e" role="group" aria-label="Eidolon">
-              {[0, 1, 2, 3, 4, 5, 6].map(e => (
-                <button key={e} type="button" className="btn small" aria-pressed={eidolon.value === e} onClick={() => eidolon.onChange(e)}>E{e}</button>
+              {[null, 0, 1, 2, 3, 4, 5, 6].map(n => (
+                <button key={n} type="button" className="btn small" aria-pressed={e === n} title={n === null ? 'Not known' : undefined}
+                  onClick={() => eidolon.onChange(n)}>E{n ?? '?'}</button>
               ))}
             </div>
           )}

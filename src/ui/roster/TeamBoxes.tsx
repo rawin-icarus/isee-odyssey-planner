@@ -30,8 +30,8 @@ interface Props {
   cones: ConeMap
   onCone: (charId: string, cone: Cone | null) => void
   /** Sets the Eidolon of a character in `owned`; left out when it can't be changed. */
-  onEidolon?: (charId: string, eidolon: number) => void
-  onFriendEidolon: (eidolon: number) => void
+  onEidolon?: (charId: string, eidolon: number | null) => void
+  onFriendEidolon: (eidolon: number | null) => void
   onPlanCone: (charId: string, cone: Cone | null) => void
   /** Switches a trial character you own between the trial version and your own copy. */
   onTrialCopy: (charId: string, trial: boolean) => void
@@ -123,7 +123,7 @@ export default function TeamBoxes({ plan, period, catalog, owned, notOwned, cone
                 const elig = eligibility(id, period, catalog)
                 const cone = coneFor(plan, owned, cones, id, period)
                 const trial = showTrial(period, owned, id, plan)
-                const setE = plan.friend === id ? onFriendEidolon : !trial && id in owned && onEidolon ? (e: number) => onEidolon(id, e) : undefined
+                const setE = plan.friend === id ? onFriendEidolon : !trial && id in owned && onEidolon ? (e: number | null) => onEidolon(id, e) : undefined
                 const setCone = conesInPlan(plan, owned, id, period) ? onPlanCone : onCone
                 const banned = c && !elig.ok ? elig.reason : undefined
                 return (
@@ -132,7 +132,7 @@ export default function TeamBoxes({ plan, period, catalog, owned, notOwned, cone
                     dimmed={!!banned} warning={banned}
                     trial={trial} friend={plan.friend === id}
                     fortune={period.fortune.includes(id)} fairwind={period.fairwind.includes(id)}
-                    notOwned={notOwned(id)} eidolon={eidolonFor(plan, owned, id, period)}
+                    notOwned={notOwned(id)} eidolon={setE ? undefined : eidolonFor(plan, owned, id, period)}
                     conePicker={<ConePicker name={name} path={c?.path} value={cone} onChange={next => setCone(id, next)}
                       eidolon={setE && { value: eidolonFor(plan, owned, id, period), onChange: setE }}
                       copy={period.trials.includes(id) && id in owned && plan.friend !== id ? { trial, onSwitch: t => onTrialCopy(id, t) } : undefined} />}

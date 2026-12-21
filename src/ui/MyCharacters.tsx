@@ -63,8 +63,7 @@ export default function MyCharacters({ owned, setOwned, cones = {}, onCone = () 
       setManualCopy(true)
     }
   }
-  const setEidolon = (id: string, value: string) => {
-    const e = value === '' ? null : Number(value)
+  const setEidolon = (id: string, e: number | null) => {
     commit({ ...latest.current, [id]: e })
     if (e !== null) saveEidolonMemory({ ...loadEidolonMemory(), [id]: e })
   }
@@ -110,21 +109,13 @@ export default function MyCharacters({ owned, setOwned, cones = {}, onCone = () 
                 aria-pressed={lit}
                 aria-label={portraitLabel(c.id, c, [lit ? 'owned' : undefined])}
                 className={lit ? 'owned' : 'not-owned'}
-                eidolon={own[c.id]}
                 cone={lit ? cones[c.id] : undefined}
                 conePicker={lit ? <ConePicker name={c.name} path={c.path} value={cones[c.id]} onChange={cone => onCone(c.id, cone)}
-                  eidolon={{ value: own[c.id], onChange: e => setEidolon(c.id, String(e)) }} /> : undefined}
+                  eidolon={{ value: own[c.id], onChange: e => setEidolon(c.id, e), askUnknown: true }} /> : undefined}
                 onClick={press}
                 onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); press() } }}
               />
               <span className="char-name">{c.name}</span>
-              {c.id in own && (
-                <select className="e-pick" aria-label={`Eidolon for ${c.name}`} value={own[c.id] ?? ''}
-                  onChange={e => setEidolon(c.id, e.target.value)}>
-                  <option value="">E?</option>
-                  {[0, 1, 2, 3, 4, 5, 6].map(n => <option key={n} value={n}>E{n}</option>)}
-                </select>
-              )}
             </div>
             )
           })}

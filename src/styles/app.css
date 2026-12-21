@@ -76,7 +76,12 @@ a { color: var(--gold); }
 .b-cone i { position: absolute; right: -3px; bottom: -3px; padding: 0 1px; border-radius: 3px; background: #111214; color: var(--gold-strong); font: 700 9px/11px var(--font); }
 .b-cone.pick { pointer-events: auto; cursor: pointer; z-index: 1; color: var(--mute); font: 13px/1 var(--font); }
 /* The tappable area is bigger than the picture: a missed tap would remove the character. */
-.b-cone.pick::before { content: ''; position: absolute; inset: -8px -5px -8px -8px; }
+.b-cone.pick::before { content: ''; position: absolute; inset: -4px -5px -8px -4px; }
+.b-e.pick { left: -5px; bottom: -5px; pointer-events: auto; cursor: pointer; z-index: 1; font-family: inherit; box-sizing: content-box; }
+.b-e.pick::before { content: ''; position: absolute; inset: -7px -3px -8px -8px; }
+.b-e.pick.none { color: var(--mute); border-style: dashed; border-color: #5a5c66; }
+.b-e.pick:hover, .b-e.pick[aria-expanded="true"] { border-color: var(--gold); box-shadow: 0 0 0 2px #d9b66e33; }
+.b-e.pick:focus-visible { outline: 2px solid var(--gold); outline-offset: 1px; }
 .b-cone.none { border: 1px dashed #5a5c66; }
 .b-cone.pick:hover, .b-cone.pick[aria-expanded="true"] { border-color: var(--gold); box-shadow: 0 0 0 2px #d9b66e33; }
 .b-cone.pick:focus-visible { outline: 2px solid var(--gold); outline-offset: 1px; }
@@ -100,7 +105,7 @@ a { color: var(--gold); }
 .cone:hover { border-color: var(--gold); }
 .cone[aria-pressed="true"] { outline: 2px solid var(--gold); }
 .cone-copy button:focus-visible, .cone:focus-visible { outline: 2px solid var(--gold-strong); outline-offset: 1px; }
-.cone-e { display: grid; grid-template-columns: repeat(7, 1fr); gap: 5px; margin-bottom: 12px; }
+.cone-e { display: grid; grid-template-columns: repeat(8, 1fr); gap: 5px; margin-bottom: 12px; }
 .cone-e .btn { padding-left: 0; padding-right: 0; }
 .cone-foot { display: flex; gap: 6px; }
 .cone-e .btn[aria-pressed="true"], .cone-foot .btn[aria-pressed="true"] { border-color: var(--gold); color: var(--gold); }

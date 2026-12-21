@@ -42,7 +42,7 @@ export interface TabProps {
   /** Your own light cones (the sharer's while viewing their link). */
   cones?: ConeMap
   onCone?: (charId: string, cone: Cone | null) => void
-  onEidolon?: (charId: string, eidolon: number) => void
+  onEidolon?: (charId: string, eidolon: number | null) => void
   onNext?: () => void
   /** Opens My characters (only given while on your own plan). */
   onMyCharacters?: () => void

@@ -137,7 +137,7 @@ test('My characters: one popup changes the Eidolon and light cone of ticked char
   const kafka = () => win.getByRole('button', { name: /^Kafka/ })
   expect(kafka()).toHaveAccessibleName(/Past Self in Mirror S5/)
   expect(document.querySelectorAll('.char-grid .b-cone')).toHaveLength(3)
-  await user.click(within(kafka()).getByRole('button'))
+  await user.click(within(kafka()).getByRole('button', { name: /light cone/ }))
   await user.click(screen.getByRole('button', { name: 'E4' }))
   await user.click(screen.getByRole('button', { name: 'S2' }))
   expect(JSON.parse(localStorage['iop.owned.v1'])).toEqual({ ...owned, [KAFKA]: 4 })
@@ -151,7 +151,7 @@ test('changing the Eidolon in a team saves it to My characters', async () => {
   await user.click(within(spot()).getByRole('button', { name: 'Add a light cone' }))
   await user.click(screen.getByRole('button', { name: 'E5' }))
   expect(JSON.parse(localStorage['iop.owned.v1'])).toEqual({ ...owned, [placeable]: 5 })
-  expect(spot().querySelector('.b-e')).toHaveTextContent('E5')
+  expect(within(spot()).getByRole('button', { name: 'Change Eidolon: E5' })).toBeInTheDocument()
 })
 test("on a shared plan the Eidolon changes on screen only", async () => {
   const user = start({}, `#plan=${encodePlan(planWith(placeable), owned)}`)
