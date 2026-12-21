@@ -17,6 +17,7 @@ Mockups (local only): `design/light-cone-*.html`, `design/owned-trial-options.ht
 A small picture in the bottom-right corner of the character, with S1-S5 on it. The name is in the hover / long-press text.
 - **Team boxes (Roster):** tap the picture to open the picker; a dashed "+" when there is none. The tappable area is bigger than the picture, because tapping the character still removes it. Dragging still works. Characters sit 7px further apart so S1 doesn't touch the next E badge.
 - **Your characters (Roster):** view only. No light cone = no picture.
+- **My characters window:** view only, on the characters you ticked.
 - **Overview, its image, and shared plans:** view only, and nothing when there is no light cone. Not on the bench.
 - **Trial, Upcoming and friend-picker tiles, and Stages:** no light cone.
 - **▲ badge:** where a light cone (or "+") is shown it moves to the top left, just below T or F when there is one. Elsewhere it stays put.

@@ -110,6 +110,7 @@ export default function MyCharacters({ owned, setOwned, cones = {}, onClose, cha
                 aria-label={portraitLabel(c.id, c, [lit ? 'owned' : undefined])}
                 className={lit ? 'owned' : 'not-owned'}
                 eidolon={own[c.id]}
+                cone={lit ? cones[c.id] : undefined}
                 onClick={press}
                 onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); press() } }}
               />

@@ -10,6 +10,7 @@ import { loadCones, saveCones, savePlan } from '../plan/storage'
 import App from './App'
 import { CharsOffer } from './CharsOffer'
 import ImportBox from './ImportBox'
+import MyCharacters from './MyCharacters'
 import ConePicker from './roster/ConePicker'
 import { ToastProvider } from './Toast'
 import { catalog } from '../data/catalog'
@@ -130,3 +131,8 @@ test('an opened characters link saves its light cones', async () => {
   expect(loadCones()).toEqual({ [KAFKA]: PAST })
 })
 test('the catalog still has the characters these tests use', () => expect(allCharacters.filter(c => c.id in owned)).toHaveLength(3))
+test('My characters shows the light cone of ticked characters only', () => {
+  render(<ToastProvider><MyCharacters owned={{ [KAFKA]: 0 }} setOwned={() => {}} onClose={() => {}} cones={{ [KAFKA]: PAST, [RM]: PAST }} /></ToastProvider>)
+  expect(screen.getByRole('button', { name: /^Kafka/ })).toHaveAccessibleName(/Past Self in Mirror S5/)
+  expect(document.querySelectorAll('.b-cone')).toHaveLength(1)
+})

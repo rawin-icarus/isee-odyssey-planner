@@ -144,7 +144,7 @@ a { color: var(--gold); }
 .char-cell .portrait.not-owned img { filter: grayscale(1) brightness(.35); }
 .char-cell .portrait.owned { border-color: var(--gold); }
 .char-cell .portrait:focus-visible { outline: 2px solid var(--gold-strong); outline-offset: 2px; }
-.char-name { font-size: 10.5px; color: var(--mute); text-align: center; line-height: 1.2; max-width: 72px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.char-name { margin-top: 4px; font-size: 10.5px; color: var(--mute); text-align: center; line-height: 1.2; max-width: 72px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
 /* ---------- import ---------- */
 .import { background: var(--panel-2); border: 1px solid var(--line); border-radius: 8px; padding: 12px; margin-bottom: 14px; font-size: 12.5px; }
