@@ -23,7 +23,7 @@ path for the whole roster, like the other endgame modes.
 - Eidolon: the imported path keeps its Eidolon. Other paths are "unknown" (no badge).
 
 ## Non-goals
-- No change to My characters (you can still tick any Trailblazer card there).
+- No change to My characters (you can still tick any Trailblazer card there). Changed on 22/12/2026: one card there too, see `2026-12-22-march-7th-path-switch-design.md`.
 - No switcher on the Stages tab (stages pick whole teams).
 
 ## Approaches considered

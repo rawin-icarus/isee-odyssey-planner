@@ -2,7 +2,7 @@ import { useReducer } from 'react'
 import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { catalog as real } from '../data/catalog'
-import { isTrailblazer, withTrailblazers } from '../data/trailblazer'
+import { multiPathName, withAllPaths } from '../data/multiPath'
 import type { Catalog, Character } from '../data/types'
 import { planReducer, type Plan } from '../plan/plan'
 import type { OwnedMap } from '../plan/storage'
@@ -11,12 +11,12 @@ import RosterTab from './RosterTab'
 import { ToastProvider } from './Toast'
 
 // Fixture catalog + the real Trailblazer cards. The fixture period bans Imaginary, so Harmony is banned.
-const tbs: Character[] = [...real.values()].filter(c => isTrailblazer(c))
+const tbs: Character[] = [...real.values()].filter(c => multiPathName(c) === 'Trailblazer')
 const catalog: Catalog = new Map([...fx.catalog, ...tbs.map(c => [c.id, c] as const)])
 const allCharacters = [...fx.chars, ...tbs]
 
 function Wrap({ owned, initial }: { owned: OwnedMap; initial: Plan }) {
-  const ownedIds = withTrailblazers(new Set(Object.keys(owned)), catalog)
+  const ownedIds = withAllPaths(new Set(Object.keys(owned)), catalog)
   const [plan, dispatch] = useReducer(planReducer({ period: fx.period, catalog, owned: ownedIds }), initial)
   return (
     <ToastProvider>

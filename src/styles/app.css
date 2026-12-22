@@ -150,7 +150,7 @@ html:has(.overlay) { overflow: hidden; }
 .char-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(72px, 1fr)); gap: 10px 6px; }
 .char-cell { display: flex; flex-direction: column; align-items: center; gap: 4px; }
 .char-cell .portrait { cursor: pointer; }
-.char-cell .portrait.not-owned img { filter: grayscale(1) brightness(.35); }
+.char-cell .portrait.not-owned > img { filter: grayscale(1) brightness(.35); }
 .char-cell .portrait.owned { border-color: var(--gold); }
 .char-cell .portrait:focus-visible { outline: 2px solid var(--gold-strong); outline-offset: 2px; }
 .char-name { margin-top: 4px; font-size: 10.5px; color: var(--mute); text-align: center; line-height: 1.2; max-width: 72px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -620,7 +620,7 @@ code, kbd { background: #2a2c32; border-radius: 4px; padding: 0 5px; font-family
 .portrait .b-path img { width: 14px; height: 14px; }
 .portrait .b-path:hover, .portrait .b-path[aria-expanded="true"] { transform: scale(1.1); box-shadow: 0 0 0 3px #d9b66e33; }
 .portrait .b-path:focus-visible { outline: 2px solid var(--gold); outline-offset: 1px; }
-/* The path badge takes the top-right corner, so a Trailblazer's warning moves to the top-left. */
+/* The path badge takes the top-right corner, so the warning moves to the top-left. */
 .portrait:has(.b-path) .b-w { right: auto; left: -5px; }
 .portrait.has-cone:has(.b-path):has(.b-w) .b-up { top: 12px; }
 .path-menu { position: fixed; z-index: 1000; list-style: none; margin: 0; padding: 4px; width: 210px; background: #0d0e10; box-shadow: 0 10px 30px #000a; animation: path-menu-in 140ms ease-out; }
@@ -628,6 +628,7 @@ code, kbd { background: #2a2c32; border-radius: 4px; padding: 0 5px; font-family
 @media (prefers-reduced-motion: reduce) { .path-menu { animation: none; } }
 .path-opt { display: flex; align-items: center; gap: 8px; padding: 6px 8px; border-radius: 6px; font-size: 13px; cursor: pointer; }
 .path-opt img { width: 18px; height: 18px; }
+.path-opt span { white-space: nowrap; }
 .path-opt small { margin-left: auto; color: var(--faint); font-size: 11px; text-align: right; }
 .path-opt:hover, .path-opt:focus-visible { background: var(--panel-2); outline: none; }
 .path-opt.on { background: #d9b66e22; color: var(--gold); }

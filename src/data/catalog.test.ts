@@ -1,4 +1,4 @@
-import { mapCharacter, mergeCatalog, type RawSrrCharacter } from './catalog'
+import { catalog, mapCharacter, mergeCatalog, type RawSrrCharacter } from './catalog'
 import type { Character } from './types'
 
 const base: RawSrrCharacter = { id: '1310', name: 'Firefly', rarity: 5, path: 'Warrior', element: 'Fire', icon: 'icon/character/1310.png' }
@@ -20,6 +20,10 @@ test('Thunder element becomes Lightning', () => {
   expect(mapCharacter({ ...base, element: 'Thunder' }).element).toBe('Lightning')
 })
 
+test('March 7th gets a path suffix too', () => {
+  expect(mapCharacter({ ...base, id: '1224', name: 'March 7th', path: 'Rogue' }).name).toBe('March 7th (The Hunt)')
+  expect(['1001', '1224'].map(id => catalog.get(id)?.name)).toEqual(['March 7th (Preservation)', 'March 7th (The Hunt)'])
+})
 test('Trailblazer nickname gets path suffix', () => {
   expect(mapCharacter({ ...base, id: '8001', name: '{NICKNAME}', path: 'Warrior' }).name).toBe('Trailblazer (Destruction)')
 })

@@ -41,7 +41,7 @@ export function readSwaps(raw: unknown): StageSwaps | undefined {
   })]))
 }
 
-/** Same swaps with one character's id changed (a new friend pick, a Trailblazer path, a preview id). */
+/** Same swaps with one character's id changed (a new friend pick, another path of the character, a preview id). */
 export function renameInSwaps(swaps: StageSwaps | undefined, rename: (id: string) => string): StageSwaps | undefined {
   const r = (id: string | null) => (id === null ? null : rename(id))
   return swaps && Object.fromEntries(Object.entries(swaps).map(([k, list]) => [k, list.map(s => ({ ...s, out: r(s.out), in: r(s.in) }))]))

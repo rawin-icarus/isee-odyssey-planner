@@ -1,4 +1,6 @@
 import { useEffect } from 'react'
+import { catalog } from '../data/catalog'
+import { countCharacters } from '../data/multiPath'
 import { diffOwned } from '../import/hoyolab'
 import { mergeOwned } from '../import/parseImport'
 import { mergeCones, sameCone, type ConeMap } from '../plan/cones'
@@ -18,10 +20,10 @@ function describe(owned: OwnedMap, incoming: OwnedMap, cones: ConeMap, incomingC
   const { added, removed } = diffOwned(owned, incoming)
   const changed = Object.entries(incoming).filter(([id, e]) => id in owned && e !== null && owned[id] !== e).length
   const conesChanged = incomingCones ? Object.keys(incoming).filter(id => id in owned && !sameCone(cones[id], incomingCones[id])).length : 0
-  const have = Object.keys(owned).length
+  const have = countCharacters(Object.keys(owned), catalog)
   const extra = removed.length ? `${removed.length} not in the link` : ''
   const same = !added.length && !changed && !conesChanged
-  const total = Object.keys(incoming).length
+  const total = countCharacters(Object.keys(incoming), catalog)
   return {
     removed: removed.length, same, have, total,
     title: same ? `This device already has all of these${extra && `, plus ${extra}`}.`

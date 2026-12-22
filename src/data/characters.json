@@ -1,7 +1,7 @@
 [
   {
     "id": "1001",
-    "name": "March 7th",
+    "name": "March 7th (Preservation)",
     "rarity": 4,
     "path": "Preservation",
     "element": "Ice",
@@ -353,7 +353,7 @@
   },
   {
     "id": "1224",
-    "name": "March 7th",
+    "name": "March 7th (The Hunt)",
     "rarity": 4,
     "path": "The Hunt",
     "element": "Imaginary",

@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { allCharacters } from '../data/catalog'
+import { MULTI_PATH, countCharacters, multiPathName, ownedPaths, pathsOf } from '../data/multiPath'
 import type { Character } from '../data/types'
 import { charsLink } from '../plan/charsLink'
 import type { Cone, ConeMap } from '../plan/cones'
@@ -7,6 +8,7 @@ import { loadEidolonMemory, rememberEidolon, saveEidolonMemory, type OwnedMap } 
 import Filters, { applyFilter, noFilter } from './Filters'
 import ImportBox from './ImportBox'
 import ConePicker from './roster/ConePicker'
+import PathMenu from './roster/PathMenu'
 import Portrait, { portraitLabel } from './Portrait'
 import { useToast } from './Toast'
 import { useModal } from './useModal'
@@ -19,9 +21,23 @@ export default function MyCharacters({ owned, setOwned, cones = {}, onCone = () 
   const overlay = useModal()
   const [filter, setFilter] = useState(noFilter)
   // Upcoming characters only live in the roster's Upcoming row: they can't be owned before their patch.
-  const list = useMemo(() => applyFilter(characters.filter(c => !c.preview), filter).sort(byRarityThenName), [characters, filter])
+  const catalog = useMemo(() => new Map(characters.map(c => [c.id, c])), [characters])
   const own = owned ?? {}
-  const count = Object.keys(own).length
+  const count = countCharacters(Object.keys(own), catalog)
+  /** Paths picked in the badge menus: they only choose which Eidolon and light cone you see here. */
+  const [pathPicks, setPathPicks] = useState<string[]>([])
+  // One card per character, with every path it can switch to. Both Trailblazer genders until one is ticked.
+  const cards = characters.filter(c => !c.preview && !multiPathName(c)).map(c => [c])
+  for (const name of MULTI_PATH) {
+    const mine = ownedPaths(new Set(Object.keys(own)), catalog, name)
+    const all = mine.length ? [mine] : characters.filter(c => multiPathName(c) === name).map(c => pathsOf(catalog, c))
+    cards.push(...all.filter((paths, i) => paths.length && all.findIndex(p => p[0] === paths[0]) === i))
+  }
+  const list = cards.flatMap(paths => {
+    const hits = applyFilter(paths, filter)
+    const c = hits.find(p => pathPicks.includes(p.id)) ?? hits.find(p => p.id in own) ?? hits[0]
+    return c ? [{ c, paths }] : []
+  }).sort((a, b) => byRarityThenName(a.c, b.c))
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose() }
@@ -33,12 +49,17 @@ export default function MyCharacters({ owned, setOwned, cones = {}, onCone = () 
   const latest = useRef(own)
   latest.current = own
   const commit = (next: OwnedMap) => { latest.current = next; setOwned(next) }
-  const toggle = (id: string) => {
+  /** Ticks or unticks the character: every path (and both Trailblazer genders) goes, and every known Eidolon comes back. */
+  const toggle = (c: Character, paths: Character[]) => {
     const next = { ...latest.current }
-    if (id in next) {
+    const name = multiPathName(c)
+    const ticked = Object.keys(next).filter(id => id === c.id || (name && multiPathName(catalog.get(id)) === name))
+    const memory = loadEidolonMemory()
+    for (const id of ticked) {
       rememberEidolon(id, next[id])
       delete next[id]
-    } else next[id] = loadEidolonMemory()[id] ?? null
+    }
+    if (!ticked.length) for (const p of paths) if (p === c || p.id in memory) next[p.id] = memory[p.id] ?? null
     commit(next)
   }
   const [confirmClear, setConfirmClear] = useState(false)
@@ -98,24 +119,27 @@ export default function MyCharacters({ owned, setOwned, cones = {}, onCone = () 
         <ImportBox owned={owned} setOwned={setOwned} cones={cones} />
         <Filters value={filter} onChange={setFilter} />
         <div className="char-grid">
-          {list.map(c => {
-            const lit = c.id in own
-            const press = () => toggle(c.id)
+          {list.map(({ c, paths }) => {
+            const lit = paths.some(p => p.id in own)
+            const press = () => toggle(c, paths)
+            const name = multiPathName(c)
+            // Two Trailblazer cards are only there to choose from.
+            const gender = name === 'Trailblazer' && !lit ? (Number(c.id) % 2 ? 'male' : 'female') : undefined
             return (
-            <div key={c.id} className="char-cell">
+            <div key={paths[0].id} className="char-cell">
               <Portrait
                 id={c.id} char={c} size={48}
                 role="button" tabIndex={0}
                 aria-pressed={lit}
-                aria-label={portraitLabel(c.id, c, [lit ? 'owned' : undefined])}
+                aria-label={portraitLabel(c.id, c, [gender, lit ? 'owned' : undefined])}
                 className={lit ? 'owned' : 'not-owned'}
                 cone={lit ? cones[c.id] : undefined}
                 conePicker={lit ? <ConePicker name={c.name} path={c.path} value={cones[c.id]} onChange={cone => onCone(c.id, cone)}
                   eidolon={{ value: own[c.id], onChange: e => setEidolon(c.id, e), askUnknown: true }} /> : undefined}
                 onClick={press}
                 onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); press() } }}
-              />
-              <span className="char-name">{c.name}</span>
+              >{name && <PathMenu current={c.id} paths={paths} catalog={catalog} onPick={to => setPathPicks(all => [...all.filter(x => !paths.some(p => p.id === x)), to])} />}</Portrait>
+              <span className="char-name">{name ?? c.name}{gender && (gender === 'male' ? ' ♂\uFE0E' : ' ♀\uFE0E')}</span>
             </div>
             )
           })}

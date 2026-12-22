@@ -1,9 +1,9 @@
 import type { Catalog, Period } from '../data/types'
-import { canAddToRoster, canSetFriend, layoutOf, rosterCount } from '../rules/roster'
+import { canAddToRoster, canSetFriend, layoutOf, rosterCount, rosterMembers } from '../rules/roster'
 import { emptyTeams, firstEmpty, packTeams, rosterFromTeams, teamOf, teamShape, type SpotRef, type Teams } from '../rules/teams'
 import { OK, fail, type Result } from '../rules/result'
 import { canPlace } from '../rules/eligibility'
-import { isTrailblazer, releasedPaths } from '../data/trailblazer'
+import { multiPathName, pathsOf } from '../data/multiPath'
 import { readBans, type Bans } from './bans'
 import { pickCones, readCones, withCone, type Cone, type ConeMap } from './cones'
 import { applySwaps, cleanSwaps, readSwaps, renameInSwaps, setPlace, type StageSwap, type StageSwaps } from './swaps'
@@ -185,7 +185,7 @@ export type PlanAction =
   | { type: 'swapTeams'; from: string; to: string }
   | { type: 'swapSlots'; from: SlotRef; to: SlotRef }
   | { type: 'resetStage'; stageId: string }
-  | { type: 'setTrailblazerPath'; to: string }
+  | { type: 'setPath'; to: string }
   | { type: 'setBans'; bans: Bans }
   | { type: 'replace'; plan: Plan }
 
@@ -393,13 +393,14 @@ function reduceInner(ctx: PlanCtx) {
       }
       case 'setNote':
         return { ...plan, notes: { ...plan.notes, [action.stageId]: action.text.slice(0, NOTE_MAX) } }
-      case 'setTrailblazerPath': {
-        // Swaps your own Trailblazer for another released path in the same spot, so its stages keep it.
-        const from = plan.roster.find(id => isTrailblazer(catalog.get(id)))
-        const at = from ? teamOf(plan.teams, from) : null
+      case 'setPath': {
+        // Swaps your own Trailblazer or March 7th for another released path in the same spot, so its stages keep it.
         const to = catalog.get(action.to)
-        if (!from || !at || !to || from === to.id || !owned.has(to.id) || !canPlace(to.id, period, catalog).ok) return plan
-        if (!releasedPaths(catalog, Number(to.id) % 2 === 1).some(c => c.id === to.id)) return plan
+        const from = to && multiPathName(to) && plan.roster.find(id => multiPathName(catalog.get(id)) === multiPathName(to))
+        const at = from ? teamOf(plan.teams, from) : null
+        // An old plan can already hold both paths.
+        if (!to || !from || !at || rosterMembers(plan).includes(to.id)) return plan
+        if (!owned.has(to.id) || !canPlace(to.id, period, catalog).ok || !pathsOf(catalog, to).includes(to)) return plan
         return withTeams({ ...plan, stageSwaps: renameInSwaps(plan.stageSwaps, x => (x === from ? to.id : x)) }, setSpot(plan.teams, at, to.id))
       }
       case 'setBans':

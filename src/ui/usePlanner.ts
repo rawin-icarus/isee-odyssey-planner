@@ -7,7 +7,7 @@ import { CUSTOM_ID, bansOf, withBans } from '../plan/bans'
 import { renameCones, withCone, type Cone, type ConeMap } from '../plan/cones'
 import { ALIASES, aliasesFor, migrateAliases, type Aliases } from '../plan/aliases'
 import { readShareHash } from '../plan/share'
-import { withTrailblazers } from '../data/trailblazer'
+import { withAllPaths } from '../data/multiPath'
 import { loadCones, loadCustomPlan, loadOwned, loadPlan, ownedSet, rememberEidolon, saveCones, saveOwned, savePlan, type OwnedMap } from '../plan/storage'
 import { withPreview } from '../data/preview'
 import { findProblems } from '../rules/problems'
@@ -83,7 +83,7 @@ export function usePlanner(periods: Period[] = defaultPeriods, catalog: Catalog 
 
   const box = shared && theirBox ? theirBox : owned
   // Preview characters are added here, never stored: everyone can plan with them until their patch.
-  const owned$ = useMemo(() => withTrailblazers(withPreview(ownedSet(box), catalog), catalog), [box, catalog])
+  const owned$ = useMemo(() => withAllPaths(withPreview(ownedSet(box), catalog), catalog), [box, catalog])
   const plan = shared ?? ownPlan
   // A custom plan brings its own bans: everything below reads them from the period as usual.
   const period = useMemo(() => withBans(basePeriod, plan.bans), [basePeriod, plan.bans])

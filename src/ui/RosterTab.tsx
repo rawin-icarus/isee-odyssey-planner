@@ -8,12 +8,12 @@ import type { Cone, ConeMap } from '../plan/cones'
 import { canAddToTeam, canSwapIntoTeam, canUseOwnCopy, type Plan, type PlanAction } from '../plan/plan'
 import { loadHideAssigned, loadHideBanned, loadRosterView, saveHideAssigned, saveHideBanned, saveRosterView, type HideBannedList, type OwnedMap, type RosterView } from '../plan/storage'
 import { eligibility } from '../rules/eligibility'
-import { canSetFriend, layoutOf, rosterCount } from '../rules/roster'
+import { canSetFriend, layoutOf, onlyOne, rosterCount } from '../rules/roster'
 import { teamOf } from '../rules/teams'
 import TeamBoxes from './roster/TeamBoxes'
 import EnemyStrip from './roster/EnemyStrip'
 import PathMenu from './roster/PathMenu'
-import { isTrailblazer, releasedPaths, tbIsMale } from '../data/trailblazer'
+import { MULTI_PATH, multiPathName, ownedPaths } from '../data/multiPath'
 import { fitBoxHeight } from './roster/fit'
 import { ROSTER_GRID_DROP, gridDragId, rosterDragNames, rosterDropAction, type RosterDrag } from './roster/dnd'
 import { dragAnnouncements } from './dragAnnouncements'
@@ -115,27 +115,41 @@ export default function RosterTab({ period, catalog, allCharacters, plan, dispat
   const trials = period.trials.map(id => catalog.get(id)).filter((c): c is Character => !!c)
   // Preview characters (before their patch) get their own Upcoming row, always shown like the trials.
   const upcoming = allCharacters.filter(c => c.preview).sort((a, b) => a.preview!.localeCompare(b.preview!, undefined, { numeric: true }))
-  // Trailblazer: one card for every path. It shows the placed one, else the path picked in its menu
+  // Trailblazer and March 7th: one card for every path. It shows the placed one, else the path picked in its menu
   // (unless it is banned and "Hide banned" is on), else the one you imported (if not banned), else the first path that isn't banned.
-  const [tbPick, setTbPick] = useState<string | null>(null)
-  const tbPaths = useMemo(() => {
-    const male = tbIsMale(ownedIds, catalog)
-    return male === null ? [] : releasedPaths(catalog, male)
-  }, [ownedIds, catalog])
+  // Before placing, a filter picks among the paths that match it.
+  const [pathPicks, setPathPicks] = useState<string[]>([])
   const okPath = (c: Character) => eligibility(c.id, period, catalog).ok
-  const tbOf = (id: string | null | undefined) => tbPaths.find(c => c.id === id)?.id ?? null
-  const tbPlaced = tbOf(plan.roster.find(id => isTrailblazer(catalog.get(id))))
-  const tbShown = tbPlaced ?? (tbPaths.find(c => c.id === tbPick && (okPath(c) || (period.status === 'custom' && !hideBanned.mine))) ?? tbPaths.find(c => c.id in owned && okPath(c)) ?? tbPaths.find(okPath) ?? tbPaths[0])?.id ?? null
-  const pickPath = (id: string) => (tbPlaced ? dispatch({ type: 'setTrailblazerPath', to: id }) : setTbPick(id))
-  const pathMenu = (id: string) => (tbPaths.some(c => c.id === id)
-    ? <PathMenu current={id} paths={tbPaths} catalog={catalog} period={period} onPick={pickPath} /> : null)
+  const pathCards = MULTI_PATH.flatMap(name => {
+    const paths = ownedPaths(ownedIds, catalog, name)
+    if (!paths.length) return []
+    const inRoster = plan.roster.find(id => multiPathName(catalog.get(id)) === name)
+    const placed = paths.find(c => c.id === inRoster)?.id
+    const hits = applyFilter(paths, filter)
+    const from = hits.length ? hits : paths
+    const shown = placed ?? (from.find(c => pathPicks.includes(c.id) && (okPath(c) || (period.status === 'custom' && !hideBanned.mine)))
+      ?? from.find(c => c.id in owned && okPath(c)) ?? from.find(okPath) ?? from[0]).id
+    return [{ paths, placed, shown }]
+  })
+  const pathMenu = (id: string) => {
+    const card = pathCards.find(p => p.paths.some(c => c.id === id))
+    if (!card) return null
+    const pick = (to: string) => {
+      if (!card.placed) { setPathPicks(all => [...all.filter(x => !card.paths.some(c => c.id === x)), to]); return }
+      // An old plan can hold two paths of one character.
+      if (plan.roster.includes(to) || plan.friend === to) { toast(onlyOne(multiPathName(catalog.get(to))!)); return }
+      dispatch({ type: 'setPath', to })
+    }
+    return <PathMenu current={id} paths={card.paths} catalog={catalog} period={period} onPick={pick} />
+  }
+  const shownPaths = pathCards.map(p => p.shown).join()
 
   const mine = useMemo(
     () => applyFilter([...ownedIds].map(id => catalog.get(id))
-      .filter((c): c is Character => !!c && !c.preview && (!isTrailblazer(c) || c.id === tbShown)), filter)
+      .filter((c): c is Character => !!c && !c.preview && (!multiPathName(c) || shownPaths.split(',').includes(c.id))), filter)
       .filter(notHidden('mine'))
       .filter(c => !hideAssigned || !(plan.roster.includes(c.id) || plan.friend === c.id)).sort(byRarityThenName),
-    [ownedIds, period, catalog, filter, hideBanned.mine, hideAssigned, plan.roster, plan.friend, tbShown])
+    [ownedIds, period, catalog, filter, hideBanned.mine, hideAssigned, plan.roster, plan.friend, shownPaths])
 
   // In the roster but neither a trial nor owned (a saved shared plan, a re-import, removed data): show them so they can be taken out.
   // One legend line per patch that has preview characters (e.g. 4.8 and 5.0).
@@ -239,7 +253,7 @@ export default function RosterTab({ period, catalog, allCharacters, plan, dispat
   const teamsCol = (
       <div className="roster-teams" key="teams">
       <TeamBoxes plan={plan} period={period} catalog={catalog} owned={owned}
-        badge={id => (id === tbPlaced && id !== plan.friend ? pathMenu(id) : null)}
+        badge={id => (id !== plan.friend && pathCards.some(p => p.placed === id) ? pathMenu(id) : null)}
         notOwned={id => id !== plan.friend && !period.trials.includes(id) && !ownedIds.has(id)}
         cones={cones} onCone={onCone} onEidolon={onEidolon}
         onFriendEidolon={eidolon => dispatch({ type: 'setFriendEidolon', eidolon })}

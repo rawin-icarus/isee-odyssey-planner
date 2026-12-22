@@ -1,4 +1,4 @@
-import { tbIsMale } from '../data/trailblazer'
+import { tbIsMale } from '../data/multiPath'
 import type { Catalog } from '../data/types'
 import { renameCones } from './cones'
 import { rosterFromTeams } from '../rules/teams'

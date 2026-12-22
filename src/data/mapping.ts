@@ -1,3 +1,4 @@
+import { MULTI_PATH } from './multiPath'
 import type { Character, Element, Path } from './types'
 
 export interface RawSrrCharacter {
@@ -22,7 +23,8 @@ export function mapCharacter(raw: RawSrrCharacter): Character {
   if (!path) throw new Error(`Unknown path: ${raw.path}`)
   const element = ELEMENT_MAP[raw.element]
   if (!element) throw new Error(`Unknown element: ${raw.element}`)
-  const name = raw.name === '{NICKNAME}' ? `Trailblazer (${path})` : raw.name
+  const base = raw.name === '{NICKNAME}' ? 'Trailblazer' : raw.name
+  const name = MULTI_PATH.includes(base) ? `${base} (${path})` : base
   return { id: raw.id, name, rarity: raw.rarity === 4 ? 4 : 5, path, element, icon: `/icons/characters/${raw.id}.png` }
 }
 

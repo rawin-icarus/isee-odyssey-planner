@@ -102,9 +102,9 @@ test('done closes', async () => {
   expect(onClose).toHaveBeenCalled()
 })
 
-function Live({ initial }: { initial: OwnedMap }) {
+function Live({ initial, onChange }: { initial: OwnedMap; onChange?: (o: OwnedMap) => void }) {
   const [owned, setOwned] = useState<OwnedMap>(initial)
-  return <MyCharacters owned={owned} setOwned={setOwned} onClose={() => {}} />
+  return <MyCharacters owned={owned} setOwned={o => { setOwned(o); onChange?.(o) }} onClose={() => {}} />
 }
 
 test('re-ticking a character brings its Eidolon back, even after a reload', async () => {
@@ -179,4 +179,81 @@ test('Escape on an Eidolon badge closes its menu first, then the window', async 
   badge.focus()
   await user.keyboard('{Escape}')
   expect(onClose).toHaveBeenCalledOnce()
+})
+
+const march = () => screen.getAllByRole('button', { name: /^March 7th \(/ })
+const tb = () => screen.getAllByRole('button', { name: /^Trailblazer \(/ })
+const pickPath = async (user: ReturnType<typeof userEvent.setup>, who: string, path: RegExp) => {
+  await user.click(screen.getByRole('button', { name: `Change ${who} path` }))
+  await user.click(screen.getByRole('option', { name: path }))
+}
+function live(initial: OwnedMap) {
+  localStorage.clear()
+  let now = initial
+  render(<Live initial={initial} onChange={o => { now = o }} />)
+  return { user: userEvent.setup(), owned: () => now }
+}
+
+test('one March 7th card, counted once; its badge shows each path\'s own Eidolon', async () => {
+  const { user, owned } = live({ '1001': 6, '1224': 2 })
+  expect(march()).toHaveLength(1)
+  expect(screen.getByText('March 7th')).toBeInTheDocument()
+  expect(screen.getByText(/^1 owned/)).toBeInTheDocument()
+  expect(screen.getByRole('button', { name: 'Change Eidolon: E6' })).toBeInTheDocument()
+  await pickPath(user, 'March 7th', /^The Hunt · Imaginary$/)
+  expect(screen.getByRole('button', { name: 'Change Eidolon: E2' })).toBeInTheDocument()
+  expect(owned()).toEqual({ '1001': 6, '1224': 2 })
+})
+test('an Eidolon can be set for a path the import did not bring', async () => {
+  const { user, owned } = live({ '1001': 6 })
+  await pickPath(user, 'March 7th', /^The Hunt/)
+  await user.click(screen.getByRole('button', { name: 'Set the Eidolon' }))
+  await user.click(screen.getByRole('button', { name: 'E3' }))
+  expect(owned()).toEqual({ '1001': 6, '1224': 3 })
+})
+test('unticking takes every path out, and ticking again brings every Eidolon back', async () => {
+  const { user, owned } = live({ '1001': 6, '1224': 2, '1310': 0 })
+  await user.click(march()[0])
+  expect(owned()).toEqual({ '1310': 0 })
+  await user.click(march()[0])
+  expect(owned()).toEqual({ '1001': 6, '1224': 2, '1310': 0 })
+})
+test('a filter finds a character by any path and shows that path', async () => {
+  const { user } = live({ '1001': 6 })
+  await user.click(screen.getByRole('button', { name: 'Filter The Hunt' }))
+  expect(march()).toHaveLength(1)
+  expect(march()[0]).toHaveAccessibleName(/^March 7th \(The Hunt\)/)
+  await user.click(screen.getByRole('button', { name: 'Filter Fire' }))
+  expect(screen.queryByRole('button', { name: /^March 7th/ })).toBeNull()
+})
+test('Trailblazer: two cards until you tick yours, then one', async () => {
+  const { user, owned } = live({})
+  expect(screen.getByText(/^Trailblazer ♂/)).toBeInTheDocument()
+  expect(tb().map(el => el.getAttribute('aria-label'))).toEqual([expect.stringContaining(' · male'), expect.stringContaining(' · female')])
+  await user.click(tb()[1])
+  expect(owned()).toEqual({ '8002': null })
+  expect(tb()).toHaveLength(1)
+  expect(screen.getByText('Trailblazer')).toBeInTheDocument()
+  await user.click(tb()[0])
+  expect(tb()).toHaveLength(2)
+})
+test('owning both Trailblazer genders: one card, and one click unticks both', async () => {
+  const { user, owned } = live({ '8001': 0, '8004': 1 })
+  expect(tb()).toHaveLength(1)
+  expect(screen.getByText(/^1 owned/)).toBeInTheDocument()
+  await user.click(tb()[0])
+  expect(owned()).toEqual({})
+})
+
+test('Replace keeps the Eidolon and light cone of a path the file leaves out', async () => {
+  const setOwned = vi.fn()
+  const cones = { '1224': { id: '21004', s: 5 }, '8008': { id: '21004', s: 1 }, '1005': { id: '21004', s: 2 } }
+  render(<MyCharacters owned={{ '1001': 5, '1224': 2, '1005': 0 }} setOwned={setOwned} cones={cones} onClose={() => {}} />)
+  const user = userEvent.setup()
+  const file = [{ id: 1001, rank: 6, equip: { id: 23025, rank: 1 } }, { id: 8002, rank: 6 }].map(a => ({ equip: {}, ...a }))
+  await pasteImport(user, JSON.stringify({ retcode: 0, data: { avatar_list: file } }))
+  expect(screen.getByText(/\+1 added, −1 removed/)).toBeInTheDocument() // Kafka goes, The Hunt stays.
+  await user.click(screen.getByRole('button', { name: 'Replace' }))
+  expect(setOwned).toHaveBeenCalledWith({ '1001': 6, '1224': 2, '8002': 6 },
+    { '1001': { id: '23025', s: 1 }, '1224': { id: '21004', s: 5 }, '8008': { id: '21004', s: 1 } })
 })

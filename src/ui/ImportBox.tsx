@@ -1,9 +1,10 @@
 import { useRef, useState } from 'react'
 import { catalog as defaultCatalog } from '../data/catalog'
+import { isOtherPath } from '../data/multiPath'
 import type { Catalog } from '../data/types'
 import { diffOwned } from '../import/hoyolab'
 import { mergeOwned, parseImport } from '../import/parseImport'
-import { mergeCones, type ConeMap } from '../plan/cones'
+import { mergeCones, pickCones, type ConeMap } from '../plan/cones'
 import { CHARS_BROKEN, readChars } from '../plan/charsLink'
 import type { OwnedMap } from '../plan/storage'
 import { CharsOffer } from './CharsOffer'
@@ -35,13 +36,17 @@ export default function ImportBox({ owned, setOwned, cones = {}, catalog = defau
     const r = parseImport(text, catalog)
     if (!r.ok) { setError(r.error); setPending(null); return }
     setError(null)
-    const { added, removed } = diffOwned(owned ?? {}, r.owned)
+    // HoYoLAB lists only the path in use: what you set for the character's other paths stays.
+    const other = (id: string) => isOtherPath(id, r.owned, catalog)
+    const next = { ...Object.fromEntries(Object.entries(owned ?? {}).filter(([id]) => other(id))), ...r.owned }
+    const nextCones = r.cones && { ...pickCones(cones, other), ...r.cones }
+    const { added, removed } = diffOwned(owned ?? {}, next)
     const unknown = r.unknownIds.length ? ` ${r.unknownIds.length} not recognised (newer than our data).` : ''
     const missing = r.maybePartial ? removed.length : 0
     const question = missing
       ? `This scan is missing ${missing} character${missing === 1 ? '' : 's'} you have ticked. +${added.length} new.`
       : `Replace your owned list? +${added.length} added, −${removed.length} removed.`
-    setPending({ owned: r.owned, cones: r.cones, text: question + (r.cones ? ' Light cones are updated too.' : '') + unknown, missing })
+    setPending({ owned: next, cones: nextCones, text: question + (r.cones ? ' Light cones are updated too.' : '') + unknown, missing })
   }
   const finish = (next: OwnedMap, nextCones?: ConeMap) => { setOwned(next, ...(nextCones ? [nextCones] : [])); setPending(null); setLink(null); setDone('Imported.') }
   const readFile = async (f: File | undefined) => { if (f) handle(await f.text()) }

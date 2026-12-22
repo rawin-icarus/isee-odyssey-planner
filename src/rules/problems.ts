@@ -1,11 +1,11 @@
 import type { Catalog, Period } from '../data/types'
 import type { Plan } from '../plan/plan'
 import { eligibility } from './eligibility'
-import { isTrailblazer } from '../data/trailblazer'
-import { ONE_TRAILBLAZER, layoutOf, notOutMessage, rosterCount, rosterMembers } from './roster'
+import { MULTI_PATH, multiPathName } from '../data/multiPath'
+import { layoutOf, notOutMessage, onlyOne, rosterCount, rosterMembers } from './roster'
 import { timesUsed } from './stages'
 
-export type ProblemKind = 'unknown' | 'banned' | 'overUse' | 'notInRoster' | 'rosterOver' | 'notOwned' | 'notOut' | 'twoTrailblazers'
+export type ProblemKind = 'unknown' | 'banned' | 'overUse' | 'notInRoster' | 'rosterOver' | 'notOwned' | 'notOut' | 'twoPaths'
 export interface Problem { kind: ProblemKind; charId?: string; stageId?: string; message: string }
 
 /** Pure: reports what breaks the current rules. Never changes the plan. */
@@ -28,8 +28,8 @@ export function findProblems(plan: Plan, period: Period, catalog: Catalog, owned
   }
   const friend = plan.friend ? catalog.get(plan.friend) : undefined
   if (friend?.preview) out.push({ kind: 'notOut', charId: friend.id, message: notOutMessage(friend.name, friend.preview) })
-  for (const id of members.filter(id => isTrailblazer(catalog.get(id))).slice(1)) {
-    out.push({ kind: 'twoTrailblazers', charId: id, message: ONE_TRAILBLAZER })
+  for (const name of MULTI_PATH) {
+    for (const id of members.filter(id => multiPathName(catalog.get(id)) === name).slice(1)) out.push({ kind: 'twoPaths', charId: id, message: onlyOne(name) })
   }
   const count = rosterCount(plan, period)
   if (count > layout.roster) out.push({ kind: 'rosterOver', message: `Roster has ${count} (max ${layout.roster})` })

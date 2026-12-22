@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { charsLink } from '../plan/charsLink'
 import type { OwnedMap } from '../plan/storage'
 import App from './App'
+import { CharsOffer } from './CharsOffer'
 import MyCharacters from './MyCharacters'
 
 // Kafka 1005, Firefly 1310
@@ -16,6 +17,11 @@ function open(link: OwnedMap, mine?: OwnedMap) {
 }
 const button = (name: string) => screen.getByRole('button', { name })
 const names = () => screen.getAllByRole('dialog').map(d => d.getAttribute('aria-labelledby'))
+
+test('the paths of one character count as one', () => {
+  render(<CharsOffer owned={null} incoming={{ '1001': 6, '1224': 2, '1310': 0 }} unknown={0} onSave={() => {}} onCancel={() => {}} />)
+  expect(screen.getByText('Add these 2 characters to this device?')).toBeInTheDocument()
+})
 
 test('empty device: one add button, nothing saved before it', async () => {
   const user = open({ [KAFKA]: 0, [FF]: null })
