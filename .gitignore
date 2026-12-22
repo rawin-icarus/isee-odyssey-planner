@@ -1,6 +1,7 @@
 .superpowers/
 node_modules
 dist
+test-results/
 *.local
 .dev.vars
 .wrangler/

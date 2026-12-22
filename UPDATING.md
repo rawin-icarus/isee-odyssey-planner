@@ -109,3 +109,17 @@ The footer's "Send feedback" link opens a form. Each message is emailed to you (
 Returning players see a small "What's new" card once, until they close it. First-time visitors don't.
 
 To announce something: edit the text in `src/ui/WhatsNew.tsx` and change `NEWS_ID` to today's date (add a letter for a second one on the same day, like `2026-12-19b`).
+
+## 8. Safari smoke test
+
+Checks the main steps in WebKit (Safari's engine) at iPhone size: import characters, build a team, put it on a stage, open a share link, and text boxes big enough that Safari doesn't zoom in. Run it after bigger changes, before pushing:
+
+```bash
+npm run test:safari
+```
+
+- It isn't part of `npm test` or `npm run build`, so deploys never run it.
+- First time on a PC, or after updating Playwright: `npx playwright install webkit`.
+- When a test fails, a picture of the page is in `test-results/`.
+- It doesn't try dragging, and WebKit on Windows is close to Safari but not the same: check big changes on a real iPhone too.
+- The import data in `e2e/smoke.spec.ts` is made up. Never put a real HoYoLAB response there: the repo is public.

@@ -10,7 +10,7 @@ export default defineConfig({
     environment: 'jsdom',
     globals: true,
     setupFiles: ['src/test/setup.ts'],
-    // .claude/worktrees holds other checkouts of this repo.
-    exclude: ['**/node_modules/**', '.claude/**'],
+    // .claude/worktrees holds other checkouts of this repo. e2e is Playwright (npm run test:safari).
+    exclude: ['**/node_modules/**', '.claude/**', 'e2e/**'],
   },
 })

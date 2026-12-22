@@ -17,6 +17,7 @@ Everything runs in your browser. There are no accounts and no server; your plan 
 npm install
 npm run dev        # http://localhost:5173
 npm test           # Vitest
+npm run test:safari   # smoke test in Safari's engine at iPhone size (UPDATING.md section 8)
 npm run build      # type-check + production build into dist/
 npm run data:characters   # refresh characters + icons from StarRailRes
 ```
