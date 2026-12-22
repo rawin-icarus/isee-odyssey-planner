@@ -114,6 +114,11 @@ export function readShareHash(hash: string, periods: Period[]): ShareRead {
   const c = unpack(m[1])
   if (!c) return { status: 'broken' }
   if (!periods.some(p => p.id === c.p)) return { status: 'unknownPeriod' }
-  const d = decodeShare(m[1], periods)
-  return d ? { status: 'ok', ...d } : { status: 'broken' }
+  // Anyone can write a link: one the reader trips over must not take the page down.
+  try {
+    const d = decodeShare(m[1], periods)
+    return d ? { status: 'ok', ...d } : { status: 'broken' }
+  } catch {
+    return { status: 'broken' }
+  }
 }

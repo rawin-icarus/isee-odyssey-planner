@@ -126,3 +126,34 @@ describe('custom bans', () => {
     expect(JSON.parse(localStorage.getItem(CUSTOM)!).roster).toEqual(['1005'])
   })
 })
+
+describe('a preview Trailblazer becomes the one you play', () => {
+  const aliases = { 'pre-tb': { male: '8009', female: '8010' } }
+  const saved = (roster: string[]) => JSON.stringify({ v: 1, periodId: 'p1', difficulty: '4', roster, friend: null, slots: {}, route: {}, notes: {} })
+  const start = () => renderHook(() => usePlanner(periods, catalog, aliases), { wrapper }).result
+  beforeEach(() => { localStorage.clear(); location.hash = '' })
+
+  test.each([['female', '8002', '8010'], ['male', '8001', '8009'], ['none owned', '1310', '8009']])('%s', (_, mine, real) => {
+    localStorage.setItem('iop.owned.v1', JSON.stringify({ [mine]: 2 }))
+    localStorage.setItem('iop.plan.v1.p1', saved(['pre-tb']))
+    localStorage.setItem('iop.cones.v1', JSON.stringify({ 'pre-tb': { id: '23000', s: 1 } }))
+    const r = start()
+    expect(r.current.plan.roster).toEqual([real])
+    expect(r.current.myOwned).toEqual({ [mine]: 2, [real]: null })
+    expect(Object.keys(r.current.myCones)).toEqual([real])
+  })
+
+  test('a shared link follows the sharer, not you', () => {
+    localStorage.setItem('iop.owned.v1', JSON.stringify({ '8001': 0 }))
+    const plan = { ...emptyPlan(periods[0]), roster: ['pre-tb'], teams: [['pre-tb', null, null, null]] }
+    location.hash = '#plan=' + encodePlan(plan, { '8002': 0 })
+    expect(start().current.plan.roster).toEqual(['8010'])
+  })
+
+  test('an old link without their characters follows yours', () => {
+    localStorage.setItem('iop.owned.v1', JSON.stringify({ '8002': 0 }))
+    const plan = { ...emptyPlan(periods[0]), roster: ['pre-tb'], teams: [['pre-tb', null, null, null]] }
+    location.hash = '#plan=' + encodePlan(plan, null)
+    expect(start().current.plan.roster).toEqual(['8010'])
+  })
+})

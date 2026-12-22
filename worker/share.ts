@@ -63,7 +63,9 @@ export function d1Store(db: D1): LinkStore {
       ).bind(code, payload, createdAt, expiresAt).run()
     },
     createdSince: async ms => {
-      const r = await db.prepare('SELECT COUNT(*) AS n FROM links WHERE created_at >= ?').bind(ms).first<{ n: number }>()
+      // Rows are numbered as they are added, so newest - first + 1 is the count for 2 rows read, not one per link.
+      const r = await db.prepare('SELECT (SELECT MAX(rowid) FROM links) - ' +
+        '(SELECT rowid FROM links WHERE created_at >= ? ORDER BY created_at, rowid LIMIT 1) + 1 AS n').bind(ms).first<{ n: number | null }>()
       return r?.n ?? 0
     },
     purge: async now => { await db.prepare('DELETE FROM links WHERE expires_at <= ?').bind(now).run() },

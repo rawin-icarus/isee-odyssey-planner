@@ -124,7 +124,7 @@ export function matchStageTeams(slots: Plan['slots'], teams: Teams): Record<stri
 export function normalizePlan(raw: unknown, period: Period): Plan | null {
   if (!isRecord(raw) || raw.v !== 1 || raw.periodId !== period.id) return null
   const difficulty = typeof raw.difficulty === 'string' ? raw.difficulty : '4'
-  if (!period.difficulties[difficulty]) return null
+  if (!Object.hasOwn(period.difficulties, difficulty)) return null
   if (!isStrArr(raw.roster) || !(raw.friend === null || typeof raw.friend === 'string')) return null
   if (!isRecord(raw.slots) || !isRecord(raw.route) || !isRecord(raw.notes)) return null
   const base = emptyPlan(period, difficulty)

@@ -5,7 +5,7 @@ import type { Catalog, Period } from '../data/types'
 import { planReducer, type Plan, type PlanAction } from '../plan/plan'
 import { CUSTOM_ID, bansOf, withBans } from '../plan/bans'
 import { renameCones, withCone, type Cone, type ConeMap } from '../plan/cones'
-import { ALIASES, migrateAliases } from '../plan/aliases'
+import { ALIASES, aliasesFor, migrateAliases, type Aliases } from '../plan/aliases'
 import { readShareHash } from '../plan/share'
 import { withTrailblazers } from '../data/trailblazer'
 import { loadCones, loadCustomPlan, loadOwned, loadPlan, ownedSet, rememberEidolon, saveCones, saveOwned, savePlan, type OwnedMap } from '../plan/storage'
@@ -20,8 +20,8 @@ export function clearHash() {
 }
 
 /** A saved plan (your real one unless given) with temporary preview ids swapped for real ones (and saved back). */
-function loadOwnPlan(period: Period, owned: OwnedMap | null, aliases: Record<string, string>, saved: Plan = loadPlan(period)) {
-  const m = migrateAliases(saved, owned, aliases)
+function loadOwnPlan(period: Period, owned: OwnedMap | null, catalog: Catalog, aliases: Aliases, saved: Plan = loadPlan(period)) {
+  const m = migrateAliases(saved, owned, aliasesFor(owned, catalog, aliases))
   if (m.changed) {
     savePlan(m.plan)
     if (m.owned) saveOwned(m.owned)
@@ -29,7 +29,7 @@ function loadOwnPlan(period: Period, owned: OwnedMap | null, aliases: Record<str
   return m
 }
 
-export function usePlanner(periods: Period[] = defaultPeriods, catalog: Catalog = defaultCatalog, aliases: Record<string, string> = ALIASES) {
+export function usePlanner(periods: Period[] = defaultPeriods, catalog: Catalog = defaultCatalog, aliases: Aliases = ALIASES) {
   const toast = useToast()
   // Read the share link once, on first render.
   const [initialShare] = useState(() => readShareHash(location.hash, periods))
@@ -37,9 +37,11 @@ export function usePlanner(periods: Period[] = defaultPeriods, catalog: Catalog 
     initialShare.status === 'ok' ? initialShare.plan.periodId : pickDefaultPeriod(periods, todayIso()).id)
   const basePeriod = periods.find(p => p.id === periodId) ?? periods[0]
   const [boot] = useState(() => {
-    const own = loadOwnPlan(basePeriod, loadOwned(), aliases)
-    const link = initialShare.status === 'ok' ? migrateAliases(initialShare.plan, initialShare.owned, aliases) : null
-    return { own, link, linkHasBox: initialShare.status === 'ok' && initialShare.owned !== null }
+    const own = loadOwnPlan(basePeriod, loadOwned(), catalog, aliases)
+    // A link without the sharer's box is checked against yours.
+    const linkAliases = initialShare.status === 'ok' ? aliasesFor(initialShare.owned ?? own.owned, catalog, aliases) : {}
+    const link = initialShare.status === 'ok' ? migrateAliases(initialShare.plan, initialShare.owned, linkAliases) : null
+    return { own, link, linkAliases, linkHasBox: initialShare.status === 'ok' && initialShare.owned !== null }
   })
   const [owned, setOwnedState] = useState<OwnedMap | null>(boot.own.owned)
   const [ownPlan, setOwnPlan] = useState<Plan>(boot.own.plan)
@@ -47,9 +49,9 @@ export function usePlanner(periods: Period[] = defaultPeriods, catalog: Catalog 
   // The sharer's box (owned + Eidolons). Only in memory: your own box is never touched.
   const [theirBox, setTheirBox] = useState<OwnedMap | null>(boot.linkHasBox ? boot.link!.owned : null)
 
-  const [myCones, setMyCones] = useState<ConeMap>(() => renameCones(loadCones(), aliases))
+  const [myCones, setMyCones] = useState<ConeMap>(() => renameCones(loadCones(), aliasesFor(boot.own.owned, catalog, aliases)))
   // The sharer's light cones, in memory only, like their box.
-  const [theirCones, setTheirCones] = useState<ConeMap>(() => (initialShare.status === 'ok' ? renameCones(initialShare.cones, aliases) : {}))
+  const [theirCones, setTheirCones] = useState<ConeMap>(() => (initialShare.status === 'ok' ? renameCones(initialShare.cones, boot.linkAliases) : {}))
 
   useEffect(() => {
     if (initialShare.status === 'broken') toast('This share link is broken or from a newer version.')
@@ -84,17 +86,17 @@ export function usePlanner(periods: Period[] = defaultPeriods, catalog: Catalog 
     clearHash()
     setPeriodIdState(p.id)
     const savedCustom = custom ? loadCustomPlan(p) : null
-    const m = loadOwnPlan(p, owned, aliases, savedCustom ?? undefined)
+    const m = loadOwnPlan(p, owned, catalog, aliases, savedCustom ?? undefined)
     if (m.owned !== owned) setOwnedState(m.owned)
     // First time: a copy of the real plan. It is saved on the first change, so until then it keeps following the real one.
     setOwnPlan(custom && !savedCustom ? { ...m.plan, bans: bansOf(p) } : m.plan)
-  }, [periods, basePeriod, owned, aliases])
+  }, [periods, basePeriod, owned, catalog, aliases])
 
   /** Custom bans only: takes the real plan's teams, stages and notes again and keeps the custom bans. */
   const copyFromBase = useCallback(() => {
     if (shared || !ownPlan.bans) return
-    dispatch({ type: 'replace', plan: { ...loadOwnPlan(basePeriod, owned, aliases).plan, bans: ownPlan.bans } })
-  }, [shared, ownPlan.bans, dispatch, basePeriod, owned, aliases])
+    dispatch({ type: 'replace', plan: { ...loadOwnPlan(basePeriod, owned, catalog, aliases).plan, bans: ownPlan.bans } })
+  }, [shared, ownPlan.bans, dispatch, basePeriod, owned, catalog, aliases])
 
   /** `cones`: also replaces your light cones (an import or a characters link). */
   const setOwned = useCallback((o: OwnedMap, cones?: ConeMap) => {

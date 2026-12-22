@@ -1,6 +1,9 @@
 // @vitest-environment node
+import { readFileSync } from 'node:fs'
+import { DatabaseSync, type SQLInputValue } from 'node:sqlite'
 import LZString from 'lz-string'
-import { handleCreate, handleRedirect, shortCode, type LinkStore } from './share'
+import type { D1 } from './env'
+import { d1Store, handleCreate, handleRedirect, shortCode, type LinkStore } from './share'
 
 const DAY = 86_400_000
 const YEAR = 365 * DAY
@@ -83,4 +86,25 @@ test('shortCode is 8 base62 characters and stable', async () => {
   expect(await shortCode(plan)).toMatch(/^[0-9A-Za-z]{8}$/)
   expect(await shortCode(plan)).toBe(await shortCode(plan))
   expect(await shortCode(plan, 12)).toHaveLength(12)
+})
+
+describe('d1Store.createdSince on the real table', () => {
+  const sqlite = new DatabaseSync(':memory:')
+  sqlite.exec(readFileSync('migrations/0001_links.sql', 'utf8'))
+  const db = { prepare: (sql: string) => ({ bind: (...args: SQLInputValue[]) => ({
+    first: async () => sqlite.prepare(sql).get(...args) ?? null,
+    run: async () => sqlite.prepare(sql).run(...args),
+  }) }) } as unknown as D1
+  const store = d1Store(db)
+
+  it('counts the new links since a time ', async () => {
+    expect(await store.createdSince(0)).toBe(0)
+    for (let i = 1; i <= 5; i++) await store.put(`code${i}`, 'x', i === 1 ? 50 : 1000, i * 10)
+    expect(await store.createdSince(30)).toBe(3)
+    await store.put('code5', 'x', 2000, 60) // copied again: not a new link
+    expect(await store.createdSince(30)).toBe(3)
+    expect(await store.createdSince(51)).toBe(0)
+    await store.purge(50) // an expired link goes
+    expect(await store.createdSince(0)).toBe(4)
+  })
 })

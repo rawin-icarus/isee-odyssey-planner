@@ -143,3 +143,12 @@ test('own copies of trial characters travel in the link', () => {
   const raw = JSON.parse(LZString.decompressFromEncodedURIComponent(encodePlan(fxPlan({ roster: ['robin'] }), null)))
   expect('ot' in raw).toBe(false)
 })
+
+test.each(['constructor', 'toString', '__proto__'])('a crafted difficulty (%s) is a broken link, not a crash', d => {
+  const bad = LZString.compressToEncodedURIComponent(JSON.stringify({ v: 3, p: 'fx', d, r: [], f: null, rt: {}, n: {} }))
+  expect(readShareHash('#plan=' + bad, periods)).toEqual({ status: 'broken' })
+})
+test('a link that makes the reader throw is a broken link', () => {
+  const trap = { ...fx.period, get difficulties(): never { throw new Error('boom') } }
+  expect(readShareHash('#plan=' + encodePlan(full, null), [trap])).toEqual({ status: 'broken' })
+})

@@ -48,7 +48,7 @@ In now (icons from Game8, 17/12/2026):
 1. For 5.0 only: StarRailRes will name the Finality path with its own internal key. `npm run data:characters` stops with `Unknown path: <key>` until you add `<key>: 'Finality'` to `PATH_MAP` in `src/data/mapping.ts`. Also delete `public/icons/paths/Finality.png` first, so the official icon downloads (the script skips files that exist).
 2. Run `npm run data:characters`. Check that the real characters arrived (search their names in `characters.json`, note their IDs).
 3. Delete that patch's `pre-*` entries from `characters.manual.json`, and their `public/icons/characters/pre-*.png` icons.
-4. In `src/plan/aliases.ts`, add each to `ALIASES`, e.g. `'pre-ellen': '<real id>'`. Plans and links made during the preview then load with the real characters, and anyone who had them in a team (not as the friend pick) gets them added to their owned list.
+4. In `src/plan/aliases.ts`, add each to `ALIASES`, e.g. `'pre-ellen': '<real id>'`. Plans and links made during the preview then load with the real characters, and anyone who had them in a team (not as the friend pick) gets them added to their owned list. The Trailblazer has two ids, one per gender (odd = male, even = female), so give both: `'pre-tb-finality': { male: '<odd id>', female: '<even id>' }`.
 5. Run `npm test`, then commit and push. Keep the aliases for good: old links can be opened any time.
 
 ## 3. Enemy icons and weaknesses

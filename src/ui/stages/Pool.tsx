@@ -1,5 +1,5 @@
 import { useDraggable, useDroppable } from '@dnd-kit/core'
-import { useState, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
 import type { Catalog, Character, Period } from '../../data/types'
 import type { Plan } from '../../plan/plan'
 import type { OwnedMap } from '../../plan/storage'
@@ -52,8 +52,10 @@ function TeamRow({ team, label, filled, selected, onTap, picking, current, onPic
     picking: boolean; current: boolean; onPick: (team: number) => void; children: ReactNode }) {
   const data: PoolTeamDrag = { poolTeam: team }
   const { setNodeRef, setActivatorNodeRef, attributes, listeners } = useDraggable({ id: poolTeamDragId(team), data, disabled: !filled })
+  // Enter on the grip is a tap, and so is Space while picking: only a plain Space lifts the team to drag it.
+  const drag = listeners && { ...listeners, onKeyDown: (e: KeyboardEvent) => { if (!picking && e.key !== 'Enter') listeners.onKeyDown?.(e) } }
   return (
-    <div ref={setNodeRef} {...(filled ? listeners : {})} role="group" aria-label={label}
+    <div ref={setNodeRef} {...(filled ? drag : {})} role="group" aria-label={label}
       onClick={picking && filled ? () => onPick(team) : undefined}
       className={`team-row${filled ? ' draggable' : ''}${selected ? ' selected' : ''}${picking && filled ? ' pickable' : ''}${current ? ' current' : ''}`}>
       {children}
@@ -73,6 +75,18 @@ export default function Pool({ period, catalog, plan, owned, problems, selectedT
   const [filter, setFilter] = useState(noFilter)
   const [open, setOpen] = useState(false)
   const { setNodeRef, isOver } = useDroppable({ id: POOL_DROP })
+  // Keyboard and screen readers: opening the picker goes to its teams, closing it goes back to the stage.
+  const rows = useRef<HTMLDivElement>(null)
+  const pickId = pickFor?.stageId
+  useEffect(() => {
+    if (!pickId) return
+    const list = rows.current
+    list?.querySelector('button')?.focus({ preventScroll: true })
+    return () => {
+      const at = document.activeElement
+      if (at === document.body || list?.contains(at)) document.querySelector<HTMLElement>(`[id="stage-${pickId}"] .pick-stage`)?.focus({ preventScroll: true })
+    }
+  }, [pickId])
   const members = rosterMembers(plan)
   const known = members.map(id => catalog.get(id)).filter((c): c is Character => !!c)
   const shown = new Set(applyFilter(known, filter).map(c => c.id))
@@ -92,7 +106,7 @@ export default function Pool({ period, catalog, plan, owned, problems, selectedT
         )}
         <Filters value={filter} onChange={setFilter} placeholder="Search your roster…" />
         {members.length === 0 && <p className="muted">Your roster is empty. Pick characters on the Roster tab first.</p>}
-        <div className="team-rows">
+        <div className="team-rows" ref={rows}>
           {plan.teams.map((box, t) => (
             <TeamRow key={t} team={t} label={teamName(plan, t)} filled={box.some(Boolean)} selected={selectedTeam === t} onTap={onTapTeam}
               picking={!!pickFor} current={pickFor?.current === t} onPick={onPickTeam}>
