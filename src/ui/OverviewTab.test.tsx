@@ -1,4 +1,4 @@
-import { render, screen, within } from '@testing-library/react'
+import { cleanup, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { periods } from '../data/periods'
 import { emptyPlan } from '../plan/plan'
@@ -273,4 +273,34 @@ test('a stage with a traded character shows the real lineup and says edited', ()
   expect(row('1').queryByRole('img', { name: /c02-name/ })).toBeNull()
   expect(row('1').getByText('edited')).toBeInTheDocument()
   expect(row('2').queryByText('edited')).toBeNull()
+})
+
+describe('layout switch', () => {
+  const card = () => document.querySelector('.overview.card')
+  const view = (name: string) => screen.getByRole('radio', { name })
+
+  test('one screen is the default, marked NEW, with the old list next to it', () => {
+    setupOverview()
+    expect(card()).toHaveClass('wide')
+    expect(view('One screen view')).toBeChecked()
+    expect(screen.getByText('NEW')).toBeInTheDocument()
+  })
+
+  test('List brings the old layout back, remembers it and drops the NEW mark', async () => {
+    const user = setupOverview()
+    await user.click(view('List view'))
+    expect(card()).not.toHaveClass('wide')
+    expect(screen.queryByText('NEW')).toBeNull()
+    cleanup()
+    setupOverview()
+    expect(card()).not.toHaveClass('wide')
+    expect(view('List view')).toBeChecked()
+  })
+
+  test('clicking the current layout keeps it and drops the NEW mark', async () => {
+    const user = setupOverview()
+    await user.click(view('One screen view'))
+    expect(card()).toHaveClass('wide')
+    expect(screen.queryByText('NEW')).toBeNull()
+  })
 })

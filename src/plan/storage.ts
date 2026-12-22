@@ -76,6 +76,15 @@ const SHOW_BENCH_KEY = 'iop.showBench.v1'
 export const loadShowBench = () => read(SHOW_BENCH_KEY) === true
 export const saveShowBench = (on: boolean) => write(SHOW_BENCH_KEY, on)
 
+/** Overview layout on wide screens. Null until the player picks one: then the new one shows, marked NEW. */
+export type OverviewLayout = 'wide' | 'list'
+const OVERVIEW_LAYOUT_KEY = 'iop.overviewLayout.v1'
+export function loadOverviewLayout(): OverviewLayout | null {
+  const v = read(OVERVIEW_LAYOUT_KEY)
+  return v === 'wide' || v === 'list' ? v : null
+}
+export const saveOverviewLayout = (layout: OverviewLayout) => write(OVERVIEW_LAYOUT_KEY, layout)
+
 /** "Hide banned" chip on the roster: one setting for Your characters, one for the friend picker. */
 export type HideBannedList = 'mine' | 'friend'
 const HIDE_BANNED_KEY: Record<HideBannedList, string> = { mine: 'iop.hideBanned.v1', friend: 'iop.hideBannedFriend.v1' }

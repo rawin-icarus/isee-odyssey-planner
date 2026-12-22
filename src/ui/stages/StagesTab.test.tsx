@@ -163,10 +163,15 @@ test('a placed team fills in with a stagger', async () => {
   expect((slot('5', 1).closest('.slot') as HTMLElement).style.getPropertyValue('--i')).toBe('1')
 })
 
-test('stage type tags start with a capital letter', () => {
+test('elite and boss stages have a type tag; a plain "Normal wave" does not repeat it', () => {
   setup()
-  expect(card('1').querySelector('.tag')).toHaveTextContent(/^Normal$/)
+  expect(card('1').querySelector('.tag')).toBeNull()
   expect(card('3').querySelector('.tag')).toHaveTextContent(/^Elite$/)
+})
+test('each team in the pool shows its name, so it can be matched to the name on a stage', () => {
+  setup()
+  expect(pool().getByText('Team 1')).toBeInTheDocument()
+  expect(pool().getByText('Team 6')).toBeInTheDocument()
 })
 test('the place-team grip sits at the right end of its team row', () => {
   setup()

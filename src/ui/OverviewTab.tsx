@@ -1,8 +1,8 @@
 import { toBlob, toPng } from 'html-to-image'
-import { useMemo, useRef, useState } from 'react'
+import { useMemo, useRef, useState, type CSSProperties } from 'react'
 import { teamName, teamNote } from '../plan/plan'
 import { encodePlan, shareUrl } from '../plan/share'
-import { loadShowBench, saveShowBench } from '../plan/storage'
+import { loadOverviewLayout, loadShowBench, saveOverviewLayout, saveShowBench, type OverviewLayout } from '../plan/storage'
 import { createShortLink } from '../plan/shortLink'
 import { benchOf } from '../rules/bench'
 import { findProblems, isBanned, problemsFor, type Problem } from '../rules/problems'
@@ -21,6 +21,9 @@ export default function OverviewTab(props: TabProps & { problems?: Problem[] }) 
   const [busy, setBusy] = useState(false)
   const [showBench, setShowBench] = useState(loadShowBench)
   const toggleBench = () => { setShowBench(!showBench); saveShowBench(!showBench) }
+  const [picked, setPicked] = useState(loadOverviewLayout)
+  const view = picked ?? 'wide'
+  const pickView = (v: OverviewLayout) => { setPicked(v); saveOverviewLayout(v) }
   const bench = useMemo(() => (showBench ? benchOf(plan, period, catalog, ownedIds) : []), [showBench, plan, period, catalog, ownedIds])
   const layout = layoutOf(plan, period)
   const stages = playedStages(layout.stages, plan.route)
@@ -109,13 +112,23 @@ export default function OverviewTab(props: TabProps & { problems?: Problem[] }) 
           <span className="switch-track" aria-hidden />Show bench
         </button>
         <span className="muted">The link holds your plan and your characters. Short links last a year.</span>
+        <span className="view-toggle ov-view" role="radiogroup" aria-label="Layout">
+          <button type="button" role="radio" aria-checked={view === 'wide'} aria-label="One screen view" title="The whole route on one screen, in two columns"
+            className={view === 'wide' ? 'on' : ''} onClick={() => pickView('wide')}>
+            One screen{!picked && <span className="new-badge">NEW</span>}
+          </button>
+          <button type="button" role="radio" aria-checked={view === 'list'} aria-label="List view" title="The layout from before: one stage per row, like the copied image"
+            className={view === 'list' ? 'on' : ''} onClick={() => pickView('list')}>
+            List
+          </button>
+        </span>
       </div>
-      <div ref={ref} className="overview card">
+      <div ref={ref} className={`overview card${view === 'wide' ? ' wide' : ''}`}>
         <div className="ov-head">
           <div className="ov-title">Isee's Odyssey · {period.name} <span className={`status ${period.status}`}>{period.status.toUpperCase()}</span></div>
           <div className="ov-bans">Banned: {[...period.bannedElements, ...period.bannedPaths].join(', ') || 'none'}</div>
         </div>
-        <ol className="ov-rows" aria-label="Stages in route order">
+        <ol className="ov-rows" style={{ '--rows': Math.ceil(stages.length / 2) } as CSSProperties} aria-label="Stages in route order">
           {stages.map(s => (
             <li key={s.id} className={`ov-row ${s.type}`} aria-label={`Stage ${s.id}`}>
               <div className="ov-label"><b>{s.id}</b><span>{s.type}</span></div>

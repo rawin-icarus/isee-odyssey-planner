@@ -53,4 +53,4 @@ test('random edits never double a character, leave a stale swap, or lose anythin
     expect(decodePlan(encodePlan(p, null), [fx.period])!.slots).toEqual(p.slots)
   }
   expect(trades).toBeGreaterThan(500)
-})
+}, 30_000) // about 3s alone, but over the default 5s when the whole suite runs at once

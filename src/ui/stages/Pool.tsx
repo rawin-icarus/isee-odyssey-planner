@@ -58,6 +58,7 @@ function TeamRow({ team, label, filled, selected, onTap, picking, current, onPic
     <div ref={setNodeRef} {...(filled ? drag : {})} role="group" aria-label={label}
       onClick={picking && filled ? () => onPick(team) : undefined}
       className={`team-row${filled ? ' draggable' : ''}${selected ? ' selected' : ''}${picking && filled ? ' pickable' : ''}${current ? ' current' : ''}`}>
+      <span className="team-row-name" aria-hidden title={label}>{label}</span>
       {children}
       {current && <span className="on-stage">On this stage</span>}
       {filled ? (

@@ -117,7 +117,7 @@ export default function StageCard({ stage, played, plan, period, catalog, owned,
               onClick={() => dispatch({ type: 'clearStage', stageId: stage.id })}>×</button>
           </span>
         )}
-        <span className={`tag ${stage.type}`}>{stage.type[0].toUpperCase() + stage.type.slice(1)}</span>
+        {(stage.type !== 'normal' || enemy) && <span className={`tag ${stage.type}`}>{stage.type[0].toUpperCase() + stage.type.slice(1)}</span>}
         {enemy?.weaknesses && enemy.weaknesses.length > 0 && (
           <div className="wk" aria-label={`Weak to ${enemy.weaknesses.join(', ')}`}>
             {enemy.weaknesses.map(e => <img key={e} src={`/icons/elements/${e}.png`} alt="" title={e} />)}
