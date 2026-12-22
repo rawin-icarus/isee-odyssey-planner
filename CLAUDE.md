@@ -2,7 +2,7 @@
 
 Free community website for planning Honkai: Star Rail's **Isee's Odyssey** mode (replaces Pure Fiction in v5.0, around Feb 2027). Built for the HSR community; the owner runs the YouTube channel ihsr.
 
-## Status (2026-12-17): built and live
+## Status (2026-12-22): built and live
 - Live: https://isee-odyssey-planner.ihsr.workers.dev/ (Cloudflare **Workers** static assets via `wrangler.jsonc`, not Pages; auto-deploys on every push to `main`). Repo: https://github.com/rawin-icarus/isee-odyssey-planner (public). Free plan: static requests unlimited, 3,000 build min/month.
 - Design docs: `docs/superpowers/specs/2026-12-16-isee-odyssey-planner-design.md` (read it first; HoYoLAB import is §3, period data §6), `...-team-first-flow-design.md`, `...-feedback-form-design.md`. Plans in `docs/superpowers/plans/`.
 - Feedback form: Worker route `/api/feedback` (Turnstile + honeypot, Resend email, daily cap, over-cap messages kept in KV `isee-feedback`). Day-to-day steps (pause, cap, reading held messages) are in `UPDATING.md` §5. Secrets belong under Settings → Variables and Secrets, never Build variables.
