@@ -1,10 +1,11 @@
 /**
  * Builds src/data/characters.json and src/data/lightcones.json, and copies icons into public/icons/ from the
- * community repo Mar-7th/StarRailRes. Run: npm run data:characters
+ * community repo Mar-7th/StarRailRes, made small (any icon you added by hand too). Run: npm run data:characters
  */
-import { existsSync, mkdirSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import sharp from 'sharp'
 import { ELEMENT_MAP, PATH_MAP, mapCharacter, type RawSrrCharacter } from '../src/data/mapping'
 
 const RAW = 'https://raw.githubusercontent.com/Mar-7th/StarRailRes/master/'
@@ -25,6 +26,26 @@ async function inBatches<T>(items: T[], size: number, fn: (t: T) => Promise<bool
   for (let i = 0; i < items.length; i += size) {
     const done = await Promise.all(items.slice(i, i + size).map(fn))
     n += done.filter(Boolean).length
+  }
+  return n
+}
+
+/** Widest each kind is shown, times 3 for sharp phone screens. */
+const ICON_WIDTH = { characters: 144, 'light-cones': 128, paths: 64, elements: 64 }
+
+/** Resizes and compresses the icons that aren't small yet. Done ones are left alone, so running again changes nothing. */
+async function shrinkIcons(): Promise<number> {
+  let n = 0
+  for (const [dir, width] of Object.entries(ICON_WIDTH)) {
+    await inBatches(readdirSync(pub(dir)).filter(f => f.endsWith('.png')), 8, async f => {
+      const file = pub(dir, f)
+      const image = sharp(readFileSync(file))
+      const meta = await image.metadata()
+      if (meta.isPalette && meta.width <= width) return false
+      writeFileSync(file, await image.resize({ width, withoutEnlargement: true }).png({ palette: true, quality: 90, effort: 10 }).toBuffer())
+      n++
+      return true
+    })
   }
   return n
 }
@@ -50,4 +71,4 @@ const cones = rawCones.map(({ id, name, rarity, path }) => {
 }).sort((a, b) => a.id.localeCompare(b.id))
 writeFileSync(join(root, 'src/data/lightcones.json'), JSON.stringify(cones, null, 2) + '\n')
 icons += await inBatches(rawCones, 8, r => download(RAW + r.icon, pub('light-cones', `${r.id}.png`)))
-console.log(`${chars.length} characters, ${cones.length} light cones, ${icons} new icons`)
+console.log(`${chars.length} characters, ${cones.length} light cones, ${icons} new icons, ${await shrinkIcons()} icons made smaller`)
