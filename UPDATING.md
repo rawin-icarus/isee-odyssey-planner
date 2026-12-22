@@ -112,7 +112,7 @@ To announce something: edit the text in `src/ui/WhatsNew.tsx` and change `NEWS_I
 
 ## 8. Safari smoke test
 
-Checks the main steps in WebKit (Safari's engine) at iPhone size: import characters, build a team, put it on a stage, open a share link, and text boxes big enough that Safari doesn't zoom in. Run it after bigger changes, before pushing:
+Checks the main steps in WebKit (Safari's engine) at iPhone size: import characters, build a team, put it on a stage, open a share link, text boxes big enough that Safari doesn't zoom in, and footer links clear of the Roster drawer. Run it after bigger changes, before pushing:
 
 ```bash
 npm run test:safari

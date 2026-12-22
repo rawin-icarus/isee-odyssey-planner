@@ -343,7 +343,9 @@ code, kbd { background: #2a2c32; border-radius: 4px; padding: 0 5px; font-family
 
 @media (max-width: 1100px) { .stage-grid { grid-template-columns: minmax(0, 1fr); } }
 @media (max-width: 768px) {
-  .stages-tab { grid-template-columns: 1fr; padding-bottom: 56px; }
+  .stages-tab { grid-template-columns: 1fr; }
+  /* Room below the footer, so the Roster drawer does not cover its links. */
+  .app:has(.stages-tab) { padding-bottom: 56px; }
   .pool { position: fixed; left: 0; right: 0; bottom: 0; top: auto; z-index: 30; max-height: 60vh; border-radius: 14px 14px 0 0; padding: 0; transform: translateY(calc(100% - 44px)); transition: transform .2s ease; box-shadow: 0 -10px 30px rgba(0,0,0,.45); }
   .pool.open { transform: none; }
   /* All six teams fit without scrolling inside the drawer, down to a 375px iPhone with Safari's bars showing. */

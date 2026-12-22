@@ -111,3 +111,17 @@ test('text boxes are at least 16px, so Safari does not zoom in on them', async (
   await expect(page.getByLabel('Note for stage 1', { exact: true })).toBeVisible()
   await check('Stages')
 })
+
+test('the Roster drawer does not cover the footer links on Stages', async ({ page }) => {
+  await page.goto('/')
+  await page.getByRole('button', { name: 'Done' }).tap()
+  await page.getByRole('tab', { name: 'Stages' }).tap()
+  await page.evaluate(() => scrollTo(0, document.documentElement.scrollHeight))
+  const drawer = page.getByRole('button', { name: 'Roster ▲' })
+  await expect(drawer).toBeInViewport()
+  const top = (await drawer.boundingBox())!.y
+  for (const link of await page.locator('.foot .links > *').all()) {
+    const box = (await link.boundingBox())!
+    expect(box.y + box.height, await link.innerText()).toBeLessThanOrEqual(top)
+  }
+})
