@@ -29,6 +29,13 @@ function loadOwnPlan(period: Period, owned: OwnedMap | null, catalog: Catalog, a
   return m
 }
 
+/** Your saved plan for a period: the real one, or its Custom bans one (until that is saved, a copy that follows the real one). */
+function openOwnPlan(period: Period, custom: boolean, owned: OwnedMap | null, catalog: Catalog, aliases: Aliases) {
+  const savedCustom = custom ? loadCustomPlan(period) : null
+  const m = loadOwnPlan(period, owned, catalog, aliases, savedCustom ?? undefined)
+  return { owned: m.owned, plan: custom && !savedCustom ? { ...m.plan, bans: bansOf(period) } : m.plan }
+}
+
 export function usePlanner(periods: Period[] = defaultPeriods, catalog: Catalog = defaultCatalog, aliases: Aliases = ALIASES) {
   const toast = useToast()
   // Read the share link once, on first render.
@@ -60,6 +67,20 @@ export function usePlanner(periods: Period[] = defaultPeriods, catalog: Catalog 
     if (initialShare.status === 'broken' || initialShare.status === 'unknownPeriod' || initialShare.status === 'missing') clearHash()
   }, [initialShare, toast])
 
+  // Another tab saved (the browser only tells the other tabs): take its version, or the next change here would undo it.
+  const custom = !!ownPlan.bans
+  useEffect(() => {
+    const onStorage = (e: StorageEvent) => {
+      if (e.key !== null && !/^iop\.(plan|owned|cones)\./.test(e.key)) return
+      const m = openOwnPlan(basePeriod, custom, loadOwned(), catalog, aliases)
+      setOwnedState(m.owned)
+      setOwnPlan(m.plan)
+      setMyCones(renameCones(loadCones(), aliasesFor(m.owned, catalog, aliases)))
+    }
+    window.addEventListener('storage', onStorage)
+    return () => window.removeEventListener('storage', onStorage)
+  }, [basePeriod, custom, catalog, aliases])
+
   const box = shared && theirBox ? theirBox : owned
   // Preview characters are added here, never stored: everyone can plan with them until their patch.
   const owned$ = useMemo(() => withTrailblazers(withPreview(ownedSet(box), catalog), catalog), [box, catalog])
@@ -85,11 +106,9 @@ export function usePlanner(periods: Period[] = defaultPeriods, catalog: Catalog 
     setTheirBox(null)
     clearHash()
     setPeriodIdState(p.id)
-    const savedCustom = custom ? loadCustomPlan(p) : null
-    const m = loadOwnPlan(p, owned, catalog, aliases, savedCustom ?? undefined)
+    const m = openOwnPlan(p, custom, owned, catalog, aliases)
     if (m.owned !== owned) setOwnedState(m.owned)
-    // First time: a copy of the real plan. It is saved on the first change, so until then it keeps following the real one.
-    setOwnPlan(custom && !savedCustom ? { ...m.plan, bans: bansOf(p) } : m.plan)
+    setOwnPlan(m.plan)
   }, [periods, basePeriod, owned, catalog, aliases])
 
   /** Custom bans only: takes the real plan's teams, stages and notes again and keeps the custom bans. */

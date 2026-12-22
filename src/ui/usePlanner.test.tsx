@@ -157,3 +157,65 @@ describe('a preview Trailblazer becomes the one you play', () => {
     expect(start().current.plan.roster).toEqual(['8010'])
   })
 })
+
+describe('the site open in two tabs', () => {
+  const start = () => renderHook(() => usePlanner(periods, catalog), { wrapper }).result
+  const KEY = 'iop.plan.v1.p1'
+  /** What the browser does here when another tab saves: the value is already stored, then this tab hears about it. */
+  const otherTabSaves = (key: string, value: unknown) => act(() => {
+    localStorage.setItem(key, JSON.stringify(value))
+    window.dispatchEvent(new StorageEvent('storage', { key }))
+  })
+  const note = (stageId: string, text: string) => ({ type: 'setNote', stageId, text }) as const
+  beforeEach(() => { localStorage.clear(); location.hash = '' })
+
+  test('a change here keeps what the other tab saved', () => {
+    const r = start()
+    otherTabSaves(KEY, { ...r.current.plan, notes: { '1': 'from tab 2' } })
+    expect(r.current.plan.notes).toEqual({ '1': 'from tab 2' })
+    act(() => r.current.dispatch(note('2', 'from tab 1')))
+    expect(JSON.parse(localStorage.getItem(KEY)!).notes).toEqual({ '1': 'from tab 2', '2': 'from tab 1' })
+  })
+
+  test('characters and light cones follow too', () => {
+    const r = start()
+    otherTabSaves('iop.owned.v1', { '1310': 2 })
+    otherTabSaves('iop.cones.v1', { '1310': { id: '23025', s: 1 } })
+    expect(r.current.myOwned).toEqual({ '1310': 2 })
+    expect(r.current.myCones).toEqual({ '1310': { id: '23025', s: 1 } })
+  })
+
+  test('Custom bans here: its own plan stays when the other tab changes the real one', () => {
+    const r = start()
+    act(() => r.current.setPeriodId(CUSTOM_ID))
+    act(() => r.current.dispatch(note('1', 'custom')))
+    otherTabSaves(KEY, { ...emptyPlan(periods[0]), notes: { '1': 'real' } })
+    expect(r.current.plan.notes).toEqual({ '1': 'custom' })
+    expect(r.current.plan.bans).toBeDefined()
+  })
+
+  test('Custom bans not changed yet: still follows the real plan', () => {
+    const r = start()
+    act(() => r.current.setPeriodId(CUSTOM_ID))
+    otherTabSaves(KEY, { ...emptyPlan(periods[0]), notes: { '1': 'real' } })
+    expect(r.current.plan.notes).toEqual({ '1': 'real' })
+    expect(r.current.plan.bans).toBeDefined()
+  })
+
+  test('a shared link you are viewing stays on screen, and your own plan updates behind it', () => {
+    location.hash = '#plan=' + encodePlan({ ...emptyPlan(periods[0]), notes: { '1': 'theirs' } }, null)
+    const r = start()
+    otherTabSaves(KEY, { ...emptyPlan(periods[0]), notes: { '1': 'mine' } })
+    expect(r.current.plan.notes).toEqual({ '1': 'theirs' })
+    act(() => r.current.leaveShared())
+    expect(r.current.plan.notes).toEqual({ '1': 'mine' })
+  })
+
+  test('hearing about a save never saves again, so two tabs cannot go back and forth', () => {
+    start()
+    const save = vi.spyOn(Storage.prototype, 'setItem')
+    act(() => { window.dispatchEvent(new StorageEvent('storage', { key: KEY })) })
+    expect(save).not.toHaveBeenCalled()
+    save.mockRestore()
+  })
+})
