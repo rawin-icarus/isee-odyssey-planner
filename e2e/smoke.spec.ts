@@ -28,6 +28,7 @@ const stage = (page: Page, id: string) => page.getByRole('article', { name: `Sta
 /** First visit: My characters opens by itself. Paste into the import box the way Safari does. */
 async function importCharacters(page: Page) {
   await page.goto('/')
+  await page.getByRole('button', { name: 'Show import steps' }).tap()
   await page.getByLabel('HoYoLAB response or scanner file').evaluate((box, text) => {
     const clipboardData = new DataTransfer()
     clipboardData.setData('text/plain', text)
@@ -60,6 +61,18 @@ test('import characters, and they are still there after a reload', async ({ page
   await page.reload()
   await expect(page.locator('.tile-grid').getByRole('button', { name: 'Firefly' })).toBeVisible()
   await expect(page.locator('.tile-grid').getByRole('button', { name: 'Fu Xuan' })).toBeVisible()
+})
+
+test('My characters starts with the list, and the import steps open on request', async ({ page }) => {
+  await page.goto('/')
+  const steps = page.getByText('Refresh the page, then click the')
+  await expect(page.locator('.char-grid .portrait').first()).toBeInViewport()
+  await expect(steps).toBeHidden()
+  await page.getByRole('button', { name: 'Show import steps' }).tap()
+  await expect(steps).toBeVisible()
+  await expect(page.getByLabel('HoYoLAB response or scanner file')).toBeVisible()
+  await page.getByRole('button', { name: 'Hide import steps' }).tap()
+  await expect(steps).toBeHidden()
 })
 
 test('build a team and put it on a stage', async ({ page }) => {
@@ -95,6 +108,7 @@ test('text boxes are at least 16px, so Safari does not zoom in on them', async (
     expect(boxes.filter(b => b.px < 16), `too small on ${where}`).toEqual([])
   }
   await page.goto('/')
+  await page.getByRole('button', { name: 'Show import steps' }).tap()
   await expect(page.getByLabel('HoYoLAB response or scanner file')).toBeVisible()
   await check('My characters')
   await importCharacters(page)

@@ -1,6 +1,6 @@
 import { fx, fxIds, fxPlan, withStages } from '../test/fixtures'
 import { canSwapSlots, normalizePlan, planReducer, type Plan, type PlanAction } from './plan'
-import { useCount } from '../rules/stages'
+import { timesUsed } from '../rules/stages'
 import { decodePlan, encodePlan } from './share'
 
 /** Small repeatable random numbers, so a failure can be replayed. */
@@ -37,7 +37,7 @@ test('random edits never double a character, leave a stale swap, or lose anythin
         expect(canSwapSlots(before, a.from, a.to, fx.catalog).ok).toBe(true)
         expect(p.teams).toEqual(before.teams)
         for (const s of stages) if (s !== a.from.stageId && s !== a.to.stageId) expect(p.slots[s]).toEqual(before.slots[s])
-        if (![a.from, a.to].some(r => r.stageId.startsWith('7'))) for (const id of ids) expect(useCount(p, fx.period, id)).toBe(useCount(before, fx.period, id))
+        if (![a.from, a.to].some(r => r.stageId.startsWith('7'))) for (const id of ids) expect(timesUsed(p, fx.period, id)).toBe(timesUsed(before, fx.period, id))
       }
       for (const s of stages) {
         const line = p.slots[s].filter(Boolean)

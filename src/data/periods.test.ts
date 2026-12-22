@@ -1,5 +1,5 @@
 import { catalog } from './catalog'
-import { periods, pickDefaultPeriod } from './periods'
+import { byNumber, periods, pickDefaultPeriod } from './periods'
 import { ELEMENTS, type Period } from './types'
 
 const p1 = () => periods.find(p => p.id === 'p1')!
@@ -54,4 +54,8 @@ test('falls back to the undated preview', () => {
 })
 test('falls back to the last period', () => {
   expect(pickDefaultPeriod([a(), b()], '2028-01-01').id).toBe('b')
+})
+test('p10 comes after p9, not after p1', () => {
+  const file = (id: string) => `./periods/${id}.json`
+  expect(['p10', 'p2', 'p1', 'p9'].map(file).sort(byNumber)).toEqual(['p1', 'p2', 'p9', 'p10'].map(file))
 })

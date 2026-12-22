@@ -1,7 +1,9 @@
 import type { Period } from './types'
 
 const modules = import.meta.glob<{ default: Period }>('./periods/*.json', { eager: true })
-export const periods: Period[] = Object.keys(modules).sort().map(k => modules[k].default)
+/** p10 after p9: plain sort() would put it right after p1. */
+export const byNumber = (a: string, b: string) => a.localeCompare(b, 'en', { numeric: true })
+export const periods: Period[] = Object.keys(modules).sort(byNumber).map(k => modules[k].default)
 
 /** today: YYYY-MM-DD. ISO dates compare correctly as strings. */
 export function pickDefaultPeriod(list: Period[], today: string): Period {

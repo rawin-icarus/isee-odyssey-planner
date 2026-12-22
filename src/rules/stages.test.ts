@@ -1,5 +1,5 @@
 import { fx, fxIds, fxPlan, withStages } from '../test/fixtures'
-import { isPlayed, planStatus, playedStages, useCount, usesLeft } from './stages'
+import { isPlayed, planStatus, playedStages, timesUsed, usesLeft } from './stages'
 
 const stages = fx.period.difficulties['4'].stages
 const roster = ['kafka', 'ff', ...fxIds(10)]
@@ -18,7 +18,7 @@ test('isPlayed follows the route', () => {
   expect(isPlayed('3', kafkaIn12and7B, fx.period)).toBe(true)
 })
 test('unchosen route does not use a slot', () => {
-  expect(useCount(kafkaIn12and7B, fx.period, 'kafka')).toBe(2)
+  expect(timesUsed(kafkaIn12and7B, fx.period, 'kafka')).toBe(2)
   expect(usesLeft(kafkaIn12and7B, fx.period, 'kafka')).toBe(0)
 })
 test('route switch recounts', () => {

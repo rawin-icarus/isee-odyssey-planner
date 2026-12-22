@@ -14,13 +14,13 @@ export function isPlayed(stageId: string, plan: Plan, period: Period): boolean {
   return playedStages(layoutOf(plan, period).stages, plan.route).some(s => s.id === stageId)
 }
 
-export function useCount(plan: Plan, period: Period, charId: string): number {
+export function timesUsed(plan: Plan, period: Period, charId: string): number {
   return playedStages(layoutOf(plan, period).stages, plan.route)
     .reduce((n, s) => n + (plan.slots[s.id] ?? []).filter(id => id === charId).length, 0)
 }
 
 export function usesLeft(plan: Plan, period: Period, charId: string): number {
-  return layoutOf(plan, period).maxUses - useCount(plan, period, charId)
+  return layoutOf(plan, period).maxUses - timesUsed(plan, period, charId)
 }
 
 export function planStatus(plan: Plan, period: Period) {
@@ -33,6 +33,6 @@ export function planStatus(plan: Plan, period: Period) {
     emptySlots += empty
     if (empty === 0) filled += 1
   }
-  const unused = rosterMembers(plan).filter(id => useCount(plan, period, id) === 0)
+  const unused = rosterMembers(plan).filter(id => timesUsed(plan, period, id) === 0)
   return { filled, total: played.length, emptySlots, unused }
 }

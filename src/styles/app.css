@@ -170,6 +170,16 @@ code, kbd { background: #2a2c32; border-radius: 4px; padding: 0 5px; font-family
 .err { color: var(--danger); }
 .ok { color: var(--ok); }
 
+/* Phones and tablets have no F12, so the import stays folded there. */
+.import-phone { display: none; }
+@media (max-width: 768px), (pointer: coarse) {
+  .import-phone { display: block; }
+  .import-phone p { margin: 0; }
+  .import-phone .linklike { padding: 10px 0; margin-bottom: -10px; color: var(--gold); }
+  .import.open .import-phone .linklike { margin-bottom: 0; }
+  .import:not(.open) > :not(.import-phone) { display: none; }
+}
+
 /* ---------- roster tab ---------- */
 .roster-bar { display: flex; align-items: center; gap: 12px; padding: 8px 14px; }
 .roster-bar .bar-space { flex: 1; }
@@ -312,7 +322,7 @@ code, kbd { background: #2a2c32; border-radius: 4px; padding: 0 5px; font-family
 .tag.boss { color: var(--danger); }
 .wk { display: flex; gap: 2px; }
 .wk img { width: 16px; height: 16px; }
-.route { font-size: 10px; padding: 1px 7px; border-radius: 4px; background: var(--panel-2); color: var(--faint); }
+.route { font-size: 10px; padding: 1px 7px; border-radius: 4px; background: var(--panel-2); color: var(--mute); }
 .route.on { background: #26372f; color: var(--ok); }
 .btn.small { padding: 2px 8px; font-size: 11px; }
 .slots { display: flex; gap: 12px; align-items: center; }
@@ -338,7 +348,7 @@ code, kbd { background: #2a2c32; border-radius: 4px; padding: 0 5px; font-family
 .stage-notes { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
 .stage-notes .note { width: 100%; min-width: 0; flex: none; }
 .stage-team-note { font-size: 12px; color: #b9a77f; line-height: 1.3; padding: 0 2px; overflow-wrap: anywhere; }
-.stage-team-note .tag { color: var(--faint); font-size: 11px; margin-right: 4px; }
+.stage-team-note .tag { font-size: 11px; margin-right: 4px; }
 .drag-overlay { cursor: grabbing; }
 
 @media (max-width: 1100px) { .stage-grid { grid-template-columns: minmax(0, 1fr); } }

@@ -11,7 +11,7 @@ Each challenge period (about every 6 weeks) needs one new JSON file. Pushing it 
    - `status`: `"preview"` until you've confirmed the rules in-game, then `"live"`.
    - `start` / `end`: the dates as `"2027-03-25"`, or `null` if unknown. The site opens the period whose dates include today, otherwise the next upcoming one, otherwise the newest undated one.
    - `bannedElements`: any of `Physical`, `Fire`, `Ice`, `Lightning`, `Wind`, `Quantum`, `Imaginary`.
-   - `bannedPaths`: any of `Destruction`, `The Hunt`, `Erudition`, `Harmony`, `Nihility`, `Preservation`, `Abundance`, `Remembrance`, `Elation`.
+   - `bannedPaths`: any of `Destruction`, `The Hunt`, `Erudition`, `Harmony`, `Nihility`, `Preservation`, `Abundance`, `Remembrance`, `Elation`, `Finality`.
    - `trials`, `fortune`, `fairwind`: lists of **character IDs**. Find an ID by searching the name in `src/data/characters.json`.
    - `rules`: the three yes/no switches (trials count toward the roster, the friend counts toward the roster, the friend obeys the bans).
    - `difficulties["4"].stages`: each stage's `type` (`normal`, `elite` or `boss`) and `enemy`. Stages that share a `routeGroup` are a fork: players play one of them.

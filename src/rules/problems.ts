@@ -3,7 +3,7 @@ import type { Plan } from '../plan/plan'
 import { eligibility } from './eligibility'
 import { isTrailblazer } from '../data/trailblazer'
 import { ONE_TRAILBLAZER, layoutOf, notOutMessage, rosterCount, rosterMembers } from './roster'
-import { useCount } from './stages'
+import { timesUsed } from './stages'
 
 export type ProblemKind = 'unknown' | 'banned' | 'overUse' | 'notInRoster' | 'rosterOver' | 'notOwned' | 'notOut' | 'twoTrailblazers'
 export interface Problem { kind: ProblemKind; charId?: string; stageId?: string; message: string }
@@ -20,7 +20,7 @@ export function findProblems(plan: Plan, period: Period, catalog: Catalog, owned
     if (!catalog.has(id)) { out.push({ kind: 'unknown', charId: id, message: `Character not in data (id ${id})` }); continue }
     const elig = eligibility(id, period, catalog)
     if (!elig.ok) out.push({ kind: 'banned', charId: id, message: elig.reason })
-    const used = useCount(plan, period, id)
+    const used = timesUsed(plan, period, id)
     if (used > layout.maxUses) out.push({ kind: 'overUse', charId: id, message: `Used ${used} times (max ${layout.maxUses})` })
   }
   for (const [stageId, arr] of Object.entries(plan.slots)) {

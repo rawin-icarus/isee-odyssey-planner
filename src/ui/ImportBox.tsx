@@ -18,6 +18,8 @@ export default function ImportBox({ owned, setOwned, cones = {}, catalog = defau
   /** A pasted characters link asks its own question. */
   const [link, setLink] = useState<{ owned: OwnedMap; cones?: ConeMap; unknown: number } | null>(null)
   const [done, setDone] = useState<string | null>(null)
+  /** Phones and tablets only (see app.css): a PC always shows the import. */
+  const [open, setOpen] = useState(false)
   const fileRef = useRef<HTMLInputElement>(null)
 
   const handle = (text: string) => {
@@ -45,7 +47,12 @@ export default function ImportBox({ owned, setOwned, cones = {}, catalog = defau
   const readFile = async (f: File | undefined) => { if (f) handle(await f.text()) }
 
   return (
-    <div className="import">
+    <div className={open ? 'import open' : 'import'}>
+      <div className="import-phone">
+        <p>Tap your characters below.</p>
+        <p>Or import on a PC and open its characters link here.</p>
+        <button type="button" className="linklike" aria-expanded={open} onClick={() => setOpen(!open)}>{open ? 'Hide' : 'Show'} import steps</button>
+      </div>
       <div className="import-head">
         <b>Import from HoYoLAB</b>
         <span className="muted">Read in your browser only. Nothing is uploaded.</span>
