@@ -1,5 +1,7 @@
-import type { PlanAction } from '../../plan/plan'
+import type { Catalog } from '../../data/types'
+import { teamName, type Plan, type PlanAction } from '../../plan/plan'
 import type { SpotRef } from '../../rules/teams'
+import type { DragNames } from '../dragAnnouncements'
 
 export const gridDragId = (charId: string, asOwn = false) => `grid:${asOwn ? 'own:' : ''}${charId}`
 export const spotId = (ref: SpotRef) => `spot:${ref.team}:${ref.spot}`
@@ -11,6 +13,19 @@ export type RosterDrag = { charId: string; fromSpot?: SpotRef; asOwn?: boolean }
 export function parseSpotId(id: string): SpotRef | null {
   const m = /^spot:(\d+):(\d+)$/.exec(id)
   return m ? { team: Number(m[1]), spot: Number(m[2]) } : null
+}
+
+export const rosterDragNames = (plan: Plan, catalog: Catalog) => {
+  const nameOf = (id: string) => catalog.get(id)?.name ?? id
+  return {
+    what: active => nameOf((active.data.current as RosterDrag).charId),
+    where: over => {
+      const at = parseSpotId(String(over.id))
+      if (!at) return 'your characters'
+      const id = plan.teams[at.team]?.[at.spot]
+      return `${teamName(plan, at.team)} spot ${at.spot + 1}, ${id ? nameOf(id) : 'empty'}`
+    },
+  } satisfies DragNames
 }
 
 /** Grid → spot adds (swapping out whoever is there), spot → spot moves or swaps, spot → grid removes. Anything else does nothing. */

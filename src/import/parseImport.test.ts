@@ -70,3 +70,11 @@ test('HoYoLAB gives the equipped light cone; nobody equipped says nothing', () =
   expect(hoyo([{}, null])).toBeUndefined()
   expect(hoyo([undefined, undefined])).toBeUndefined()
 })
+
+test.each([
+  ['an empty HoYoLAB list', JSON.stringify({ retcode: 0, data: { avatar_list: [] } }), 'No characters found, so nothing was changed.'],
+  ['a HoYoLAB list with only unknown ids', JSON.stringify({ retcode: 0, data: { avatar_list: [{ id: 99999, rank: 0 }] } }), 'No characters found that this site knows, so nothing was changed. 1 not recognised (newer than our data).'],
+  ['a scan with only unknown ids', scan('reliquary_archiver', [{ id: '99998' }, { id: '99999' }]), 'No characters found that this site knows, so nothing was changed. 2 not recognised (newer than our data).'],
+])('%s is an error, never an offer to empty your list', (_name, text, error) => {
+  expect(parseImport(text, cat)).toEqual({ ok: false, error })
+})

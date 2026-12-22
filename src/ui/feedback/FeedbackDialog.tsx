@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState, type ComponentType, type FormEvent } from 'react'
 import { DISCORD_MAX, MESSAGE_MAX, TYPE_LABEL, type FeedbackType } from '../../feedback/payload'
 import { feedbackEnabled, sendFeedback, type SendResult } from '../../feedback/send'
+import { useModal } from '../useModal'
 import Turnstile, { type CaptchaProps } from './Turnstile'
 
 interface Props {
@@ -24,6 +25,7 @@ const ERROR_TEXT: Record<Exclude<SendResult, 'ok'>, string> = {
 const TYPES = Object.keys(TYPE_LABEL) as FeedbackType[]
 
 export default function FeedbackDialog({ planUrl, onClose, captcha: Captcha = Turnstile, send = sendFeedback, checkEnabled = feedbackEnabled }: Props) {
+  const overlay = useModal()
   const [type, setType] = useState<FeedbackType>('bug')
   const [message, setMessage] = useState('')
   const [discord, setDiscord] = useState('')
@@ -72,8 +74,8 @@ export default function FeedbackDialog({ planUrl, onClose, captcha: Captcha = Tu
   }
 
   return (
-    <div className="overlay" onMouseDown={e => { if (e.target === e.currentTarget) softClose() }}>
-      <div className="dialog card fb-dialog" role="dialog" aria-modal="true" aria-labelledby="fb-title">
+    <div ref={overlay} className="overlay" onMouseDown={e => { if (e.target === e.currentTarget) softClose() }}>
+      <div tabIndex={-1} className="dialog card fb-dialog" role="dialog" aria-modal="true" aria-labelledby="fb-title">
         <div className="dialog-head">
           <h2 id="fb-title">Send feedback</h2>
           <div className="dialog-actions">

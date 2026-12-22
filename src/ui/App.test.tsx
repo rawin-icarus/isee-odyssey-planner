@@ -71,3 +71,59 @@ test('preview characters are plannable with an empty box, and the empty-box hint
   expect(screen.queryByRole('button', { name: /^Ellen ·.*Not owned by you/ })).toBeNull()
   expect(JSON.parse(localStorage.getItem('iop.owned.v1')!)).toEqual({})
 })
+
+describe('a link opened in a tab that already has the planner', () => {
+  const real = window.location
+  const reload = vi.fn()
+  const goTo = async (hash: string) => {
+    const { act } = await import('@testing-library/react')
+    Object.defineProperty(window, 'location', { configurable: true, value: { hash, reload, origin: real.origin, pathname: '/', search: '' } })
+    act(() => { window.dispatchEvent(new HashChangeEvent('hashchange')) })
+  }
+  beforeEach(() => { reload.mockClear(); render(<App />) })
+  afterEach(() => Object.defineProperty(window, 'location', { configurable: true, value: real }))
+
+  test('a plan link loads the page again, like a short link does', async () => {
+    await goTo('#plan=abc')
+    expect(reload).toHaveBeenCalledOnce()
+  })
+  test('going Back from a plan link does too, so your own plan returns', async () => {
+    await goTo('')
+    expect(reload).toHaveBeenCalledOnce()
+  })
+  test('a characters link still asks its question without a reload', async () => {
+    const { charsLink } = await import('../plan/charsLink')
+    await goTo(new URL(charsLink({ '1310': 2 }, 'https://x.test/')).hash)
+    expect(screen.getByRole('dialog', { name: /Add this 1 character/ })).toBeInTheDocument()
+    expect(reload).not.toHaveBeenCalled()
+  })
+})
+
+describe('pop-ups keep the keyboard inside', () => {
+  test('My characters takes focus, switches off the page behind it and gives focus back', async () => {
+    localStorage.setItem('iop.owned.v1', JSON.stringify({ '1005': 0 }))
+    const user = (await import('@testing-library/user-event')).default.setup()
+    render(<App />)
+    const open = screen.getByRole('button', { name: 'My characters' })
+    await user.click(open)
+    expect(screen.getByRole('dialog', { name: 'My characters' })).toHaveFocus()
+    expect(open.closest('[inert]')).not.toBeNull()
+    expect(document.querySelector('main')).toHaveAttribute('inert')
+    await user.keyboard('{Escape}')
+    expect(document.querySelector('[inert]')).toBeNull()
+    expect(open).toHaveFocus()
+  })
+  test('the feedback form keeps focus in its text box, and gives it back on closing', async () => {
+    const user = (await import('@testing-library/user-event')).default.setup()
+    vi.stubGlobal('fetch', vi.fn(async () => Response.json({ enabled: true })))
+    localStorage.setItem('iop.owned.v1', JSON.stringify({ '1005': 0 }))
+    render(<App />)
+    const open = screen.getByRole('button', { name: 'Send feedback' })
+    await user.click(open)
+    expect(screen.getByRole('textbox', { name: /What happened/ })).toHaveFocus()
+    expect(open.closest('[inert]')).not.toBeNull()
+    await user.click(screen.getByRole('button', { name: 'Close' }))
+    expect(open).toHaveFocus()
+    vi.unstubAllGlobals()
+  })
+})

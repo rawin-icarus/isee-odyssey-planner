@@ -1,8 +1,9 @@
-import { useEffect, useRef } from 'react'
+import { useEffect } from 'react'
 import { diffOwned } from '../import/hoyolab'
 import { mergeOwned } from '../import/parseImport'
 import { mergeCones, sameCone, type ConeMap } from '../plan/cones'
 import type { OwnedMap } from '../plan/storage'
+import { useModal } from './useModal'
 
 interface Props {
   owned: OwnedMap | null; incoming: OwnedMap; unknown: number
@@ -60,16 +61,15 @@ export function CharsOffer({ owned, incoming, unknown, cones = {}, incomingCones
 /** The same question as a pop-up, for a link opened in the browser. */
 export function CharsDialog(props: Props) {
   const { onCancel } = props
-  const ref = useRef<HTMLDivElement>(null)
-  useEffect(() => { ref.current?.focus() }, [])
+  const overlay = useModal()
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') onCancel() }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
   }, [onCancel])
   return (
-    <div className="overlay" onMouseDown={e => { if (e.target === e.currentTarget) onCancel() }}>
-      <div ref={ref} tabIndex={-1} className="dialog card chars-dialog" role="dialog" aria-modal="true" aria-labelledby="chars-title">
+    <div ref={overlay} className="overlay" onMouseDown={e => { if (e.target === e.currentTarget) onCancel() }}>
+      <div tabIndex={-1} className="dialog card chars-dialog" role="dialog" aria-modal="true" aria-labelledby="chars-title">
         <CharsOffer {...props} />
       </div>
     </div>

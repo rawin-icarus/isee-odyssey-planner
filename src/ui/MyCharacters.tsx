@@ -9,12 +9,14 @@ import ImportBox from './ImportBox'
 import ConePicker from './roster/ConePicker'
 import Portrait, { portraitLabel } from './Portrait'
 import { useToast } from './Toast'
+import { useModal } from './useModal'
 
 interface Props { owned: OwnedMap | null; setOwned: (o: OwnedMap, cones?: ConeMap) => void; cones?: ConeMap; onCone?: (charId: string, cone: Cone | null) => void; onClose: () => void; characters?: Character[] }
 
 const byRarityThenName = (a: Character, b: Character) => b.rarity - a.rarity || a.name.localeCompare(b.name)
 
 export default function MyCharacters({ owned, setOwned, cones = {}, onCone = () => {}, onClose, characters = allCharacters }: Props) {
+  const overlay = useModal()
   const [filter, setFilter] = useState(noFilter)
   // Upcoming characters only live in the roster's Upcoming row: they can't be owned before their patch.
   const list = useMemo(() => applyFilter(characters.filter(c => !c.preview), filter).sort(byRarityThenName), [characters, filter])
@@ -67,8 +69,8 @@ export default function MyCharacters({ owned, setOwned, cones = {}, onCone = () 
   }
 
   return (
-    <div className="overlay" onMouseDown={e => { if (e.target === e.currentTarget) onClose() }}>
-      <div className="dialog card" role="dialog" aria-modal="true" aria-labelledby="mychars-title">
+    <div ref={overlay} className="overlay" onMouseDown={e => { if (e.target === e.currentTarget) onClose() }}>
+      <div tabIndex={-1} className="dialog card" role="dialog" aria-modal="true" aria-labelledby="mychars-title">
         <div className="dialog-head">
           <h2 id="mychars-title">My characters</h2>
           <span className="muted">{count} owned · click to tick the characters you have</span>

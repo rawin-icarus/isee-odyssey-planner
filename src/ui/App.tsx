@@ -27,6 +27,8 @@ function Planner() {
     const onHash = () => {
       const r = readChars(location.hash, catalog)
       if (r.status !== 'none') setCharsRead(r)
+      // A plan link opened in this tab, or Back from one: only the address changed, so load the page as any other link does.
+      else location.reload()
     }
     window.addEventListener('hashchange', onHash)
     return () => window.removeEventListener('hashchange', onHash)

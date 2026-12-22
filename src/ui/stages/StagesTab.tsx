@@ -15,7 +15,8 @@ import RouteMap from './RouteMap'
 import StageCard from './StageCard'
 import StatusStrip from './StatusStrip'
 import { canSwapSlots, teamName } from '../../plan/plan'
-import { POOL_DROP, parseSlotId, stageOfDrop, type CharDrag, type PoolTeamDrag, type TeamDrag } from './dnd'
+import { dragAnnouncements } from '../dragAnnouncements'
+import { POOL_DROP, parseSlotId, stageDragNames, stageOfDrop, type CharDrag, type PoolTeamDrag, type TeamDrag } from './dnd'
 
 const num = (id: string) => id.replace(/\D/g, '')
 
@@ -157,7 +158,7 @@ export default function StagesTab(props: TabProps & { problems?: Problem[] }) {
   const overlayTeam = draggingTeam !== null ? plan.slots[draggingTeam] : draggingPoolTeam !== null ? plan.teams[draggingPoolTeam] : null
 
   return (
-    <DndContext sensors={sensors} collisionDetection={collision} onDragStart={onDragStart} onDragEnd={onDragEnd} onDragCancel={() => { setDraggingTeam(null); setDraggingPoolTeam(null); setDraggingChar(null) }}>
+    <DndContext sensors={sensors} accessibility={{ announcements: dragAnnouncements(stageDragNames(plan, catalog)) }} collisionDetection={collision} onDragStart={onDragStart} onDragEnd={onDragEnd} onDragCancel={() => { setDraggingTeam(null); setDraggingPoolTeam(null); setDraggingChar(null) }}>
       <div className="stages-tab">
         <Pool period={period} catalog={catalog} plan={plan} owned={owned} problems={problems}
           selectedTeam={selTeam} onTapTeam={tapTeam}

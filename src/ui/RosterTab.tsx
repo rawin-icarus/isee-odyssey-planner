@@ -15,7 +15,9 @@ import EnemyStrip from './roster/EnemyStrip'
 import PathMenu from './roster/PathMenu'
 import { isTrailblazer, releasedPaths, tbIsMale } from '../data/trailblazer'
 import { fitBoxHeight } from './roster/fit'
-import { ROSTER_GRID_DROP, gridDragId, rosterDropAction, type RosterDrag } from './roster/dnd'
+import { ROSTER_GRID_DROP, gridDragId, rosterDragNames, rosterDropAction, type RosterDrag } from './roster/dnd'
+import { dragAnnouncements } from './dragAnnouncements'
+import Tip from './Tip'
 
 /** Lets a grid tile be dragged into a team spot (tapping still works: drags start after 4 px). */
 function GridDrag({ id, dragId, asOwn, children }: { id: string; dragId: string; asOwn: boolean; children: ReactNode }) {
@@ -331,17 +333,14 @@ export default function RosterTab({ period, catalog, allCharacters, plan, dispat
   )
 
   return (
-    <DndContext sensors={sensors} onDragStart={onDragStart} onDragEnd={onDragEnd} onDragCancel={() => setDragging(null)}>
+    <DndContext sensors={sensors} accessibility={{ announcements: dragAnnouncements(rosterDragNames(plan, catalog)) }} onDragStart={onDragStart} onDragEnd={onDragEnd} onDragCancel={() => setDragging(null)}>
     <div className="roster-tab">
       <div className="roster-bar card">
         <span className={`counter${count >= max ? ' full' : ''}`}>{count}/{max}</span>
-        <span className="tip-wrap">
-          <button type="button" className="tip-i" aria-label="How to build teams" aria-describedby="roster-tip">i</button>
-          <span role="tooltip" id="roster-tip" className="tip-pop">
-            Tap a team, then tap characters to fill it, or drag them onto a team spot. Tap a character again to remove it.
-            Trials and your friend count toward the {max}.
-          </span>
-        </span>
+        <Tip id="roster-tip" label="How to build teams">
+          Tap a team, then tap characters to fill it, or drag them onto a team spot. Tap a character again to remove it.
+          Trials and your friend count toward the {max}.
+        </Tip>
         <EnemyStrip stages={layoutOf(plan, period).stages} unconfirmed={period.enemyStatsUnconfirmed} />
         <span className="bar-space" />
         <span className="view-toggle" role="radiogroup" aria-label="Layout">

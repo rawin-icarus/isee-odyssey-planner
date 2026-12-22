@@ -4,6 +4,8 @@ import type { Period } from '../../data/types'
 import type { Plan } from '../../plan/plan'
 import { fx, fxIds, fxPlan, withStages } from '../../test/fixtures'
 import { Harness, ownedOf } from '../../test/harness'
+import type { Active, Over } from '@dnd-kit/core'
+import { stageDragNames } from './dnd'
 import StagesTab from './StagesTab'
 
 function setup(initial: Plan = fxPlan({ roster: ['kafka', 'ff', ...fxIds(4)] }), period: Period = fx.period) {
@@ -332,5 +334,40 @@ describe('choosing a team by keyboard', () => {
     selectStage('5').focus()
     await user.keyboard('{Enter}')
     expect(within(card('5')).getByText('Team 1')).toBeInTheDocument()
+  })
+})
+
+test('the how-to tip sits behind an info button and explains swapping', () => {
+  setup()
+  const tip = document.getElementById('stages-tip')!
+  expect(screen.getByRole('button', { name: 'How to fill stages' })).toHaveAttribute('aria-describedby', tip.id)
+  expect(tip).toHaveTextContent(/swap one character/i)
+  expect(document.querySelector('.status-strip > .hint')).toBeNull()
+})
+
+describe('what a screen reader hears while dragging', () => {
+  const heard = () => document.querySelector('[id^=DndLiveRegion]')?.textContent
+  test('a team from the pool, picked up by keyboard', async () => {
+    const user = setup(twoTeams())
+    screen.getByRole('button', { name: 'Place team 1' }).focus()
+    await user.keyboard(' ')
+    await vi.waitFor(() => expect(heard()).toMatch(/^(Picked up Team 1\.|Team 1 is )/))
+    await user.keyboard('{Escape}')
+    await vi.waitFor(() => expect(heard()).toBe('Cancelled. Team 1 was not moved.'))
+  })
+  test('names, stages and who is there, never ids', () => {
+    const plan = withStages(twoTeams(), { '1': 0 })
+    const at = (id: string) => ({ id }) as Over
+    const drag = (current: object) => ({ data: { current } }) as unknown as Active
+    const say = stageDragNames(plan, fx.catalog)
+    const char = drag({ char: { stageId: '1', slot: 0 } })
+    expect(say.what(char)).toBe('c01-name from stage 1')
+    expect(say.what(drag({ team: '1' }))).toBe("stage 1's team")
+    expect(say.what(drag({ poolTeam: 1 }))).toBe('Team 2')
+    expect(say.where(at('slot:1:1'), char)).toBe('stage 1 slot 2, c02-name')
+    expect(say.where(at('slot:4:1'), char)).toBe('stage 4 slot 2, empty')
+    expect(say.where(at('slot:1:1'), drag({ poolTeam: 1 }))).toBe('stage 1, Team 1')
+    expect(say.where(at('stage-drop:4'), drag({ poolTeam: 1 }))).toBe('stage 4, empty')
+    expect(say.where(at('pool'), drag({ team: '1' }))).toBe('the team list')
   })
 })

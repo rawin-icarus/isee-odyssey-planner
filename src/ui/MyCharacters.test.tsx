@@ -160,3 +160,23 @@ test('upcoming characters are not listed in My characters', () => {
   expect(screen.queryByRole('button', { name: /Coming in/ })).toBeNull()
   expect(screen.getByRole('button', { name: /^Firefly · Fire ·/ })).toBeInTheDocument()
 })
+
+test('an import without characters says so and offers no Replace', async () => {
+  const { setOwned, user } = setup({ '1310': 2, '1005': 0 })
+  await pasteImport(user, '{"retcode":0,"data":{"avatar_list":[]}}')
+  expect(screen.getByRole('alert')).toHaveTextContent('No characters found, so nothing was changed.')
+  expect(screen.queryByRole('button', { name: /^Replace/ })).toBeNull()
+  expect(setOwned).not.toHaveBeenCalled()
+})
+
+test('Escape on an Eidolon badge closes its menu first, then the window', async () => {
+  const { onClose, user } = setup({ '1310': 2 })
+  const badge = screen.getByRole('button', { name: 'Change Eidolon: E2' })
+  badge.focus()
+  await user.keyboard('{Enter}{Escape}')
+  expect(screen.queryByRole('dialog', { name: /Firefly/ })).toBeNull()
+  expect(onClose).not.toHaveBeenCalled()
+  badge.focus()
+  await user.keyboard('{Escape}')
+  expect(onClose).toHaveBeenCalledOnce()
+})

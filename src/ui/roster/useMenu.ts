@@ -2,8 +2,10 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProp
 
 /** Stops an event from reaching the card underneath (a click would remove the character, a press would start a drag). */
 const stop = (e: React.SyntheticEvent) => e.stopPropagation()
+/** Escape goes on, so the window the button sits in can close. */
+const stopKey = (e: React.KeyboardEvent) => { if (e.key !== 'Escape') stop(e) }
 /** For the menu's button and the menu itself: React events from a portal still bubble to the card. */
-export const keepInside = { onPointerDown: stop, onMouseDown: stop, onTouchStart: stop, onKeyDown: stop, onClick: stop }
+export const keepInside = { onPointerDown: stop, onMouseDown: stop, onTouchStart: stop, onKeyDown: stopKey, onClick: stop }
 
 /**
  * A menu drawn in a portal at a fixed position next to its button, so no scrolling box or team card can clip it.
@@ -43,6 +45,7 @@ export function useMenu<T extends HTMLElement>(btn: RefObject<HTMLButtonElement 
     }
   }, [open, close, btn, other])
 
-  const style: CSSProperties = at ? { left: at.left, top: at.top } : { visibility: 'hidden' }
+  // Not visibility: hidden, which would refuse the focus a menu takes as it opens.
+  const style: CSSProperties = at ? { left: at.left, top: at.top } : { opacity: 0 }
   return { open, setOpen, menu, style }
 }

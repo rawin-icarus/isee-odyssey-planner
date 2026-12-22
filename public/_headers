@@ -1,0 +1,7 @@
+# How long browsers keep files without asking again. Pictures only: kept for a day, then refreshed in the background.
+# Don't add /assets/* (the code): a file missing for a moment during a deploy is answered with the page itself,
+# and a browser that kept that wrong answer would have a broken site until its cache runs out.
+/icons/*
+  Cache-Control: public, max-age=86400, stale-while-revalidate=2592000
+/enemies/*
+  Cache-Control: public, max-age=86400, stale-while-revalidate=2592000
