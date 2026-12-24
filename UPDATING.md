@@ -119,7 +119,7 @@ Checks the main steps in WebKit (Safari's engine) at iPhone size: import charact
 npm run test:safari
 ```
 
-- It isn't part of `npm test` or `npm run build`, so deploys never run it.
+- It isn't part of `npm test` or `npm run build`, so deploys never run it. GitHub runs it after each push to `main` and on pull requests (`.github/workflows/check.yml`), but that only warns: the site publishes either way.
 - First time on a PC, or after updating Playwright: `npx playwright install webkit`.
 - When a test fails, a picture of the page is in `test-results/`.
 - It doesn't try dragging, and WebKit on Windows is close to Safari but not the same: check big changes on a real iPhone too.

@@ -9,6 +9,9 @@ Free community website for planning Honkai: Star Rail's **Isee's Odyssey** mode 
 - **Preview characters (2026-12-17):** Upcoming roster row for unreleased characters (design: `docs/superpowers/specs/2026-12-17-preview-characters-design.md`). **On each patch day follow `UPDATING.md` §2**; 5.0 also needs the Finality key in `PATH_MAP`.
 - **Light cones (2026-12-22):** corner picture on characters, one popup for Eidolon + light cone (design: `docs/superpowers/specs/2026-12-22-light-cones-design.md`). Yours are saved apart from the plan; the friend's and trial ones are in the plan.
 
+## Checking a change
+Run the `verify` skill (`.claude/skills/verify/`) before calling a change done or pushing.
+
 ## How it's built
 - Style: clean minimal base + HSR gold accents. Use the `.min` CSS from `design/style-options.html` for layout, surfaces and type (grey, thin borders, no ornaments); gold from `.gold` for the active tab, section headings, the route map and the Fortune/Fairwind glow. No serif titles, slanted tabs or diamond dividers.
 - Motion and drag-and-drop feel: Emil Kowalski's `apple-design` skill (github.com/emilkowalski/skills), approved by the user for motion only, not the visual style.
