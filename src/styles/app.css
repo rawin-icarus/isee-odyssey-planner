@@ -143,6 +143,8 @@ a { color: var(--gold); }
 /* The page behind a pop-up stays still. */
 html:has(.overlay) { overflow: hidden; }
 .overlay { position: fixed; inset: 0; background: rgba(0,0,0,.6); display: grid; place-items: center; z-index: 40; padding: 16px; }
+/* Filtering shortens the list: centred, the filter buttons would move and fast clicks would hit a character. */
+.overlay.from-top { align-items: start; }
 .dialog { width: min(980px, 100%); max-height: calc(100vh - 32px); overflow: auto; padding: 16px 18px; outline: none; }
 .dialog-head { display: flex; align-items: center; gap: 12px; margin-bottom: 12px; flex-wrap: wrap; }
 .dialog-head h2 { font-size: 16px; margin: 0; color: var(--gold-strong); }

@@ -139,3 +139,31 @@ test('the Roster drawer does not cover the footer links on Stages', async ({ pag
     expect(box.y + box.height, await link.innerText()).toBeLessThanOrEqual(top)
   }
 })
+
+// PC sizes: the list is short enough there for a filter to shrink the pop-up.
+for (const [width, height] of [[1280, 800], [1440, 900], [1920, 1080]]) {
+  test(`fast clicks on a filter in My characters never change who you own (${width}x${height})`, async ({ page }) => {
+    await page.setViewportSize({ width, height })
+    await importCharacters(page)
+    await page.getByRole('button', { name: 'My characters' }).click()
+    const dialog = page.getByRole('dialog', { name: 'My characters' })
+    const star = dialog.getByRole('button', { name: 'Filter 4-star' })
+    const owned = () => dialog.locator('.portrait.owned').evaluateAll(els => els.map(el => el.getAttribute('aria-label')))
+    const before = await owned()
+    expect(before).toHaveLength(5)
+    await dialog.evaluate(el => Promise.all(el.getAnimations().map(a => a.finished)))
+    const top = (await star.boundingBox())!.y
+    for (const scroll of [0, 9999]) {
+      await dialog.evaluate((el, y) => { el.scrollTop = y }, scroll)
+      await star.scrollIntoViewIfNeeded()
+      // Two quick clicks on the same point, then find the button again, the way a person follows it.
+      for (let i = 0; i < 4; i++) {
+        const box = (await star.boundingBox())!
+        if (!scroll) expect.soft(box.y, 'the button stays put').toBeCloseTo(top, 0)
+        for (let n = 0; n < 2; n++) await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2)
+      }
+      if (await star.getAttribute('aria-pressed') === 'true') await star.click()
+      expect.soft(await owned(), `scroll ${scroll}`).toEqual(before)
+    }
+  })
+}

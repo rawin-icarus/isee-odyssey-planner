@@ -90,7 +90,7 @@ export default function MyCharacters({ owned, setOwned, cones = {}, onCone = () 
   }
 
   return (
-    <div ref={overlay} className="overlay" onMouseDown={e => { if (e.target === e.currentTarget) onClose() }}>
+    <div ref={overlay} className="overlay from-top" onMouseDown={e => { if (e.target === e.currentTarget) onClose() }}>
       <div tabIndex={-1} className="dialog card" role="dialog" aria-modal="true" aria-labelledby="mychars-title">
         <div className="dialog-head">
           <h2 id="mychars-title">My characters</h2>
