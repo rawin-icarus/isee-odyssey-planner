@@ -210,11 +210,6 @@ test('a trial character you do not own joins as the trial, with no switch', asyn
   await user.click(screen.getByRole('button', { name: 'Past Self in Mirror · 5★' }))
   expect(within(robinSpot()!).getByRole('button', { name: 'Change light cone: Past Self in Mirror S1' })).toBeInTheDocument()
 })
-test('the character tiles show no team number', async () => {
-  const user = setup(['kafka'])
-  await user.click(screen.getByRole('button', { name: /^kafka-name/ }))
-  expect(document.querySelector('.b-team')).toBeNull()
-})
 test('clicking anywhere on a team box selects that team', async () => {
   const user = setup(['kafka'])
   const box = screen.getByRole('group', { name: 'Team 3' })

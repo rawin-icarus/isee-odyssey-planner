@@ -243,7 +243,7 @@ export function planReducer(ctx: PlanCtx) {
  * those trial characters (your own copy's too, for when it is switched back). Drops the fields when empty.
  */
 function withCopies(plan: Plan, period: Period, ownIds: string[]): Plan {
-  const { ownTrials: _old, cones: oldCones, ...rest } = plan // eslint-disable-line @typescript-eslint/no-unused-vars
+  const { ownTrials: _old, cones: oldCones, ...rest } = plan
   const trialIn = (id: string) => period.trials.includes(id) && plan.roster.includes(id)
   const ownTrials = [...new Set(ownIds)].filter(trialIn)
   const cones = pickCones(oldCones ?? {}, id => id === plan.friend || trialIn(id))
@@ -348,7 +348,7 @@ function reduceInner(ctx: PlanCtx) {
         if (!plan.teams[action.team]) return plan
         const names = plan.teams.map((_, t) => plan.teamNames?.[t] ?? '')
         names[action.team] = action.name
-        const { teamNames: _old, ...rest } = plan // eslint-disable-line @typescript-eslint/no-unused-vars
+        const { teamNames: _old, ...rest } = plan
         const teamNames = cleanNames(names)
         return teamNames ? { ...rest, teamNames } : rest
       }
@@ -356,7 +356,7 @@ function reduceInner(ctx: PlanCtx) {
         if (!plan.teams[action.team]) return plan
         const notes = plan.teams.map((_, t) => teamNote(plan, t))
         notes[action.team] = action.text
-        const { teamNotes: _old, ...rest } = plan // eslint-disable-line @typescript-eslint/no-unused-vars
+        const { teamNotes: _old, ...rest } = plan
         const teamNotes = cleanNotes(notes)
         return teamNotes ? { ...rest, teamNotes } : rest
       }

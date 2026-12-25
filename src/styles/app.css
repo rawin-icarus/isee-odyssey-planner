@@ -21,7 +21,6 @@ a { color: var(--gold); }
 .btn.primary { background: var(--gold); border-color: var(--gold); color: #1b1506; font-weight: 600; }
 .btn.primary:hover { background: var(--gold-strong); }
 .btn.ghost { background: transparent; }
-.btn:disabled { opacity: .5; cursor: default; }
 .card { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); }
 .sec-title { color: var(--gold); font-size: 12px; font-weight: 600; letter-spacing: .04em; margin: 14px 0 8px; }
 
@@ -54,7 +53,6 @@ a { color: var(--gold); }
 .b-up.fairwind { background: var(--fairwind); color: #06231f; box-shadow: 0 0 6px rgba(95, 211, 194, .55); }
 .portrait.has-uses .b-up { bottom: 11px; }
 .portrait.dimmed img { filter: grayscale(1) brightness(.45); }
-.portrait.selected { outline: 2px solid var(--gold-strong); outline-offset: 2px; }
 .portrait.unknown { display: grid; place-items: center; border: 1.5px dashed #4a4c54; }
 .portrait .q { color: var(--mute); font-weight: 700; }
 .portrait .b { position: absolute; font-size: 9.5px; line-height: 14px; min-width: 14px; padding: 0 3px; text-align: center; font-weight: 700; border-radius: 4px; pointer-events: none; }
@@ -274,11 +272,9 @@ code, kbd { background: #2a2c32; border-radius: 4px; padding: 0 5px; font-family
 .pool { position: sticky; top: 12px; padding: 12px; max-height: calc(100vh - 24px); overflow: auto; }
 .pool.over { border-color: var(--danger); }
 .drawer-handle { display: none; }
-.pool-grid { display: grid; grid-template-columns: repeat(auto-fill, 48px); gap: 12px 10px; }
 .pool-item { border-radius: 8px; }
-.pool-item:focus-visible, .slot-inner:focus-visible { outline: 2px solid var(--gold-strong); outline-offset: 2px; }
-.pool-item.dragging, .slot-inner.dragging { opacity: .35; }
-.remove-target { width: 100%; margin-bottom: 10px; border-style: dashed; color: var(--danger); }
+.slot-inner:focus-visible { outline: 2px solid var(--gold-strong); outline-offset: 2px; }
+.slot-inner.dragging { opacity: .35; }
 .legend { display: flex; flex-direction: column; gap: 2px; font-size: 11px; color: var(--faint); margin-top: 12px; }
 .lg { display: inline-grid; place-items: center; width: 12px; height: 12px; border-radius: 3px; margin-right: 5px; vertical-align: -2px; font-size: 7px; font-style: normal; color: #1b1506; }
 .lg.fortune { background: var(--fortune); }
@@ -312,9 +308,8 @@ code, kbd { background: #2a2c32; border-radius: 4px; padding: 0 5px; font-family
 .stage.off:hover { opacity: .7; }
 .chead { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .foe { width: 44px; height: 44px; flex: none; display: grid; place-items: center; border-radius: 8px; background: var(--panel-2); }
-.foe svg { width: 18px; height: 18px; fill: none; stroke: var(--mute); stroke-width: 1.5; }
+.foe svg { width: 22px; height: 22px; fill: none; stroke: var(--mute); stroke-width: 1.5; }
 .foe.elite svg { stroke: var(--elite); }
-.foe.boss svg { fill: var(--boss); stroke: none; }
 .foe img { width: 100%; height: 100%; border-radius: 8px; object-fit: cover; }
 .cname { flex: 1; min-width: 0; line-height: 1.2; }
 .cname .sn { font-size: 11px; color: var(--gold); }
@@ -330,7 +325,6 @@ code, kbd { background: #2a2c32; border-radius: 4px; padding: 0 5px; font-family
 .slots { display: flex; gap: 12px; align-items: center; }
 .slot { width: 52px; height: 52px; flex: none; border-radius: 9px; border: 1.5px dashed #34363c; display: grid; place-items: center; }
 .slot.over { border-color: var(--gold); background: #2a2516; }
-.slot.selected { border-style: solid; border-color: var(--gold-strong); }
 .slot-inner { width: 48px; height: 48px; border-radius: 8px; }
 .slot:has(.portrait) { border-style: solid; border-color: transparent; }
 /* Someone traded in from another stage (or their empty place). */
@@ -436,10 +430,8 @@ code, kbd { background: #2a2c32; border-radius: 4px; padding: 0 5px; font-family
 .pool-item:active, .slot-inner:active, .char-cell .portrait:active, .tile-grid .portrait:active, .tile-row .portrait[role=button]:active, .node:active { transform: scale(.94); }
 .slot { transition: border-color 120ms ease-out, background-color 120ms ease-out, transform 120ms var(--ease-out); }
 .slot.over { transform: scale(1.04); }
-.slot.reject { animation: reject 320ms ease-out; border-color: var(--danger); }
-@keyframes reject { 0%, 100% { transform: translateX(0); } 20% { transform: translateX(-4px); } 40% { transform: translateX(4px); } 60% { transform: translateX(-3px); } 80% { transform: translateX(2px); } }
 .drag-overlay { transform: scale(1.08); box-shadow: 0 12px 28px rgba(0,0,0,.55), 0 0 0 2px var(--gold); transition: transform 120ms var(--ease-out); }
-.pool-item.dragging, .slot-inner.dragging { opacity: .3; transition: opacity 100ms ease-out; }
+.slot-inner.dragging { opacity: .3; transition: opacity 100ms ease-out; }
 .panel-area { animation: fade-in 140ms ease-out; }
 @keyframes fade-in { from { opacity: 0; } to { opacity: 1; } }
 .toast { animation: toast-in 180ms var(--ease-out); }
@@ -456,7 +448,6 @@ code, kbd { background: #2a2c32; border-radius: 4px; padding: 0 5px; font-family
   *, *::before, *::after { animation-duration: 1ms !important; animation-iteration-count: 1 !important; scroll-behavior: auto !important; }
   .btn:active, .tab:active, .chip:active, .pool-item:active, .slot-inner:active, .node:active,
   .char-cell .portrait:active, .tile-grid .portrait:active, .slot.over, .drag-overlay { transform: none; }
-  .slot.reject { animation: none; }
   .pool { transition: opacity 150ms ease !important; }
 }
 .crash { max-width: 420px; margin: 80px auto; padding: 20px; display: grid; gap: 12px; text-align: center; }
@@ -503,19 +494,16 @@ code, kbd { background: #2a2c32; border-radius: 4px; padding: 0 5px; font-family
 /* select-a-stage */
 .stage { cursor: pointer; transition: border-color 120ms ease-out, box-shadow 120ms ease-out; }
 .stage:hover { border-color: #34353b; }
-.stage.active { border-color: var(--gold); box-shadow: 0 0 0 1px var(--gold), 0 0 14px rgba(217, 182, 110, .18); }
 .stage .slot, .stage .note, .stage button { cursor: auto; }
 .stage .slot { cursor: pointer; }
 .stage button { cursor: pointer; }
 .pick-stage { display: flex; align-items: center; gap: 8px; background: none; border: 0; padding: 0; color: inherit; font: inherit; text-align: left; flex: 1; min-width: 0; border-radius: 8px; }
 .pick-stage:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
 .cname > span { display: block; }
-.stage.active .sn { color: var(--gold-strong); }
 .foe svg .dot { fill: var(--elite); stroke: none; }
 .foe.boss svg { fill: none; stroke: var(--boss); stroke-width: 1.7; }
 .foe.boss svg path:first-child { fill: rgba(232, 93, 117, .25); }
 @media (prefers-reduced-motion: reduce) { .stage { transition: none; } }
-.foe svg { width: 22px; height: 22px; }
 /* game enemy emblem for normal waves (StarRailRes MonsterIcon) */
 .foe img.emblem { width: 26px; height: 26px; object-fit: contain; border-radius: 0; opacity: .85; }
 .node .shape { position: relative; }
@@ -545,7 +533,7 @@ code, kbd { background: #2a2c32; border-radius: 4px; padding: 0 5px; font-family
 .btn.danger { background: var(--danger); color: #2a0d0d; border-color: var(--danger); }
 .btn:disabled { opacity: .4; cursor: default; }
 .status-strip .clear-stages { margin-left: auto; }
-/* copy a whole team: grip handle + Copy to… button, drop target glow, bottom banner */
+/* a stage's team tools: grip handle, ×, drop target glow */
 .team-tools { display: inline-flex; align-items: center; gap: 6px; margin-left: auto; }
 .team-tools + .tag { margin-left: 0; }
 .team-name { font-size: 12px; color: var(--gold); max-width: 9em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -617,14 +605,11 @@ code, kbd { background: #2a2c32; border-radius: 4px; padding: 0 5px; font-family
 }
 .pool-empty { width: 48px; height: 48px; flex: none; border: 1px dashed #34363c; border-radius: 8px; }
 .pool-item.faded { opacity: .3; }
-.slot.gap { border: 2px solid var(--danger); }
 
-/* A dropped team fills in with a short stagger; a skipped (used-up) slot pulses once. */
+/* A dropped team fills in with a short stagger. */
 @keyframes team-in { from { opacity: 0; transform: scale(.9); } to { opacity: 1; transform: none; } }
-@keyframes gap-pulse { 0% { box-shadow: 0 0 0 0 rgba(229, 115, 115, .55); } 100% { box-shadow: 0 0 0 10px rgba(229, 115, 115, 0); } }
 .slot.team-in .slot-inner { animation: team-in 180ms var(--ease-out) both; animation-delay: calc(var(--i, 0) * 35ms); }
-.slot.gap { animation: gap-pulse 1.4s ease-out 1; }
-@media (prefers-reduced-motion: reduce) { .slot.team-in .slot-inner, .slot.gap { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .slot.team-in .slot-inner { animation: none; } }
 
 /* ---------- overview: Show bench ---------- */
 .switch { display: inline-flex; align-items: center; gap: 7px; background: none; border: 0; padding: 4px 2px; color: var(--mute); font-size: 13px; cursor: pointer; }

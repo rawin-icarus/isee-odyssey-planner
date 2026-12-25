@@ -1,4 +1,5 @@
-import { catalog, mapCharacter, mergeCatalog, type RawSrrCharacter } from './catalog'
+import { catalog } from './catalog'
+import { mapCharacter, mergeCatalog, type RawSrrCharacter } from './mapping'
 import type { Character } from './types'
 
 const base: RawSrrCharacter = { id: '1310', name: 'Firefly', rarity: 5, path: 'Warrior', element: 'Fire', icon: 'icon/character/1310.png' }

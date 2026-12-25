@@ -32,11 +32,11 @@ function GridDrop({ children }: { children: ReactNode }) {
   const { setNodeRef, isOver } = useDroppable({ id: ROSTER_GRID_DROP })
   return <div ref={setNodeRef} className={`grid-drop${isOver ? ' over' : ''}`}>{children}</div>
 }
+import { byRarityThenName } from '../rules/bench'
 import Filters, { applyFilter, noFilter } from './Filters'
 import Portrait, { portraitLabel } from './Portrait'
 import { showTrial } from './eidolon'
 import { useToast } from './Toast'
-
 
 export interface TabProps {
   period: Period; catalog: Catalog; allCharacters: Character[]
@@ -49,8 +49,6 @@ export interface TabProps {
   /** Opens My characters (only given while on your own plan). */
   onMyCharacters?: () => void
 }
-
-const byRarityThenName = (a: Character, b: Character) => b.rarity - a.rarity || a.name.localeCompare(b.name)
 
 export default function RosterTab({ period, catalog, allCharacters, plan, dispatch, owned, ownedIds, cones = {}, onCone = () => {}, onEidolon, onNext, onMyCharacters }: TabProps) {
   const toast = useToast()
@@ -151,9 +149,9 @@ export default function RosterTab({ period, catalog, allCharacters, plan, dispat
       .filter(c => !hideAssigned || !(plan.roster.includes(c.id) || plan.friend === c.id)).sort(byRarityThenName),
     [ownedIds, period, catalog, filter, hideBanned.mine, hideAssigned, plan.roster, plan.friend, shownPaths])
 
-  // In the roster but neither a trial nor owned (a saved shared plan, a re-import, removed data): show them so they can be taken out.
   // One legend line per patch that has preview characters (e.g. 4.8 and 5.0).
   const previewTags = [...new Set(allCharacters.flatMap(c => (c.preview ? [c.preview] : [])))]
+  // In the roster but neither a trial nor owned (a saved shared plan, a re-import, removed data): show them so they can be taken out.
   const strays = plan.roster.filter(id => !period.trials.includes(id) && !ownedIds.has(id))
 
   const remove = (id: string) => dispatch(plan.friend === id ? { type: 'setFriend', charId: null } : { type: 'toggleRoster', charId: id })

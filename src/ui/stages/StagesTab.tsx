@@ -4,7 +4,7 @@ import {
 } from '@dnd-kit/core'
 import { useEffect, useMemo, useState } from 'react'
 import type { Stage } from '../../data/types'
-import { findProblems, isBanned, type Problem } from '../../rules/problems'
+import { isBanned, type Problem } from '../../rules/problems'
 import { layoutOf } from '../../rules/roster'
 import { planStatus, playedStages, type SlotRef } from '../../rules/stages'
 import Portrait from '../Portrait'
@@ -48,8 +48,8 @@ const collision: CollisionDetection = args => {
   return hits.length ? hits : rectIntersection({ ...args, droppableContainers })
 }
 
-export default function StagesTab(props: TabProps & { problems?: Problem[] }) {
-  const { period, catalog, plan, dispatch, owned, cones, onNext } = props
+export default function StagesTab(props: TabProps & { problems: Problem[] }) {
+  const { period, catalog, plan, dispatch, owned, cones, onNext, problems } = props
   const toast = useToast()
   const [draggingTeam, setDraggingTeam] = useState<string | null>(null)
   // Team row picked in the pool: tapping a stage then places the whole team there.
@@ -61,7 +61,6 @@ export default function StagesTab(props: TabProps & { problems?: Problem[] }) {
   const [justPlaced, setJustPlaced] = useState<string | null>(null)
   const layout = layoutOf(plan, period)
   const played = useMemo(() => new Set(playedStages(layout.stages, plan.route).map(s => s.id)), [layout, plan.route])
-  const problems = useMemo(() => props.problems ?? findProblems(plan, period, catalog), [props.problems, plan, period, catalog])
   const status = planStatus(plan, period)
 
   useEffect(() => {

@@ -23,7 +23,6 @@ export interface PortraitProps extends Omit<HTMLAttributes<HTMLDivElement>, 'id'
   reason?: string
   warning?: string
   notOwned?: boolean
-  selected?: boolean
   /** Light cone to show in the corner (view only); it joins the label. */
   cone?: Cone
   /** The light cone button, instead of the view-only picture. */
@@ -37,12 +36,12 @@ export function portraitLabel(id: string, char: Character | undefined, extra: (s
 }
 
 export default function Portrait(props: PortraitProps) {
-  const { id, char, size = 44, children, usesLeft, trial, ownedToo, friend, fortune, fairwind, eidolon, dimmed, usedUp, reason, warning, notOwned, selected, cone, conePicker,
+  const { id, char, size = 44, children, usesLeft, trial, ownedToo, friend, fortune, fairwind, eidolon, dimmed, usedUp, reason, warning, notOwned, cone, conePicker,
     className, style, ...rest } = props
   const press = useLongPress()
   const coneText = coneLabel(cone)
   const label = [rest['aria-label'] ?? portraitLabel(id, char, [reason, warning, notOwned ? 'Not owned by you' : undefined]), coneText].filter(Boolean).join(' · ')
-  const cls = ['portrait', usesLeft !== undefined && 'has-uses', dimmed && 'dimmed', usedUp && 'used-up', selected && 'selected',
+  const cls = ['portrait', usesLeft !== undefined && 'has-uses', dimmed && 'dimmed', usedUp && 'used-up',
     (coneText || conePicker) && 'has-cone', !char && 'unknown', className].filter(Boolean).join(' ')
 
   return (

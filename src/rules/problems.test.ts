@@ -15,10 +15,6 @@ test('overUse after route switch', () => {
   const over = findProblems(plan, fx.period, fx.catalog).filter(p => p.kind === 'overUse')
   expect(over).toEqual([{ kind: 'overUse', charId: 'kafka', message: 'Used 3 times (max 2)' }])
 })
-test('notInRoster', () => {
-  const plan = withSlots(fxPlan(), { '1': ['kafka'] })
-  expect(findProblems(plan, fx.period, fx.catalog)).toContainEqual({ kind: 'notInRoster', charId: 'kafka', stageId: '1', message: 'Not in your roster' })
-})
 test('rosterOver', () => {
   const plan = fxPlan({ roster: fxIds(25) })
   expect(findProblems(plan, fx.period, fx.catalog)).toContainEqual({ kind: 'rosterOver', message: 'Roster has 25 (max 24)' })
@@ -33,12 +29,10 @@ test('clean plan has no problems', () => {
   const plan = withSlots(fxPlan({ roster: ['kafka'] }), { '1': ['kafka'] })
   expect(findProblems(plan, fx.period, fx.catalog, new Set(['kafka']))).toEqual([])
 })
-test('problemsFor matches char-wide and slot problems', () => {
-  const plan = withSlots(fxPlan({ roster: ['danheng'] }), { '1': ['danheng', 'kafka'] })
-  const ps = findProblems(plan, fx.period, fx.catalog)
-  expect(problemsFor(ps, 'danheng', '1').map(p => p.kind)).toEqual(['banned'])
-  expect(problemsFor(ps, 'kafka', '1').map(p => p.kind)).toEqual(['notInRoster'])
-  expect(problemsFor(ps, 'kafka', '2')).toEqual([])
+test('problemsFor finds one character\'s problems', () => {
+  const ps = findProblems(fxPlan({ roster: ['danheng', 'kafka'] }), fx.period, fx.catalog)
+  expect(problemsFor(ps, 'danheng').map(p => p.kind)).toEqual(['banned'])
+  expect(problemsFor(ps, 'kafka')).toEqual([])
 })
 
 test('an upcoming character as the friend pick (e.g. from an old link) is flagged', () => {

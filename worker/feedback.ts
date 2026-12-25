@@ -22,10 +22,12 @@ type ErrorCode = 'invalid' | 'captcha' | 'busy' | 'paused'
 const ok = () => Response.json({ ok: true })
 const fail = (status: number, error: ErrorCode) => Response.json({ ok: false, error }, { status })
 
-function dailyCap(env: Env): number {
-  const n = Number.parseInt(env.FEEDBACK_DAILY_CAP ?? '', 10)
-  return Number.isFinite(n) && n >= 0 ? n : DEFAULT_CAP
+/** A daily cap from the settings, or the default when it is missing or not a number. */
+export function capOf(setting: string | undefined, fallback: number): number {
+  const n = Number.parseInt(setting ?? '', 10)
+  return Number.isFinite(n) && n >= 0 ? n : fallback
 }
+const dailyCap = (env: Env) => capOf(env.FEEDBACK_DAILY_CAP, DEFAULT_CAP)
 
 const isEnabled = (env: Env) => env.FEEDBACK_ENABLED === 'true' && dailyCap(env) > 0
 

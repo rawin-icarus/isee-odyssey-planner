@@ -5,8 +5,6 @@ export interface CaptchaProps {
   onToken(token: string | null): void
   /** The check couldn't load or failed (ad blocker, network, wrong hostname). */
   onError(): void
-  /** Changing this asks for a fresh check (tokens work only once). */
-  resetKey: number
 }
 
 interface TurnstileApi {
@@ -32,7 +30,7 @@ function loadTurnstile(): Promise<void> {
 }
 
 /** Cloudflare's spam check. Most visitors never see a puzzle; at most one click. */
-export default function Turnstile({ onToken, onError, resetKey }: CaptchaProps) {
+export default function Turnstile({ onToken, onError }: CaptchaProps) {
   const box = useRef<HTMLDivElement>(null)
   useEffect(() => {
     let id: string | undefined
@@ -53,6 +51,6 @@ export default function Turnstile({ onToken, onError, resetKey }: CaptchaProps) 
       gone = true
       if (id) window.turnstile?.remove(id)
     }
-  }, [onToken, onError, resetKey])
+  }, [onToken, onError])
   return <div ref={box} className="fb-captcha" />
 }

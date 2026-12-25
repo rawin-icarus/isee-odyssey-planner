@@ -10,10 +10,6 @@ export function layoutOf(plan: Plan, period: Period): DifficultyLayout {
   return layout
 }
 
-export function rosterPool(owned: Set<string>, period: Period): string[] {
-  return [...new Set([...period.trials, ...owned])]
-}
-
 export function rosterMembers(plan: Plan): string[] {
   return plan.friend ? [...plan.roster, plan.friend] : [...plan.roster]
 }

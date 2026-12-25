@@ -35,12 +35,12 @@ function PoolItem({ id, char, period, plan, owned, problems, faded }: ItemProps)
 
 interface Props {
   period: Period; catalog: Catalog; plan: Plan; owned: OwnedMap; problems: Problem[]
-  selectedTeam?: number | null
-  onTapTeam?: (team: number) => void
+  selectedTeam: number | null
+  onTapTeam: (team: number) => void
   /** Open as a picker for this stage: tapping a team row places that team there. */
-  pickFor?: { stageId: string; current: number | null } | null
-  onPickTeam?: (team: number) => void
-  onCancelPick?: () => void
+  pickFor: { stageId: string; current: number | null } | null
+  onPickTeam: (team: number) => void
+  onCancelPick: () => void
 }
 
 /**
@@ -71,8 +71,7 @@ function TeamRow({ team, label, filled, selected, onTap, picking, current, onPic
   )
 }
 
-export default function Pool({ period, catalog, plan, owned, problems, selectedTeam = null, onTapTeam = () => {},
-  pickFor = null, onPickTeam = () => {}, onCancelPick = () => {} }: Props) {
+export default function Pool({ period, catalog, plan, owned, problems, selectedTeam, onTapTeam, pickFor, onPickTeam, onCancelPick }: Props) {
   const [filter, setFilter] = useState(noFilter)
   const [open, setOpen] = useState(false)
   const { setNodeRef, isOver } = useDroppable({ id: POOL_DROP })

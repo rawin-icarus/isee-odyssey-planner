@@ -1,15 +1,10 @@
 import { fx, fxIds, fxPlan } from '../test/fixtures'
-import { canAddToRoster, canSetFriend, layoutOf, rosterCount, rosterMembers, rosterPool } from './roster'
+import { canAddToRoster, canSetFriend, layoutOf, rosterCount, rosterMembers } from './roster'
 
 const owned = new Set(['kafka', 'danheng', 'topaz', ...fxIds(30)])
 
 test('layoutOf picks the plan difficulty', () => {
   expect(layoutOf(fxPlan(), fx.period).roster).toBe(24)
-})
-test('owned trial counts once in pool', () => {
-  const pool = rosterPool(new Set(['robin', 'kafka']), fx.period)
-  expect(pool.filter(id => id === 'robin')).toHaveLength(1)
-  expect(pool).toContain('kafka')
 })
 test('roster members include the friend', () => {
   expect(rosterMembers(fxPlan({ roster: ['kafka'], friend: 'ff' }))).toEqual(['kafka', 'ff'])
@@ -20,10 +15,6 @@ test('25th pick rejected', () => {
 })
 test('friend counts toward roster', () => {
   expect(rosterCount(fxPlan({ roster: fxIds(23), friend: 'kafka' }), fx.period)).toBe(24)
-})
-test('trials do not count when the flag is off', () => {
-  const period = { ...fx.period, rules: { ...fx.period.rules, trialsCountTowardRoster: false } }
-  expect(rosterCount(fxPlan({ roster: ['robin', 'kafka'] }), period)).toBe(1)
 })
 test('banned pick rejected with reason', () => {
   expect(canAddToRoster(fxPlan(), fx.period, 'danheng', owned, fx.catalog)).toEqual({ ok: false, reason: 'Imaginary is banned' })

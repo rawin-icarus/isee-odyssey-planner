@@ -10,10 +10,6 @@ export function playedStages(stages: Stage[], route: Record<string, string>): St
   return stages.filter(s => !s.routeGroup || (route[s.routeGroup] ?? firstOfGroup.get(s.routeGroup)) === s.id)
 }
 
-export function isPlayed(stageId: string, plan: Plan, period: Period): boolean {
-  return playedStages(layoutOf(plan, period).stages, plan.route).some(s => s.id === stageId)
-}
-
 export function timesUsed(plan: Plan, period: Period, charId: string): number {
   return playedStages(layoutOf(plan, period).stages, plan.route)
     .reduce((n, s) => n + (plan.slots[s.id] ?? []).filter(id => id === charId).length, 0)

@@ -94,7 +94,6 @@ test('clicking anywhere on the other route card switches to it and selects it', 
   await user.click(card('7B').querySelector('.slots')!)
   expect(card('7B')).not.toHaveClass('off')
   expect(card('7A')).toHaveClass('off')
-  expect(within(card('7B')).queryByRole('button', { name: 'Use this route' })).toBeNull()
 })
 
 test('not-owned is counted apart from problems', () => {
@@ -124,11 +123,10 @@ test('Clear stages asks first, then empties every stage', async () => {
   expect(card('2').querySelector('.slot .portrait')).toBeNull()
   ask.mockRestore()
 })
-test('filled stages show a team drag handle and no Copy to… button', () => {
+test('filled stages show a team drag handle', () => {
   setup(withStages(fxPlan({ roster: ['kafka'] }), { '1': 0 }))
   expect(within(card('1')).getByRole('button', { name: "Drag stage 1's team to another stage" })).toBeInTheDocument()
   expect(within(card('2')).queryByRole('button', { name: /team to another stage/ })).toBeNull()
-  expect(screen.queryByRole('button', { name: /Copy team/ })).toBeNull()
 })
 test('a filled stage shows its team name, and × clears the stage', async () => {
   const user = setup(withStages(fxPlan({ roster: ['kafka'] }), { '1': 0 }))
@@ -376,7 +374,6 @@ test('the how-to tip sits behind an info button and explains swapping', () => {
   const tip = document.getElementById('stages-tip')!
   expect(screen.getByRole('button', { name: 'How to fill stages' })).toHaveAttribute('aria-describedby', tip.id)
   expect(tip).toHaveTextContent(/swap one character/i)
-  expect(document.querySelector('.status-strip > .hint')).toBeNull()
 })
 
 describe('what a screen reader hears while dragging', () => {

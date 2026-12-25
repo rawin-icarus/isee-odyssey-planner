@@ -3,7 +3,7 @@ import { multiPathName } from '../data/multiPath'
 import type { Plan } from '../plan/plan'
 import { eligibility } from './eligibility'
 
-const byRarityThenName = (a: Character, b: Character) => b.rarity - a.rarity || a.name.localeCompare(b.name)
+export const byRarityThenName = (a: Character, b: Character) => b.rarity - a.rarity || a.name.localeCompare(b.name)
 
 /**
  * The Overview's bench: owned characters in no team, minus anyone banned this period

@@ -25,7 +25,6 @@ const ERROR_TEXT: Record<Exclude<SendResult, 'ok'>, string> = {
 const TYPES = Object.keys(TYPE_LABEL) as FeedbackType[]
 
 export default function FeedbackDialog({ planUrl, onClose, captcha: Captcha = Turnstile, send = sendFeedback, checkEnabled = feedbackEnabled }: Props) {
-  const overlay = useModal()
   const [type, setType] = useState<FeedbackType>('bug')
   const [message, setMessage] = useState('')
   const [discord, setDiscord] = useState('')
@@ -42,18 +41,13 @@ export default function FeedbackDialog({ planUrl, onClose, captcha: Captcha = Tu
   const onCaptchaError = useCallback(() => setCaptchaBroken(true), [])
   // Escape and backdrop clicks close only when nothing would be lost.
   const softClose = useCallback(() => { if (message.trim() === '' || sent) onClose() }, [message, sent, onClose])
+  const overlay = useModal(softClose)
 
   useEffect(() => {
     let live = true
     checkEnabled().then(on => { if (live) setEnabled(on) })
     return () => { live = false }
   }, [checkEnabled])
-
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') softClose() }
-    window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
-  }, [softClose])
 
   const canSend = message.trim() !== '' && token !== null && !sending
 
@@ -114,7 +108,7 @@ export default function FeedbackDialog({ planUrl, onClose, captcha: Captcha = Tu
             <div className="sr-only" aria-hidden="true">
               <label>Website <input type="text" name="website" tabIndex={-1} autoComplete="off" value={website} onChange={e => setWebsite(e.target.value)} /></label>
             </div>
-            <Captcha key={resetKey} onToken={setToken} onError={onCaptchaError} resetKey={resetKey} />
+            <Captcha key={resetKey} onToken={setToken} onError={onCaptchaError} />
             {captchaBroken && <p className="fb-error" role="alert">{CAPTCHA_BROKEN}</p>}
             {error && <p className="fb-error" role="alert">{error}</p>}
             <div className="fb-actions">

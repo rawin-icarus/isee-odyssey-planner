@@ -1,4 +1,3 @@
-import { useEffect } from 'react'
 import { catalog } from '../data/catalog'
 import { countCharacters } from '../data/multiPath'
 import { diffOwned } from '../import/hoyolab'
@@ -63,12 +62,7 @@ export function CharsOffer({ owned, incoming, unknown, cones = {}, incomingCones
 /** The same question as a pop-up, for a link opened in the browser. */
 export function CharsDialog(props: Props) {
   const { onCancel } = props
-  const overlay = useModal()
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') onCancel() }
-    window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
-  }, [onCancel])
+  const overlay = useModal(onCancel)
   return (
     <div ref={overlay} className="overlay" onMouseDown={e => { if (e.target === e.currentTarget) onCancel() }}>
       <div tabIndex={-1} className="dialog card chars-dialog" role="dialog" aria-modal="true" aria-labelledby="chars-title">

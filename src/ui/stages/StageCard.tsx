@@ -10,8 +10,7 @@ import Portrait from '../Portrait'
 import { charDragId, slotId, stageDropId, teamDragId, type CharDrag, type TeamDrag } from './dnd'
 import { coneLabel } from '../ConeBadge'
 import { coneFor, eidolonFor, showTrial } from '../eidolon'
-import { useEnemyCard } from '../EnemyCard'
-import { StageTypeIcon } from './StageTypeIcon'
+import { EnemyIcon, useEnemyCard } from '../EnemyCard'
 
 interface SlotProps {
   stage: Stage; index: number; charId: string | null; catalog: Catalog; period: Period; plan: Plan; owned: OwnedMap; cones: ConeMap
@@ -29,7 +28,7 @@ function Slot({ stage, index, charId, catalog, period, plan, owned, cones, probl
   // A finger swiping over a portrait scrolls the page; hold, then drag, to lift it (the touch sensor).
   const grab = listeners && { ...listeners, onPointerDown: (e: React.PointerEvent) => { if (e.pointerType !== 'touch') listeners.onPointerDown?.(e) } }
   const char = charId ? catalog.get(charId) : undefined
-  const warning = charId ? problemsFor(problems, charId, stage.id).map(p => p.message).join(' · ') || undefined : undefined
+  const warning = charId ? problemsFor(problems, charId).map(p => p.message).join(' · ') || undefined : undefined
   const name = charId ? (char?.name ?? `Unknown character (id ${charId})`) : null
   const swapped = replaces !== undefined
   const inFor = replaces ? ` · in for ${catalog.get(replaces)?.name ?? replaces} on this stage` : ''
@@ -55,11 +54,11 @@ function Slot({ stage, index, charId, catalog, period, plan, owned, cones, probl
 interface Props {
   stage: Stage; played: boolean; plan: Plan; period: Period; catalog: Catalog; owned: OwnedMap; cones?: ConeMap; problems: Problem[]
   onTapSlot: (ref: SlotRef) => void; dispatch: (a: PlanAction) => void
-  onSelectStage?: (id: string) => void
+  onSelectStage: (id: string) => void
   /** A team just landed here (plays the fill-in stagger). */
-  justPlaced?: boolean
+  justPlaced: boolean
   /** The pool is open as a picker for this stage. */
-  picking?: boolean
+  picking: boolean
 }
 
 /** Grip to drag the whole team onto another stage. */
@@ -74,7 +73,7 @@ function TeamHandle({ stageId }: { stageId: string }) {
   )
 }
 
-export default function StageCard({ stage, played, plan, period, catalog, owned, cones = {}, problems, onTapSlot, dispatch, onSelectStage, justPlaced = false, picking = false }: Props) {
+export default function StageCard({ stage, played, plan, period, catalog, owned, cones = {}, problems, onTapSlot, dispatch, onSelectStage, justPlaced, picking }: Props) {
   const slots = plan.slots[stage.id] ?? []
   const team = plan.stageTeams[stage.id] ?? null
   const box = team === null ? undefined : plan.teams[team]
@@ -84,13 +83,11 @@ export default function StageCard({ stage, played, plan, period, catalog, owned,
   const { anchor, card } = useEnemyCard(stage, period.enemyStatsUnconfirmed)
   return (
     <article ref={dropRef} id={`stage-${stage.id}`} className={`stage card ${stage.type}${played ? '' : ' off'}${isOver ? ' team-over' : ''}${picking ? ' picking' : ''}`} aria-label={`Stage ${stage.id}`}
-      onClick={e => { if (onSelectStage && !(e.target as HTMLElement).closest('.slot, input, button, select')) onSelectStage(stage.id) }}>
+      onClick={e => { if (!(e.target as HTMLElement).closest('.slot, input, button, select')) onSelectStage(stage.id) }}>
       <div className="chead">
         <button type="button" className="pick-stage" aria-label={`Select stage ${stage.id}`}
-          title="Click to choose a team for this stage" onClick={() => onSelectStage?.(stage.id)}>
-          <span {...anchor} title="" className={`foe ${stage.type}`}>{enemy?.icon ? <img src={`/enemies/${enemy.icon}`} alt="" />
-            : stage.type === 'normal' ? <img className="emblem" src="/icons/normal-wave.png" alt="" />
-            : <StageTypeIcon type={stage.type} />}</span>
+          title="Click to choose a team for this stage" onClick={() => onSelectStage(stage.id)}>
+          <span {...anchor} title="" className={`foe ${stage.type}`}><EnemyIcon stage={stage} /></span>
           <span className="cname">
             <span className="sn">Stage {stage.id}</span>
             <span className="en">{enemy?.name ?? 'Normal wave'}</span>
@@ -99,9 +96,7 @@ export default function StageCard({ stage, played, plan, period, catalog, owned,
         {card}
         {stage.routeGroup && (played
           ? <span className="route on">Route ✓</span>
-          : <>
-              <span className="route">Other route · click to switch</span>
-            </>)}
+          : <span className="route">Other route · click to switch</span>)}
         {team !== null && (
           <span className="team-tools">
             <span className="team-label">

@@ -37,6 +37,6 @@ export const renameCones = (cones: ConeMap, aliases: Record<string, string>): Co
 
 /** `cones` with one character's light cone changed (null = none). */
 export function withCone(cones: ConeMap, charId: string, cone: Cone | null): ConeMap {
-  const { [charId]: _old, ...others } = cones // eslint-disable-line @typescript-eslint/no-unused-vars
+  const { [charId]: _old, ...others } = cones
   return cone ? { ...others, [charId]: cone } : others
 }

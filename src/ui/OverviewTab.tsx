@@ -1,21 +1,21 @@
 import { toBlob, toPng } from 'html-to-image'
 import { useMemo, useRef, useState, type CSSProperties } from 'react'
 import { teamName, teamNote } from '../plan/plan'
-import { encodePlan, shareUrl } from '../plan/share'
+import { currentPlanLink, encodePlan } from '../plan/share'
 import { loadOverviewLayout, loadShowBench, saveOverviewLayout, saveShowBench, type OverviewLayout } from '../plan/storage'
 import { createShortLink } from '../plan/shortLink'
 import { benchOf } from '../rules/bench'
-import { findProblems, isBanned, problemsFor, type Problem } from '../rules/problems'
+import { isBanned, problemsFor, type Problem } from '../rules/problems'
 import { layoutOf } from '../rules/roster'
 import { playedStages } from '../rules/stages'
 import Portrait from './Portrait'
 import type { TabProps } from './RosterTab'
-import { StageGlyph } from './stages/RouteMap'
+import { EnemyIcon } from './EnemyCard'
 import { useToast } from './Toast'
 import { coneFor, eidolonFor, showTrial } from './eidolon'
 
-export default function OverviewTab(props: TabProps & { problems?: Problem[] }) {
-  const { period, catalog, plan, owned, ownedIds, cones = {} } = props
+export default function OverviewTab(props: TabProps & { problems: Problem[] }) {
+  const { period, catalog, plan, owned, ownedIds, cones = {}, problems } = props
   const toast = useToast()
   const ref = useRef<HTMLDivElement>(null)
   const [busy, setBusy] = useState(false)
@@ -27,7 +27,6 @@ export default function OverviewTab(props: TabProps & { problems?: Problem[] }) 
   const bench = useMemo(() => (showBench ? benchOf(plan, period, catalog, ownedIds) : []), [showBench, plan, period, catalog, ownedIds])
   const layout = layoutOf(plan, period)
   const stages = playedStages(layout.stages, plan.route)
-  const problems = useMemo(() => props.problems ?? findProblems(plan, period, catalog), [props.problems, plan, period, catalog])
 
   // While capturing, shrink the card to its content so the picture has no empty strip on the right.
   const capture = <T,>(render: (node: HTMLElement, opts: typeof imageOptions) => Promise<T>, node: HTMLElement) => {
@@ -76,7 +75,7 @@ export default function OverviewTab(props: TabProps & { problems?: Problem[] }) 
     const link = createShortLink(encodePlan(plan, owned, cones), location.origin).then(short => {
       if (short) return short
       fellBack = true
-      return shareUrl(plan, owned, `${location.origin}/`, cones)
+      return currentPlanLink(plan, owned, cones)
     })
     try {
       if (typeof ClipboardItem !== 'undefined' && navigator.clipboard?.write) {
@@ -92,7 +91,7 @@ export default function OverviewTab(props: TabProps & { problems?: Problem[] }) 
   }
 
   const face = (id: string, stageId?: string) => {
-    const warning = problemsFor(problems, id, stageId).map(p => p.message).join(' · ') || undefined
+    const warning = problemsFor(problems, id).map(p => p.message).join(' · ') || undefined
     return (
       <Portrait key={`${stageId}-${id}`} id={id} char={catalog.get(id)} size={stageId ? 48 : 32} warning={warning} dimmed={isBanned(problems, id)}
         trial={showTrial(period, owned, id, plan)} friend={plan.friend === id}
@@ -133,8 +132,7 @@ export default function OverviewTab(props: TabProps & { problems?: Problem[] }) 
             <li key={s.id} className={`ov-row ${s.type}`} aria-label={`Stage ${s.id}`}>
               <div className="ov-label"><b>{s.id}</b><span>{s.type}</span></div>
               <div className="ov-enemy">
-                <span className={`foe ${s.type}`}>{s.enemy?.icon ? <img src={`/enemies/${s.enemy.icon}`} alt="" />
-                  : s.type === 'normal' ? <img className="emblem" src="/icons/normal-wave.png" alt="" /> : <StageGlyph type={s.type} />}</span>
+                <span className={`foe ${s.type}`}><EnemyIcon stage={s} /></span>
                 <span>{s.enemy?.name ?? 'Normal wave'}</span>
               </div>
               <div className="ov-team">

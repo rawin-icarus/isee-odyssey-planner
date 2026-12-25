@@ -6,11 +6,6 @@ vi.mock('../data/characters.manual.json', () => ({
   default: [{ id: 'pre-new', name: 'Newcomer', rarity: 5, element: 'Ice', path: 'Destruction', icon: '', preview: '9.9' }],
 }))
 
-test('renders the app title', () => {
-  render(<App />)
-  expect(screen.getByText("Isee's Odyssey Planner")).toBeInTheDocument()
-})
-
 test('header shows bans and roster count', () => {
   render(<App />)
   const header = within(screen.getByRole('banner'))
@@ -19,13 +14,6 @@ test('header shows bans and roster count', () => {
   expect(header.getByText('The Hunt')).toBeInTheDocument()
   expect(header.getByText('PREVIEW')).toBeInTheDocument()
   expect(screen.getByText(/Unofficial fan tool\. Not affiliated with HoYoverse\. Game assets © HoYoverse\./)).toBeInTheDocument()
-})
-
-test('tabs switch the visible panel', async () => {
-  const { default: userEvent } = await import('@testing-library/user-event')
-  render(<App />)
-  await userEvent.click(screen.getByRole('tab', { name: '3 · Overview' }))
-  expect(screen.getByRole('tab', { name: '3 · Overview' })).toHaveAttribute('aria-selected', 'true')
 })
 
 test('quick ticks in My characters all stick', async () => {

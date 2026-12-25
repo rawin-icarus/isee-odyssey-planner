@@ -4,13 +4,13 @@ import Tip from '../Tip'
 interface Props {
   status: { filled: number; total: number; emptySlots: number; unused: string[] }
   problemCount: number
-  notOwnedCount?: number
+  notOwnedCount: number
   catalog: Catalog
   onShowProblem: () => void
-  onClear?: () => void
+  onClear: () => void
 }
 
-export default function StatusStrip({ status, problemCount, notOwnedCount = 0, catalog, onShowProblem, onClear }: Props) {
+export default function StatusStrip({ status, problemCount, notOwnedCount, catalog, onShowProblem, onClear }: Props) {
   const unusedNames = status.unused.map(id => catalog.get(id)?.name ?? id).join(', ')
   return (
     <div className="status-strip card">
@@ -25,10 +25,7 @@ export default function StatusStrip({ status, problemCount, notOwnedCount = 0, c
         <button type="button" className="problems" onClick={onShowProblem}>⚠ {problemCount} {problemCount === 1 ? 'problem' : 'problems'}</button>
       )}
       {notOwnedCount > 0 && <span className="not-owned-count">{notOwnedCount} not owned by you</span>}
-      {onClear && (
-        <button type="button" className="btn small ghost clear-stages"
-          onClick={onClear}>Clear stages</button>
-      )}
+      <button type="button" className="btn small ghost clear-stages" onClick={onClear}>Clear stages</button>
     </div>
   )
 }

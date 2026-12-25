@@ -1,10 +1,11 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useMemo, useRef, useState } from 'react'
 import { allCharacters } from '../data/catalog'
 import { MULTI_PATH, countCharacters, multiPathName, ownedPaths, pathsOf } from '../data/multiPath'
 import type { Character } from '../data/types'
 import { charsLink } from '../plan/charsLink'
 import type { Cone, ConeMap } from '../plan/cones'
 import { loadEidolonMemory, rememberEidolon, type OwnedMap } from '../plan/storage'
+import { byRarityThenName } from '../rules/bench'
 import Filters, { applyFilter, noFilter } from './Filters'
 import ImportBox from './ImportBox'
 import ConePicker from './roster/ConePicker'
@@ -15,10 +16,8 @@ import { useModal } from './useModal'
 
 interface Props { owned: OwnedMap | null; setOwned: (o: OwnedMap, cones?: ConeMap) => void; cones?: ConeMap; onCone?: (charId: string, cone: Cone | null) => void; onClose: () => void; characters?: Character[] }
 
-const byRarityThenName = (a: Character, b: Character) => b.rarity - a.rarity || a.name.localeCompare(b.name)
-
 export default function MyCharacters({ owned, setOwned, cones = {}, onCone = () => {}, onClose, characters = allCharacters }: Props) {
-  const overlay = useModal()
+  const overlay = useModal(onClose)
   const [filter, setFilter] = useState(noFilter)
   // Upcoming characters only live in the roster's Upcoming row: they can't be owned before their patch.
   const catalog = useMemo(() => new Map(characters.map(c => [c.id, c])), [characters])
@@ -38,12 +37,6 @@ export default function MyCharacters({ owned, setOwned, cones = {}, onCone = () 
     const c = hits.find(p => pathPicks.includes(p.id)) ?? hits.find(p => p.id in own) ?? hits[0]
     return c ? [{ c, paths }] : []
   }).sort((a, b) => byRarityThenName(a.c, b.c))
-
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose() }
-    window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
-  }, [onClose])
 
   // Several quick clicks can land before the next render; build each change on the latest value.
   const latest = useRef(own)

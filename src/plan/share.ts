@@ -1,7 +1,7 @@
 import LZString from 'lz-string'
 import type { Period } from '../data/types'
 import { packCones, pickCones, unpackCones, type ConeMap } from './cones'
-import { NOTE_MAX, TEAM_NOTE_MAX, normalizePlan, type Plan } from './plan'
+import { normalizePlan, type Plan } from './plan'
 import type { OwnedMap } from './storage'
 
 /**
@@ -44,14 +44,14 @@ export function encodePlan(plan: Plan, owned: OwnedMap | null, cones: ConeMap = 
     ...(plan.stageSwaps ? { sw: Object.fromEntries(Object.entries(plan.stageSwaps).map(([k, list]) =>
       [k, list.map((s): [string, string, number?] => (s.out === null ? ['', s.in ?? '', s.spot] : [s.out, s.in ?? '']))])) } : {}),
     ...(plan.teamNames ? { tn: plan.teamNames } : {}),
-    ...(plan.teamNotes ? { tno: plan.teamNotes.map(t => t.slice(0, TEAM_NOTE_MAX)) } : {}),
+    ...(plan.teamNotes ? { tno: plan.teamNotes } : {}),
     ...(plan.ownTrials ? { ot: plan.ownTrials } : {}),
     ...(Object.keys(lc).length ? { lc: packCones(lc) } : {}),
     ...(plan.cones ? { pc: packCones(plan.cones) } : {}),
     ...(plan.bans ? { b: { e: plan.bans.elements, p: plan.bans.paths } } : {}),
     rt: plan.route,
     ...(plan.friend && plan.friendE != null ? { fe: plan.friendE } : {}),
-    n: Object.fromEntries(Object.entries(plan.notes).filter(([, t]) => t).map(([k, t]) => [k, t.slice(0, NOTE_MAX)])),
+    n: Object.fromEntries(Object.entries(plan.notes).filter(([, t]) => t).map(([k, t]) => [k, t])),
     ...(owned ? { o: packBox(owned) } : {}),
   }
   return LZString.compressToEncodedURIComponent(JSON.stringify(compact))
