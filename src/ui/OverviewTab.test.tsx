@@ -304,3 +304,21 @@ describe('layout switch', () => {
     expect(screen.queryByText('NEW')).toBeNull()
   })
 })
+
+describe('extras on the card', () => {
+  test('each extra is shown, inside the part that gets copied', () => {
+    const p = fxPlan({ roster: fxIds(4) })
+    setupOverview({ ...p, roster: [...p.roster, 'c05', 'c06'], teams: [...p.teams, ['c05', null, null, null], ['c06', null, null, null]] })
+    const extras = screen.getByRole('region', { name: 'Extras' })
+    expect(within(extras).getAllByRole('img').map(i => i.getAttribute('aria-label')?.split(/[: ]/)[0])).toEqual(['c05-name', 'c06-name'])
+    expect(document.querySelector('.overview.card')).toContainElement(extras)
+  })
+  test('nothing without extras, or while they are still empty', () => {
+    const p = fxPlan({ roster: fxIds(4) })
+    setupOverview()
+    expect(screen.queryByRole('region', { name: 'Extras' })).toBeNull()
+    cleanup()
+    setupOverview({ ...p, teams: [...p.teams, [null, null, null, null], [null, null, null, null]] })
+    expect(screen.queryByRole('region', { name: 'Extras' })).toBeNull()
+  })
+})

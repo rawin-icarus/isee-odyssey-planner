@@ -18,6 +18,10 @@ Each challenge period (about every 6 weeks) needs one new JSON file. Pushing it 
 3. Run `npm test`. It checks every period file: unknown character IDs, a missing `rules` or `difficulties["4"]`, duplicate stage IDs, and forks with only one stage. The deploy build runs the same tests, so a broken file can't go live.
 4. Check it with `npm run dev`, then commit and push.
 
+The ⓘ next to PREVIEW says "Preview: enemies and rules may change before 5.0." The text is in `src/ui/Header.tsx`: change the version there before you add a later period with the `preview` status.
+
+The Extras row (8 more characters, optional) says "Optional, not confirmed". If the game confirms a roster of 32, delete that text in `src/ui/roster/TeamBoxes.tsx`.
+
 If a period ever bans more than one element or one path, also raise the limit of one each in Custom bans (`readBans` in `src/plan/bans.ts` and `toggle` in `src/ui/BanEditor.tsx`).
 
 ## 2. Add a new character

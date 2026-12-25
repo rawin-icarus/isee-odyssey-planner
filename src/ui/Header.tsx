@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import type { Planner } from './usePlanner'
 import BanEditor from './BanEditor'
+import Tip from './Tip'
 import { CUSTOM_ID } from '../plan/bans'
 import { rosterCount, layoutOf } from '../rules/roster'
 
@@ -50,6 +51,7 @@ export default function Header({ planner, tab, onTab, onMyCharacters, newBadge, 
           {newBadge && <span className="new-badge" title="New in this menu: Custom bans">NEW</span>}
         </span>
         <span className={`status ${period.status}`}>{period.status.toUpperCase()}</span>
+        {period.status === 'preview' && <Tip id="preview-tip" label="What preview means">Preview: enemies and rules may change before 5.0.</Tip>}
         <span className="banned-label">Banned:</span>
         {plan.bans
           ? <BanEditor startOpen={choseCustom} bans={plan.bans} base={basePeriod} onChange={bans => dispatch({ type: 'setBans', bans })}

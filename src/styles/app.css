@@ -33,6 +33,8 @@ a { color: var(--gold); }
 .period { margin-left: auto; display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--mute); flex-wrap: wrap; }
 .period select { background: var(--panel-2); border: 1px solid var(--line); border-radius: 6px; padding: 3px 6px; font-size: 12px; }
 .status { border-radius: 4px; padding: 1px 6px; font-size: 10.5px; font-weight: 600; }
+/* Sits mid-row on phones: opens to both sides, so it stays on the screen. */
+.period .tip-pop { width: 200px; left: -90px; }
 .status.preview { color: #f0b35a; background: #2a2216; }
 .status.custom { color: var(--gold); background: #2a2516; }
 .status.live { color: var(--ok); background: #1c2a22; }
@@ -673,7 +675,9 @@ code, kbd { background: #2a2c32; border-radius: 4px; padding: 0 5px; font-family
 .ban-edit .ban { box-shadow: inset 0 0 0 1px rgba(232, 139, 151, .4); transition: background 120ms ease-out; }
 .ban-edit:hover .ban, .ban-edit[aria-expanded="true"] .ban { background: #2a1a1d; box-shadow: inset 0 0 0 1px var(--danger); }
 .ban-edit:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
-@media (min-width: 769px) { .bans { min-width: 206px; } .period .status { min-width: 62px; text-align: center; } }
+@media (min-width: 769px) { .bans { min-width: 206px; } .period .status { min-width: 62px; text-align: center; }
+  /* The room of the preview info button, so switching to Custom bans doesn't move the dropdown. */
+  .period .status.custom { margin-right: 26px; } }
 
 /* Custom bans: pop-up under the header */
 .ban-editor { position: absolute; right: 0; top: calc(100% + 6px); z-index: 900; width: min(440px, 100%); padding: 12px; background: #0d0e10; border: 1px solid var(--line); border-radius: 10px; box-shadow: 0 10px 30px #000a; animation: path-menu-in 140ms ease-out; }

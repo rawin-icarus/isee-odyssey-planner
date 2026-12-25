@@ -132,3 +132,12 @@ describe('pop-ups keep the keyboard inside', () => {
     vi.unstubAllGlobals()
   })
 })
+
+test('an info button explains PREVIEW, and is gone on Custom bans', async () => {
+  const { default: userEvent } = await import('@testing-library/user-event')
+  render(<App />)
+  const info = screen.getByRole('button', { name: 'What preview means' })
+  expect(info).toHaveAccessibleDescription('Preview: enemies and rules may change before 5.0.')
+  await userEvent.setup().selectOptions(screen.getByRole('combobox', { name: 'Challenge period' }), 'custom')
+  expect(screen.queryByRole('button', { name: 'What preview means' })).toBeNull()
+})

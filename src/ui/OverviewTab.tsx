@@ -6,7 +6,7 @@ import { loadOverviewLayout, loadShowBench, saveOverviewLayout, saveShowBench, t
 import { createShortLink } from '../plan/shortLink'
 import { benchOf } from '../rules/bench'
 import { isBanned, problemsFor, type Problem } from '../rules/problems'
-import { layoutOf } from '../rules/roster'
+import { layoutOf, teamsIn } from '../rules/roster'
 import { playedStages } from '../rules/stages'
 import Portrait from './Portrait'
 import type { TabProps } from './RosterTab'
@@ -27,6 +27,7 @@ export default function OverviewTab(props: TabProps & { problems: Problem[] }) {
   const bench = useMemo(() => (showBench ? benchOf(plan, period, catalog, ownedIds) : []), [showBench, plan, period, catalog, ownedIds])
   const layout = layoutOf(plan, period)
   const stages = playedStages(layout.stages, plan.route)
+  const extras = plan.teams.slice(teamsIn(plan, period)).flat().filter((id): id is string => !!id)
 
   // While capturing, shrink the card to its content so the picture has no empty strip on the right.
   const capture = <T,>(render: (node: HTMLElement, opts: typeof imageOptions) => Promise<T>, node: HTMLElement) => {
@@ -95,7 +96,7 @@ export default function OverviewTab(props: TabProps & { problems: Problem[] }) {
     return (
       <Portrait key={`${stageId}-${id}`} id={id} char={catalog.get(id)} size={stageId ? 48 : 32} warning={warning} dimmed={isBanned(problems, id)}
         trial={showTrial(period, owned, id, plan)} friend={plan.friend === id}
-        fortune={period.fortune.includes(id)} fairwind={period.fairwind.includes(id)} eidolon={stageId ? eidolonFor(plan, owned, id, period) : undefined}
+        fortune={period.fortune.includes(id)} fairwind={period.fairwind.includes(id)} eidolon={eidolonFor(plan, owned, id, period)}
         cone={stageId ? coneFor(plan, owned, cones, id, period) : undefined} />
     )
   }
@@ -152,6 +153,12 @@ export default function OverviewTab(props: TabProps & { problems: Problem[] }) {
             </li>
           ))}
         </ol>
+        {extras.length > 0 && (
+          <section className="ov-bench" aria-label="Extras">
+            <div className="ov-bench-head"><b>EXTRAS</b></div>
+            <div className="ov-bench-grid">{extras.map(id => face(id))}</div>
+          </section>
+        )}
         {showBench && (
           <section className="ov-bench" aria-label="Bench">
             <div className="ov-bench-head"><b>BENCH</b>
