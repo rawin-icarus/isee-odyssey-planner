@@ -2,6 +2,7 @@ import { act, fireEvent, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import type { Period } from '../../data/types'
 import type { Plan } from '../../plan/plan'
+import { findProblems } from '../../rules/problems'
 import { fx, fxIds, fxPlan, withStages } from '../../test/fixtures'
 import { Harness, ownedOf } from '../../test/harness'
 import type { Active, Over } from '@dnd-kit/core'
@@ -30,6 +31,34 @@ test('route switch dims and recounts', async () => {
   expect(card('7B')).not.toHaveClass('off')
   expect(poolPortrait('kafka').querySelector('.b-n')).toHaveTextContent('-1')
   expect(poolPortrait('kafka')).toHaveAccessibleName(/Used 3 times \(max 2\)/)
+})
+describe('the problem button', () => {
+  const showProblem = async (initial: Plan, owned: string[]) => {
+    const scrolled: Element[] = []
+    Element.prototype.scrollIntoView = function () { scrolled.push(this) }
+    render(
+      <Harness initial={initial}>
+        {api => <StagesTab period={fx.period} catalog={fx.catalog} allCharacters={fx.chars} {...api} problems={findProblems(api.plan, fx.period, fx.catalog, new Set(owned))} />}
+      </Harness>,
+    )
+    await userEvent.setup().click(screen.getByRole('button', { name: /problem/ }))
+    return scrolled
+  }
+  afterEach(() => { delete (Element.prototype as Partial<Element>).scrollIntoView })
+
+  test('goes to the first played stage with a problem, not to the pool, an unowned character or the other route', async () => {
+    const ids = fxIds(8)
+    // Team 2 (stage 1) is only not owned. Team 1 is used 3 times; 7A is off the route.
+    const plan = { ...withStages(fxPlan({ roster: ids }), { '1': 1, '7A': 0, '8': 0, '9': 0, '10': 0 }), route: { '7': '7B' } }
+    const [hit, ...more] = await showProblem(plan, ids.slice(0, 4))
+    expect(hit.closest('.stage')?.id).toBe('stage-8')
+    expect(more).toEqual([])
+  })
+  test('opens the pool when the character is on no stage', async () => {
+    const [hit] = await showProblem(fxPlan({ roster: ['kafka', 'danheng'] }), ['danheng'])
+    expect(hit).toHaveAccessibleName(/^danheng-name/)
+    expect(screen.getByRole('region', { name: 'Roster pool' })).toHaveClass('open')
+  })
 })
 test('status strip', () => {
   setup(withStages(fxPlan({ roster: fxIds(5) }), { '1': 0 }))

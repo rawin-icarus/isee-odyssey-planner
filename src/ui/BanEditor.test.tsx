@@ -5,6 +5,13 @@ import { emptyPlan } from '../plan/plan'
 import { encodePlan } from '../plan/share'
 import App from './App'
 
+// Only an upcoming character has Finality here, whatever the real data says after a patch day.
+vi.mock('../data/catalog', async original => {
+  const real = await original<typeof import('../data/catalog')>()
+  const others = real.allCharacters.filter(c => c.path !== 'Finality')
+  return { ...real, allCharacters: [...others, { ...others[0], id: 'pre-new', name: 'Newcomer', path: 'Finality', preview: '9.9' }] }
+})
+
 const CUSTOM = 'iop.plan.v1.p1.custom'
 const header = () => within(screen.getByRole('banner'))
 const popup = () => within(screen.getByRole('dialog', { name: 'Edit custom bans' }))

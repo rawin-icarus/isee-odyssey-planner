@@ -1,6 +1,6 @@
 import { fx } from '../test/fixtures'
 import { emptyPlan } from './plan'
-import { loadOwned, loadPlan, ownedSet, saveOwned, savePlan } from './storage'
+import { loadEidolonMemory, loadOwned, loadPlan, ownedSet, saveOwned, savePlan } from './storage'
 
 test('first visit owned is null', () => {
   expect(loadOwned()).toBeNull()
@@ -9,6 +9,13 @@ test('round trip owned', () => {
   saveOwned({ '1310': 2, kafka: null })
   expect(loadOwned()).toEqual({ '1310': 2, kafka: null })
   expect(ownedSet({ '1310': 2, kafka: null })).toEqual(new Set(['1310', 'kafka']))
+})
+test('saving a list without a character remembers their Eidolon', () => {
+  saveOwned({ '1310': 2, '1005': 4, '1006': null })
+  saveOwned({ '1310': 3 })
+  expect(loadEidolonMemory()).toEqual({ '1005': 4 })
+  saveOwned({})
+  expect(loadEidolonMemory()).toEqual({ '1005': 4, '1310': 3 })
 })
 test('corrupt owned returns null', () => {
   localStorage.setItem('iop.owned.v1', '[1,2')

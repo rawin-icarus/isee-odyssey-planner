@@ -44,6 +44,9 @@ export function findProblems(plan: Plan, period: Period, catalog: Catalog, owned
 /** In the plan although the bans say no (they changed after the character was placed): shown greyed out. */
 export const isBanned = (problems: Problem[], charId: string): boolean => problems.some(p => p.kind === 'banned' && p.charId === charId)
 
+/** Breaks a rule. Only not owned doesn't count: it is listed apart from the problems. */
+export const hasProblem = (problems: Problem[], charId: string): boolean => problems.some(p => p.charId === charId && p.kind !== 'notOwned')
+
 export function problemsFor(problems: Problem[], charId: string, stageId?: string): Problem[] {
   return problems.filter(p => p.charId === charId && (!p.stageId || p.stageId === stageId))
 }

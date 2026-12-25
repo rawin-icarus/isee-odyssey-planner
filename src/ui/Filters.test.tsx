@@ -16,12 +16,6 @@ test('a path filter shows only when a released character has that path', () => {
   expect(screen.getByRole('button', { name: 'Filter Finality' })).toBeInTheDocument()
 })
 
-test('with the real catalog, Finality has no filter yet', () => {
-  render(<Filters value={noFilter} onChange={() => {}} />)
-  expect(screen.getByRole('button', { name: 'Filter Elation' })).toBeInTheDocument()
-  expect(screen.queryByRole('button', { name: 'Filter Finality' })).toBeNull()
-})
-
 test('the star filter keeps one rarity; tapping it again shows everyone', async () => {
   const chars: Character[] = [ch('five', 'Harmony'), { ...ch('four', 'Harmony'), rarity: 4 }]
   const List = () => {

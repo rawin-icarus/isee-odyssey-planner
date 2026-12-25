@@ -7,8 +7,9 @@ export const periods: Period[] = Object.keys(modules).sort(byNumber).map(k => mo
 
 /** today: YYYY-MM-DD. ISO dates compare correctly as strings. */
 export function pickDefaultPeriod(list: Period[], today: string): Period {
-  const current = list.find(p => p.start && p.end && p.start <= today && today <= p.end)
-  if (current) return current
+  // The newest one that has started; without an end date it runs until the next one starts.
+  const latest = list.findLast(p => p.start && p.start <= today)
+  if (latest && (!latest.end || today <= latest.end)) return latest
   const upcoming = list
     .filter(p => p.start && p.start > today)
     .sort((x, y) => x.start!.localeCompare(y.start!))[0]

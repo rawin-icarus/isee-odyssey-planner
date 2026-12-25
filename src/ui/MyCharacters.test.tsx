@@ -1,8 +1,9 @@
 import { useState } from 'react'
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import { allCharacters } from '../data/catalog'
 import sampleJson from '../import/__fixtures__/avatar-info.sample.json'
-import type { OwnedMap } from '../plan/storage'
+import { saveOwned, type OwnedMap } from '../plan/storage'
 import MyCharacters from './MyCharacters'
 
 const sample = JSON.stringify(sampleJson)
@@ -103,8 +104,8 @@ test('done closes', async () => {
 })
 
 function Live({ initial, onChange }: { initial: OwnedMap; onChange?: (o: OwnedMap) => void }) {
-  const [owned, setOwned] = useState<OwnedMap>(initial)
-  return <MyCharacters owned={owned} setOwned={o => { setOwned(o); onChange?.(o) }} onClose={() => {}} />
+  const [owned, setOwned] = useState<OwnedMap>(() => { saveOwned(initial); return initial })
+  return <MyCharacters owned={owned} setOwned={o => { saveOwned(o); setOwned(o); onChange?.(o) }} onClose={() => {}} />
 }
 
 test('re-ticking a character brings its Eidolon back, even after a reload', async () => {
@@ -133,14 +134,12 @@ test('Eidolon can be set by hand for owned characters only', async () => {
   expect(screen.getByRole('button', { name: /^Firefly · Fire ·/ })).toHaveAttribute('aria-pressed', 'true')
 })
 
-test('Clear all asks to confirm, then empties the list and remembers Eidolons', async () => {
-  localStorage.clear()
+test('Clear all asks to confirm, then empties the list', async () => {
   const { setOwned, user } = setup({ '1310': 2, '1005': 0 })
   await user.click(screen.getByRole('button', { name: 'Clear all' }))
   expect(setOwned).not.toHaveBeenCalled()
   await user.click(screen.getByRole('button', { name: 'Yes, clear 2' }))
   expect(setOwned).toHaveBeenCalledWith({})
-  expect(JSON.parse(localStorage.getItem('iop.eidolons.v1')!)).toMatchObject({ '1310': 2, '1005': 0 })
 })
 test('Clear all can be cancelled', async () => {
   const { setOwned, user } = setup({ '1310': 2 })
@@ -155,8 +154,9 @@ test('Clear all is disabled when nothing is owned', () => {
 })
 
 test('upcoming characters are not listed in My characters', () => {
-  setup({})
-  expect(screen.queryByRole('button', { name: /^Ellen ·/ })).toBeNull()
+  const newcomer = { ...allCharacters.find(c => c.id === '1310')!, id: 'pre-new', name: 'Newcomer', preview: '9.9' }
+  render(<MyCharacters owned={{}} setOwned={() => {}} onClose={() => {}} characters={[...allCharacters, newcomer]} />)
+  expect(screen.queryByRole('button', { name: /^Newcomer ·/ })).toBeNull()
   expect(screen.queryByRole('button', { name: /Coming in/ })).toBeNull()
   expect(screen.getByRole('button', { name: /^Firefly · Fire ·/ })).toBeInTheDocument()
 })

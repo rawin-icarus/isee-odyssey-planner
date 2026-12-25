@@ -1,6 +1,11 @@
 import { render, screen, within } from '@testing-library/react'
 import App from './App'
 
+// A made-up upcoming character, so patch days (which delete the real ones) don't break these tests.
+vi.mock('../data/characters.manual.json', () => ({
+  default: [{ id: 'pre-new', name: 'Newcomer', rarity: 5, element: 'Ice', path: 'Destruction', icon: '', preview: '9.9' }],
+}))
+
 test('renders the app title', () => {
   render(<App />)
   expect(screen.getByText("Isee's Odyssey Planner")).toBeInTheDocument()
@@ -66,10 +71,22 @@ test('preview characters are plannable with an empty box, and the empty-box hint
   const userEvent = (await import('@testing-library/user-event')).default
   render(<App />)
   expect(screen.getByText(/No characters yet/)).toBeInTheDocument()
-  await userEvent.setup().click(screen.getByRole('button', { name: /^Ellen ·/ }))
+  await userEvent.setup().click(screen.getByRole('button', { name: /^Newcomer ·/ }))
   expect(screen.getByRole('tab', { name: '1 · Roster 1/24' })).toBeInTheDocument()
-  expect(screen.queryByRole('button', { name: /^Ellen ·.*Not owned by you/ })).toBeNull()
+  expect(screen.queryByRole('button', { name: /^Newcomer ·.*Not owned by you/ })).toBeNull()
   expect(JSON.parse(localStorage.getItem('iop.owned.v1')!)).toEqual({})
+})
+
+test('a character that an import removes gets their Eidolon back when ticked again', async () => {
+  localStorage.setItem('iop.owned.v1', JSON.stringify({ '1005': 4, '1310': 1 }))
+  const user = (await import('@testing-library/user-event')).default.setup()
+  render(<App />)
+  await user.click(screen.getByRole('button', { name: 'My characters' }))
+  await user.click(screen.getByLabelText('HoYoLAB response or scanner file'))
+  await user.paste(JSON.stringify({ retcode: 0, data: { avatar_list: [{ id: 1310, rank: 1, equip: {} }] } }))
+  await user.click(screen.getByRole('button', { name: 'Replace' }))
+  await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: /^Kafka ·/ }))
+  expect(JSON.parse(localStorage.getItem('iop.owned.v1')!)).toEqual({ '1005': 4, '1310': 1 })
 })
 
 describe('a link opened in a tab that already has the planner', () => {

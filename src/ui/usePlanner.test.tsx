@@ -33,9 +33,9 @@ test('a swapped character you did not own is added to your owned list', () => {
 test('preview characters count as owned without being stored', () => {
   localStorage.setItem('iop.owned.v1', JSON.stringify({}))
   location.hash = ''
-  const { result } = renderHook(() => usePlanner(periods, catalog), { wrapper })
-  expect(result.current.ownedIds.has('pre-ellen')).toBe(true)
-  expect(result.current.ownedIds.has('pre-astra')).toBe(true)
+  const withNew = new Map(catalog).set('pre-new', { ...catalog.get('1310')!, id: 'pre-new', name: 'Newcomer', preview: '9.9' })
+  const { result } = renderHook(() => usePlanner(periods, withNew), { wrapper })
+  expect(result.current.ownedIds.has('pre-new')).toBe(true)
   expect(result.current.myOwned).toEqual({})
 })
 

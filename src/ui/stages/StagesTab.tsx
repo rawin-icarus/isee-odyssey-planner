@@ -153,8 +153,12 @@ export default function StagesTab(props: TabProps & { problems?: Problem[] }) {
 
   const behavior: ScrollBehavior = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth'
   const go = (id: string) => document.getElementById(`stage-${id}`)?.scrollIntoView?.({ behavior, block: 'center' })
-  const showProblem = () => document.querySelector('.has-warning, .pool-item [aria-label*="·"] .b-w')
-    ?.closest('.slot, .pool-item')?.scrollIntoView?.({ behavior, block: 'center' })
+  /** The first stage with a problem, the played route first. A character on no stage is in the pool, which phones keep closed. */
+  const showProblem = () => {
+    const at = document.querySelector('.stage:not(.off) .has-problem') ?? document.querySelector('.stage .has-problem')
+    if (!at) document.querySelector<HTMLElement>('.pool:not(.open) .drawer-handle')?.click()
+    ;(at ?? document.querySelector('.pool .has-problem'))?.scrollIntoView?.({ behavior, block: 'center' })
+  }
   const overlayTeam = draggingTeam !== null ? plan.slots[draggingTeam] : draggingPoolTeam !== null ? plan.teams[draggingPoolTeam] : null
 
   return (

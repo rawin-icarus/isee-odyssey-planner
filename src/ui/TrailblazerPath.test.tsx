@@ -10,8 +10,9 @@ import { fx, fxPlan } from '../test/fixtures'
 import RosterTab from './RosterTab'
 import { ToastProvider } from './Toast'
 
-// Fixture catalog + the real Trailblazer cards. The fixture period bans Imaginary, so Harmony is banned.
-const tbs: Character[] = [...real.values()].filter(c => multiPathName(c) === 'Trailblazer')
+// Fixture catalog + the real Trailblazer cards up to Elation, and a made-up upcoming one (patch days change the real one). The fixture period bans Imaginary, so Harmony is banned.
+const tbs: Character[] = [...real.values()].filter(c => multiPathName(c) === 'Trailblazer' && Number(c.id) <= 8010)
+tbs.push({ ...tbs[0], id: 'pre-tb', name: 'Trailblazer (Finality)', path: 'Finality', preview: '9.9' })
 const catalog: Catalog = new Map([...fx.catalog, ...tbs.map(c => [c.id, c] as const)])
 const allCharacters = [...fx.chars, ...tbs]
 

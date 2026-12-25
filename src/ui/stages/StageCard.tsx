@@ -4,7 +4,7 @@ import type { Plan, PlanAction } from '../../plan/plan'
 import { NOTE_MAX, teamName, teamNote } from '../../plan/plan'
 import type { ConeMap } from '../../plan/cones'
 import type { OwnedMap } from '../../plan/storage'
-import { isBanned, problemsFor, type Problem } from '../../rules/problems'
+import { hasProblem, isBanned, problemsFor, type Problem } from '../../rules/problems'
 import type { SlotRef } from '../../rules/stages'
 import Portrait from '../Portrait'
 import { charDragId, slotId, stageDropId, teamDragId, type CharDrag, type TeamDrag } from './dnd'
@@ -38,7 +38,7 @@ function Slot({ stage, index, charId, catalog, period, plan, owned, cones, probl
   const label = `Stage ${stage.id} slot ${index + 1}${name ? `: ${name}` : ', empty'}${coneText}${inFor}${warning ? ` · ${warning}` : ''}`
   return (
     <div ref={dropRef} style={teamIn ? ({ '--i': index } as React.CSSProperties) : undefined}
-      className={`slot${isOver ? ' over' : ''}${warning ? ' has-warning' : ''}${swapped ? ' swapped' : ''}${teamIn && charId ? ' team-in' : ''}`}>
+      className={`slot${isOver ? ' over' : ''}${charId && hasProblem(problems, charId) ? ' has-problem' : ''}${swapped ? ' swapped' : ''}${teamIn && charId ? ' team-in' : ''}`}>
       <div ref={dragRef} {...(charId ? { ...attributes, ...grab } : {})} role="img" aria-label={label}
         title={name ? `${name}${coneText}${inFor}` : undefined} className={`slot-inner${charId ? ' movable' : ''}${isDragging ? ' dragging' : ''}`} onClick={() => onTap(ref)}>
         {charId && (

@@ -4,7 +4,7 @@ import { MULTI_PATH, countCharacters, multiPathName, ownedPaths, pathsOf } from 
 import type { Character } from '../data/types'
 import { charsLink } from '../plan/charsLink'
 import type { Cone, ConeMap } from '../plan/cones'
-import { loadEidolonMemory, rememberEidolon, saveEidolonMemory, type OwnedMap } from '../plan/storage'
+import { loadEidolonMemory, rememberEidolon, type OwnedMap } from '../plan/storage'
 import Filters, { applyFilter, noFilter } from './Filters'
 import ImportBox from './ImportBox'
 import ConePicker from './roster/ConePicker'
@@ -55,19 +55,12 @@ export default function MyCharacters({ owned, setOwned, cones = {}, onCone = () 
     const name = multiPathName(c)
     const ticked = Object.keys(next).filter(id => id === c.id || (name && multiPathName(catalog.get(id)) === name))
     const memory = loadEidolonMemory()
-    for (const id of ticked) {
-      rememberEidolon(id, next[id])
-      delete next[id]
-    }
+    for (const id of ticked) delete next[id]
     if (!ticked.length) for (const p of paths) if (p === c || p.id in memory) next[p.id] = memory[p.id] ?? null
     commit(next)
   }
   const [confirmClear, setConfirmClear] = useState(false)
   const clearAll = () => {
-    // Keep known Eidolons so ticking a character again (or re-importing) restores them.
-    const memory = { ...loadEidolonMemory() }
-    for (const [id, e] of Object.entries(latest.current)) if (e !== null) memory[id] = e
-    saveEidolonMemory(memory)
     commit({})
     setConfirmClear(false)
   }

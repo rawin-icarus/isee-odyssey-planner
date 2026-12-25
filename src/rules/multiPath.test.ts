@@ -1,14 +1,15 @@
 import { catalog as real } from '../data/catalog'
 import { multiPathName } from '../data/multiPath'
-import type { Catalog } from '../data/types'
+import type { Catalog, Character } from '../data/types'
 import { planReducer, type Plan, type PlanAction } from '../plan/plan'
 import { fx, fxPlan, withStages } from '../test/fixtures'
 import { findProblems } from './problems'
 import { canAddToRoster, canSetFriend } from './roster'
 
-// The fixture catalog plus every real Trailblazer and March 7th card. The fixture period bans Imaginary and The Hunt,
+const upcoming: Character = { id: 'pre-tb', name: 'Trailblazer (Upcoming)', rarity: 5, element: 'Wind', path: 'Finality', icon: '', preview: '9.9' }
+// The fixture catalog plus every real Trailblazer and March 7th card, and a made-up upcoming one. The fixture period bans Imaginary and The Hunt,
 // so Harmony (8005/8006) and March 7th's The Hunt (1224) are banned.
-const catalog: Catalog = new Map([...fx.catalog, ...[...real].filter(([, c]) => multiPathName(c))])
+const catalog: Catalog = new Map([...fx.catalog, ...[...real].filter(([, c]) => multiPathName(c)), ['pre-tb', upcoming]])
 const owned = new Set(['kafka', 'ff', '8002', '8004', '8006', '8008', '8010', '1001', '1224'])
 const reduce = (p: Plan, a: PlanAction) => planReducer({ period: fx.period, catalog, owned })(p, a)
 const ONE = { ok: false, reason: 'Only one Trailblazer per roster' }
@@ -16,8 +17,8 @@ const ONE = { ok: false, reason: 'Only one Trailblazer per roster' }
 test('a second Trailblazer path is refused', () => {
   expect(canAddToRoster(fxPlan({ roster: ['8008'] }), fx.period, '8010', owned, catalog)).toEqual(ONE)
 })
-test('the upcoming Finality Trailblazer counts as a Trailblazer', () => {
-  expect(canAddToRoster(fxPlan({ roster: ['pre-tb-finality'] }), fx.period, '8002', owned, catalog)).toEqual(ONE)
+test('an upcoming Trailblazer counts as a Trailblazer', () => {
+  expect(canAddToRoster(fxPlan({ roster: ['pre-tb'] }), fx.period, '8002', owned, catalog)).toEqual(ONE)
 })
 test('a Trailblazer friend pick blocks your own Trailblazer, and the other way round', () => {
   expect(canAddToRoster(fxPlan({ friend: '8008' }), fx.period, '8010', owned, catalog)).toEqual(ONE)
@@ -42,7 +43,7 @@ test('setPath swaps in place: same spot, same stages', () => {
 })
 test.each([
   ['a banned path', '8006'],
-  ['the upcoming Finality card', 'pre-tb-finality'],
+  ['an upcoming path', 'pre-tb'],
   ['an unowned path', '8001'],
   ['a non-Trailblazer', 'kafka'],
   ['the same path', '8008'],
