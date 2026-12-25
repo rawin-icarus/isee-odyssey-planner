@@ -66,8 +66,11 @@ export default function RosterTab({ period, catalog, allCharacters, plan, dispat
   const notHidden = (list: HideBannedList) => (c: Character) => !hideBanned[list] || eligibility(c.id, period, catalog).ok
   // Team box picked by tapping its header: tapped characters go into it.
   const [picked, setSelTeam] = useState<number | null>(null)
+  const teams = teamsIn(plan, period)
+  // The extras are one row to the player but two boxes here: use the first one with room.
+  const extrasWithRoom = plan.teams.findIndex((box, t) => t >= teams && box.includes(null))
   // Another plan (a different period, a link) may have no extras.
-  const selTeam = picked !== null && plan.teams[picked] ? picked : null
+  const selTeam = picked === null || !plan.teams[picked] ? null : picked >= teams && extrasWithRoom !== -1 ? extrasWithRoom : picked
   const [view, setView] = useState<RosterView>(loadRosterView)
   const pickView = (v: RosterView) => { setView(v); saveRosterView(v) }
   // Stacked view on wide screens: the character box takes whatever height is left so the whole page
@@ -111,7 +114,6 @@ export default function RosterTab({ period, catalog, allCharacters, plan, dispat
   }, [view])
   const max = layoutOf(plan, period).roster
   const count = rosterCount(plan, period)
-  const teams = teamsIn(plan, period)
   const setExtras = (on: boolean) => {
     const n = plan.teams.slice(teams).flat().filter(Boolean).length
     if (!on && n && !confirm(`Remove the extras? ${n === 1 ? 'The character in them leaves' : `The ${n} characters in them leave`} your roster and every stage.`)) return
@@ -163,13 +165,16 @@ export default function RosterTab({ period, catalog, allCharacters, plan, dispat
   const strays = plan.roster.filter(id => !period.trials.includes(id) && !ownedIds.has(id))
 
   const remove = (id: string) => dispatch(plan.friend === id ? { type: 'setFriend', charId: null } : { type: 'toggleRoster', charId: id })
-  // When the selected box is about to fill up, hand the selection to the next box with room.
+  // When the selected box is about to fill up, hand the selection to the next box with room: teams go round
+  // all the teams before the extras, and the extras fill up before going back to the teams.
   const afterAdd = () => {
     if (selTeam === null) return
     const box = plan.teams[selTeam]
     if (box.filter(x => !x).length > 1) return
-    const order = [...plan.teams.keys()].filter(t => t !== selTeam)
-    const next = [...order.filter(t => t > selTeam), ...order.filter(t => t < selTeam)].find(t => plan.teams[t].includes(null))
+    const boxes = [...plan.teams.keys()]
+    const order = [...boxes.slice(selTeam + 1), ...boxes.slice(0, selTeam)]
+    const sameKind = (t: number) => (t >= teams) === (selTeam >= teams)
+    const next = [...order.filter(sameKind), ...order.filter(t => !sameKind(t))].find(t => plan.teams[t].includes(null))
     setSelTeam(next ?? null)
   }
   // Which copy of a trial character is in the roster: the trial version, or your own.

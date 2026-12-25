@@ -462,6 +462,36 @@ describe('extras', () => {
     expect(screen.getByRole('button', { name: 'Team 1 spot 1: kafka-name' })).toBeInTheDocument()
   })
 
+  /** Extras on, with these ids in the first 4 of the 8 places. */
+  const withFirstExtras = (ids: string[], teams = fxPlan().teams) =>
+    ({ ...fxPlan(), roster: [...teams.flat(), ...ids].filter((id): id is string => !!id), teams: [...teams, [0, 1, 2, 3].map(i => ids[i] ?? null), [null, null, null, null]] })
+
+  test('selected extras with the first 4 places filled by dragging: the next character takes the 5th', async () => {
+    render(
+      <Harness owned={ownedOf(fxIds(5))} initial={withFirstExtras([])}>
+        {api => <>
+          {/* What four drags do: the places fill up without a tap on a character. */}
+          <button onClick={() => api.dispatch({ type: 'replace', plan: withFirstExtras(fxIds(4)) })}>drag four in</button>
+          <RosterTab period={fx.period} catalog={fx.catalog} allCharacters={fx.chars} {...api} />
+        </>}
+      </Harness>,
+    )
+    const user = userEvent.setup()
+    await user.click(screen.getByRole('button', { name: 'Select extras' }))
+    await user.click(screen.getByRole('button', { name: 'drag four in' }))
+    await tap(user, 'c05')
+    expect(within(row()).getByRole('button', { name: 'Extras spot 5: c05-name' })).toBeInTheDocument()
+    expect(screen.queryByText('Extras are full')).toBeNull()
+  })
+
+  test('a full team hands over to the other teams before the extras', async () => {
+    const user = setup(fxIds(5), withFirstExtras([]))
+    await user.click(screen.getByRole('button', { name: 'Select team 6' }))
+    for (const id of fxIds(5)) await tap(user, id)
+    expect(screen.getByRole('button', { name: 'Team 1 spot 1: c05-name' })).toBeInTheDocument()
+    expect(row()).toHaveTextContent('0/8')
+  })
+
   test('Next turns gold at 24: extras are optional', async () => {
     render(
       <Harness owned={ownedOf(fxIds(24))} initial={fxPlan({ roster: fxIds(24) })}>

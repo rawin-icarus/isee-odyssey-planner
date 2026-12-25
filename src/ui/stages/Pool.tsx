@@ -110,7 +110,7 @@ export default function Pool({ period, catalog, plan, owned, problems, selectedT
   const nameOf = (id: string) => catalog.get(id)?.name ?? id
 
   return (
-    <section ref={setNodeRef} aria-label="Roster pool" className={`pool card${open || pickFor ? ' open' : ''}${isOver ? ' over' : ''}${pickFor ? ' picking' : ''}`}>
+    <section ref={setNodeRef} aria-label="Roster pool" className={`pool card${open || pickFor ? ' open' : ''}${isOver ? ' over' : ''}${pickFor ? ' picking' : ''}${extras.length ? ' has-extras' : ''}`}>
       <button type="button" className="drawer-handle" onClick={() => { if (pickFor) { onCancelPick(); setOpen(false) } else setOpen(o => !o) }}>
         {selectedExtra ? `Placing ${nameOf(selectedExtra)}` : 'Roster'} {open || pickFor ? '▼' : '▲'}
       </button>

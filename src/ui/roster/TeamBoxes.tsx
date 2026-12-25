@@ -104,8 +104,7 @@ export default function TeamBoxes({ plan, period, catalog, owned, notOwned, cone
   const teams = teamsIn(plan, period)
   const extras = plan.teams.slice(teams)
   const inExtras = selected !== null && selected >= teams
-  // The extras are one row to the player: selecting it picks the first of its boxes with room.
-  const selectExtras = () => onSelect(teams + Math.max(0, extras.findIndex(box => box.includes(null))))
+  const selectExtras = () => onSelect(teams)
   const toggleExtras = () => { if (inExtras) onSelect(null); else selectExtras() }
 
   const place = (id: string | null, t: number, s: number) => {

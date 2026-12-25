@@ -617,6 +617,13 @@ code, kbd { background: #2a2c32; border-radius: 4px; padding: 0 5px; font-family
   .team-row { flex-wrap: wrap; }
   .team-row-name { position: static; flex: 1 0 100%; width: auto; font-size: 12px; line-height: 14px; text-align: left; }
 }
+/* Extras make the pool taller: names stay under the grip until there is room, and short windows drop the legend, so it doesn't scroll. */
+@media (min-width: 769px) and (max-height: 949px) {
+  .pool.has-extras .team-row { flex-wrap: nowrap; }
+  .pool.has-extras .team-row-name { position: absolute; width: 38px; font-size: 10px; line-height: 12px; text-align: center; }
+}
+@media (min-width: 769px) and (max-height: 819px) { .pool.has-extras .legend { display: none; } }
+@media (min-width: 769px) and (max-height: 729px) { .pool.has-extras .team-rows { gap: 2px; } .pool.has-extras .pool-extras { margin-top: 4px; padding-top: 4px; } }
 .pool-empty { width: 48px; height: 48px; flex: none; border: 1px dashed #34363c; border-radius: 8px; }
 .pool-item.faded { opacity: .3; }
 .pool-extras { margin-top: 10px; padding: 8px 6px 0; border-top: 1px dashed var(--line); font-size: 12px; }
