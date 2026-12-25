@@ -1,6 +1,6 @@
 # Extras and preview note: Design
 
-Date: 25/12/2026 · Status: approved by the user in chat (25/12/2026). Extras row layout still to be picked from mockups.
+Date: 25/12/2026 · Status: approved by the user (25/12/2026), extras row layout A picked from mockups
 
 ## Intent
 Players may be able to bring more than 24 characters (a leak says 24–32; the official Developer Radio says "24 Characters" required). Give them optional room for 8 more, without publishing leaked data on the site.
@@ -9,6 +9,7 @@ Players may be able to bring more than 24 characters (a leak says 24–32; the o
 **Extras**
 - "Add extras" button under the 6 teams adds one row of 8, marked "Optional, not confirmed". Off by default: nothing changes until it is pressed. Works for the period plan and the Custom bans plan, each on its own.
 - With the row on, the roster maximum is 32 (`24/32`); without it, 24. New characters fill the teams first, then the extras.
+- Layout A, "one slim row": full width under the teams, about 70px tall, dashed border, gold "Extras" title with "Optional, not confirmed" under it, 8 spots on one line, count and Remove on the right. Phones (and the narrow side-by-side column): title line, then 2 rows of 4. Option B (a wide box with its title on top) was not picked.
 - Removing the row asks first when it holds anyone, then takes those characters out of the roster and off any stage.
 - Stages: extras sit below Team 6 in the pool. Drag one onto a place in a stage, or tap it and then tap the place (phones are 67% of visits).
 - A swap changes **that stage only**. It shows as "edited", Reset undoes it, and the replaced character gets that use back.
