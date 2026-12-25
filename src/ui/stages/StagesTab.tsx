@@ -40,6 +40,10 @@ function sections(stages: Stage[]): { title: string; stages: Stage[] }[] {
 const collision: CollisionDetection = args => {
   const d = args.active.data.current as CharDrag | ExtraDrag | object | undefined
   if (!d || !('char' in d || 'extra' in d)) return rectIntersection(args)
+  // On phones the drawer covers some stages: an extra let go over it lands nowhere. Measured live, because it slides.
+  const at = args.pointerCoordinates
+  const pool = args.droppableContainers.find(c => c.id === POOL_DROP)?.node.current?.getBoundingClientRect()
+  if ('extra' in d && at && pool && at.x >= pool.left && at.x <= pool.right && at.y >= pool.top && at.y <= pool.bottom) return []
   const droppableContainers = args.droppableContainers.filter(c => {
     const to = parseSlotId(String(c.id))
     return to && !('char' in d && to.stageId === d.char.stageId)
@@ -135,7 +139,11 @@ export default function StagesTab(props: TabProps & { problems: Problem[] }) {
     const stage = layout.stages.find(s => s.id === id)
     // Clicking the route you aren't on switches to it; a stage on your route opens the team picker.
     if (stage?.routeGroup && !played.has(id)) { dispatch({ type: 'setRoute', group: stage.routeGroup, stageId: id }); return }
-    if (selExtra) { sayTapCharacter(selExtra); return }
+    if (selExtra) {
+      if (plan.stageTeams[id] == null) toast(`Put a team on stage ${id} first`)
+      else sayTapCharacter(selExtra)
+      return
+    }
     openPicker(id)
   }
   const tapSlot = (ref: SlotRef) => {

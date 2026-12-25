@@ -258,8 +258,9 @@ test('an empty team row cannot be picked', async () => {
 // ---------- trading one character between two stages ----------
 const twoTeams = () => withStages(fxPlan({ roster: fxIds(8) }), { '1': 0, '2': 0, '3': 1 })
 /** Drags with the mouse; jsdom has no layout, so each slot gets a made-up box to land on. */
-async function dragSlot(from: HTMLElement, to: HTMLElement, pointerType = 'mouse') {
+async function dragSlot(from: HTMLElement, to: HTMLElement, pointerType = 'mouse', drawer?: DOMRect) {
   const spy = vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (this: HTMLElement) {
+    if (drawer && this.classList.contains('pool')) return drawer
     const all = [...document.querySelectorAll('.slot')]
     const i = all.findIndex(s => s === this || s.firstElementChild === this)
     return i === -1 ? new DOMRect(0, -500, 10, 10) : new DOMRect((i % 4) * 100, Math.floor(i / 4) * 100, 50, 50)
@@ -443,6 +444,13 @@ describe('extras', () => {
     expect(slot('2', 3)).toHaveAccessibleName(/c26-name.*in for c04-name/)
     expect(slot('1', 3)).toHaveAccessibleName(/: c04-name$/)
   })
+  test('an extra let go over the open drawer does not land on the stage hidden behind it', async () => {
+    setup(withExtras())
+    const at = slot('2', 3)
+    expect(await dragSlot(extra('c26'), at, 'mouse', new DOMRect(0, 0, 1000, 5000))).toBe(true)
+    expect(at).toHaveAccessibleName(/: c04-name$/)
+    expect(screen.queryByText('edited')).toBeNull()
+  })
   test('an extra can fill an empty place of a placed team', async () => {
     const p = withExtras()
     const user = setup(withStages({ ...p, roster: p.roster.filter(id => id !== 'c04'), teams: [['c01', 'c02', 'c03', null], ...p.teams.slice(1)] }, { '1': 0 }))
@@ -463,6 +471,8 @@ describe('extras', () => {
   test('tapping a stage card with an extra selected does not open the team picker', async () => {
     const user = setup(withExtras())
     await user.click(extra('c25'))
+    await user.click(selectStage('3'))
+    expect(screen.getByText('Put a team on stage 3 first')).toBeInTheDocument()
     await user.click(selectStage('1'))
     expect(pool().queryByText(/Choose a team/)).toBeNull()
     expect(extra('c25')).toHaveAttribute('aria-pressed', 'true')
