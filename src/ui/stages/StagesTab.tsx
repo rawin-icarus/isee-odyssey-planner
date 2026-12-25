@@ -5,7 +5,7 @@ import {
 import { useEffect, useMemo, useState } from 'react'
 import type { Stage } from '../../data/types'
 import { isBanned, type Problem } from '../../rules/problems'
-import { layoutOf } from '../../rules/roster'
+import { layoutOf, teamsIn } from '../../rules/roster'
 import { planStatus, playedStages, type SlotRef } from '../../rules/stages'
 import Portrait from '../Portrait'
 import type { TabProps } from '../RosterTab'
@@ -14,9 +14,9 @@ import Pool from './Pool'
 import RouteMap from './RouteMap'
 import StageCard from './StageCard'
 import StatusStrip from './StatusStrip'
-import { canSwapSlots, teamName } from '../../plan/plan'
+import { canPlaceExtra, canSwapSlots, teamName } from '../../plan/plan'
 import { dragAnnouncements } from '../dragAnnouncements'
-import { POOL_DROP, parseSlotId, stageDragNames, stageOfDrop, type CharDrag, type PoolTeamDrag, type TeamDrag } from './dnd'
+import { POOL_DROP, parseSlotId, stageDragNames, stageOfDrop, type CharDrag, type ExtraDrag, type PoolTeamDrag, type TeamDrag } from './dnd'
 
 const num = (id: string) => id.replace(/\D/g, '')
 
@@ -36,13 +36,13 @@ function sections(stages: Stage[]): { title: string; stages: Stage[] }[] {
   return out
 }
 
-/** A single character lands only on places of other stages (the one under the pointer); whole teams land as before. */
+/** A single character lands only on places (the one under the pointer), and not on its own stage; whole teams land as before. */
 const collision: CollisionDetection = args => {
-  const d = args.active.data.current as CharDrag | object | undefined
-  if (!d || !('char' in d)) return rectIntersection(args)
+  const d = args.active.data.current as CharDrag | ExtraDrag | object | undefined
+  if (!d || !('char' in d || 'extra' in d)) return rectIntersection(args)
   const droppableContainers = args.droppableContainers.filter(c => {
     const to = parseSlotId(String(c.id))
-    return to && to.stageId !== d.char.stageId
+    return to && !('char' in d && to.stageId === d.char.stageId)
   })
   const hits = pointerWithin({ ...args, droppableContainers })
   return hits.length ? hits : rectIntersection({ ...args, droppableContainers })
@@ -54,6 +54,10 @@ export default function StagesTab(props: TabProps & { problems: Problem[] }) {
   const [draggingTeam, setDraggingTeam] = useState<string | null>(null)
   // Team row picked in the pool: tapping a stage then places the whole team there.
   const [selTeam, setSelTeam] = useState<number | null>(null)
+  // Extra picked in the pool: tapping a character on a stage then replaces them there.
+  const [pickedExtra, setSelExtra] = useState<string | null>(null)
+  // Another plan (a different period, a link) may not have them.
+  const selExtra = pickedExtra && plan.teams.slice(teamsIn(plan, period)).flat().includes(pickedExtra) ? pickedExtra : null
   // Stage tapped first: the pool opens as a picker, and tapping a team row places it there.
   const [pickStage, setPickStage] = useState<string | null>(null)
   const [draggingPoolTeam, setDraggingPoolTeam] = useState<number | null>(null)
@@ -64,7 +68,7 @@ export default function StagesTab(props: TabProps & { problems: Problem[] }) {
   const status = planStatus(plan, period)
 
   useEffect(() => {
-    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') { setSelTeam(null); setPickStage(null) } }
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') { setSelTeam(null); setSelExtra(null); setPickStage(null) } }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
   }, [])
@@ -81,11 +85,29 @@ export default function StagesTab(props: TabProps & { problems: Problem[] }) {
     toast(`Moved stage ${from}'s team to stage ${to}`)
   }
 
+  const nameOf = (id: string) => catalog.get(id)?.name ?? id
+  const sayTapCharacter = (id: string) => toast(`Tap the character ${nameOf(id)} should replace`)
+  // Puts an extra in for one character on one stage. When that can't be done the extra stays selected, to try another place.
+  const standIn = (id: string, to: SlotRef) => {
+    const r = canPlaceExtra(plan, period, id, to, catalog)
+    if (!r.ok) { toast(r.reason); return }
+    const replaced = plan.slots[to.stageId][to.slot]
+    setSelExtra(null)
+    dispatch({ type: 'placeExtra', charId: id, to })
+    toast(replaced ? `${nameOf(id)} stands in for ${nameOf(replaced)} on stage ${to.stageId}` : `${nameOf(id)} joins stage ${to.stageId}`)
+  }
+  const tapExtra = (id: string) => {
+    setSelTeam(null)
+    if (selExtra === id) { setSelExtra(null); return }
+    setSelExtra(id)
+    sayTapCharacter(id)
+  }
+
   // Trades one character between two stages (or moves it into an empty place). Teams stay as they are.
   const doSwap = (from: SlotRef, to: SlotRef) => {
     const r = canSwapSlots(plan, from, to, catalog)
     if (!r.ok) { toast(r.reason); return }
-    const nameAt = (at: SlotRef) => { const id = plan.slots[at.stageId][at.slot]; return id && (catalog.get(id)?.name ?? id) }
+    const nameAt = (at: SlotRef) => { const id = plan.slots[at.stageId][at.slot]; return id && nameOf(id) }
     const [a, b] = [nameAt(from), nameAt(to)]
     dispatch({ type: 'swapSlots', from, to })
     toast(b ? `Swapped ${a} and ${b} on stages ${from.stageId} and ${to.stageId}` : `Moved ${a} from stage ${from.stageId} to stage ${to.stageId}`)
@@ -100,7 +122,7 @@ export default function StagesTab(props: TabProps & { problems: Problem[] }) {
     setJustPlaced(stageId)
     window.setTimeout(() => setJustPlaced(j => (j === stageId ? null : j)), 600)
   }
-  const tapTeam = (team: number) => setSelTeam(t => (t === team ? null : team))
+  const tapTeam = (team: number) => { setSelExtra(null); setSelTeam(t => (t === team ? null : team)) }
 
   const openPicker = (id: string) => setPickStage(p => (p === id ? null : id))
   const pickTeam = (team: number) => {
@@ -113,9 +135,14 @@ export default function StagesTab(props: TabProps & { problems: Problem[] }) {
     const stage = layout.stages.find(s => s.id === id)
     // Clicking the route you aren't on switches to it; a stage on your route opens the team picker.
     if (stage?.routeGroup && !played.has(id)) { dispatch({ type: 'setRoute', group: stage.routeGroup, stageId: id }); return }
+    if (selExtra) { sayTapCharacter(selExtra); return }
     openPicker(id)
   }
-  const tapSlot = (ref: SlotRef) => { if (selTeam !== null) placeFromTeam(selTeam, ref.stageId); else openPicker(ref.stageId) }
+  const tapSlot = (ref: SlotRef) => {
+    if (selTeam !== null) placeFromTeam(selTeam, ref.stageId)
+    else if (selExtra) standIn(selExtra, ref)
+    else openPicker(ref.stageId)
+  }
 
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 4 } }),
@@ -123,7 +150,9 @@ export default function StagesTab(props: TabProps & { problems: Problem[] }) {
     useSensor(KeyboardSensor),
   )
   const onDragStart = (e: DragStartEvent) => {
-    const d = e.active.data.current as (TeamDrag | PoolTeamDrag | CharDrag | undefined)
+    const d = e.active.data.current as (TeamDrag | PoolTeamDrag | CharDrag | ExtraDrag | undefined)
+    setSelExtra(null)
+    if (d && 'extra' in d) { setSelTeam(null); setDraggingChar(d.extra); return }
     if (d && 'char' in d) { setSelTeam(null); setDraggingChar(plan.slots[d.char.stageId]?.[d.char.slot] ?? null); return }
     if (d && 'poolTeam' in d) { setSelTeam(null); setDraggingPoolTeam(d.poolTeam); return }
     if (d && 'team' in d) setDraggingTeam(d.team)
@@ -132,9 +161,14 @@ export default function StagesTab(props: TabProps & { problems: Problem[] }) {
     setDraggingTeam(null)
     setDraggingPoolTeam(null)
     setDraggingChar(null)
-    const raw = e.active.data.current as (TeamDrag | PoolTeamDrag | CharDrag | undefined)
+    const raw = e.active.data.current as (TeamDrag | PoolTeamDrag | CharDrag | ExtraDrag | undefined)
     if (!raw || !e.over) return
     const overId = String(e.over.id)
+    if ('extra' in raw) {
+      const to = parseSlotId(overId)
+      if (to) standIn(raw.extra, to)
+      return
+    }
     if ('char' in raw) {
       const to = parseSlotId(overId)
       if (to) doSwap(raw.char, to)
@@ -164,7 +198,7 @@ export default function StagesTab(props: TabProps & { problems: Problem[] }) {
     <DndContext sensors={sensors} accessibility={{ announcements: dragAnnouncements(stageDragNames(plan, catalog)) }} collisionDetection={collision} onDragStart={onDragStart} onDragEnd={onDragEnd} onDragCancel={() => { setDraggingTeam(null); setDraggingPoolTeam(null); setDraggingChar(null) }}>
       <div className="stages-tab">
         <Pool period={period} catalog={catalog} plan={plan} owned={owned} problems={problems}
-          selectedTeam={selTeam} onTapTeam={tapTeam}
+          selectedTeam={selTeam} onTapTeam={tapTeam} selectedExtra={selExtra} onTapExtra={tapExtra}
           pickFor={pickStage ? { stageId: pickStage, current: plan.stageTeams[pickStage] ?? null } : null}
           onPickTeam={pickTeam} onCancelPick={() => setPickStage(null)} />
         <div className="stages-main">

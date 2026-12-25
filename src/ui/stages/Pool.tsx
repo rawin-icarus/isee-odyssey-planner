@@ -1,15 +1,15 @@
 import { useDraggable, useDroppable } from '@dnd-kit/core'
-import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent, type ReactNode } from 'react'
 import type { Catalog, Character, Period } from '../../data/types'
 import type { Plan } from '../../plan/plan'
 import type { OwnedMap } from '../../plan/storage'
 import { hasProblem, isBanned, problemsFor, type Problem } from '../../rules/problems'
-import { rosterMembers } from '../../rules/roster'
+import { rosterMembers, teamsIn } from '../../rules/roster'
 import { usesLeft } from '../../rules/stages'
 import Filters, { applyFilter, noFilter } from '../Filters'
 import Portrait, { portraitLabel } from '../Portrait'
 import { teamName } from '../../plan/plan'
-import { POOL_DROP, poolTeamDragId, type PoolTeamDrag } from './dnd'
+import { POOL_DROP, extraDragId, poolTeamDragId, type ExtraDrag, type PoolTeamDrag } from './dnd'
 import { eidolonFor, showTrial } from '../eidolon'
 
 interface ItemProps {
@@ -37,6 +37,8 @@ interface Props {
   period: Period; catalog: Catalog; plan: Plan; owned: OwnedMap; problems: Problem[]
   selectedTeam: number | null
   onTapTeam: (team: number) => void
+  selectedExtra: string | null
+  onTapExtra: (charId: string) => void
   /** Open as a picker for this stage: tapping a team row places that team there. */
   pickFor: { stageId: string; current: number | null } | null
   onPickTeam: (team: number) => void
@@ -71,7 +73,19 @@ function TeamRow({ team, label, filled, selected, onTap, picking, current, onPic
   )
 }
 
-export default function Pool({ period, catalog, plan, owned, problems, selectedTeam, onTapTeam, pickFor, onPickTeam, onCancelPick }: Props) {
+/** One of the extras: drag it onto a character in a stage, or tap it and then the character. */
+function Extra({ id, name, selected, onTap, children }: { id: string; name: string; selected: boolean; onTap: () => void; children: ReactNode }) {
+  const data: ExtraDrag = { extra: id }
+  const { setNodeRef, attributes, listeners, isDragging } = useDraggable({ id: extraDragId(id), data })
+  // A finger swiping over it scrolls the drawer; hold, then drag, to lift it (the touch sensor).
+  const grab = listeners && { ...listeners, onPointerDown: (e: PointerEvent) => { if (e.pointerType !== 'touch') listeners.onPointerDown?.(e) } }
+  return (
+    <button type="button" ref={setNodeRef} {...attributes} {...grab} className={`extra${selected ? ' selected' : ''}${isDragging ? ' dragging' : ''}`}
+      aria-pressed={selected} aria-label={`Use ${name} on a stage`} onClick={onTap}>{children}</button>
+  )
+}
+
+export default function Pool({ period, catalog, plan, owned, problems, selectedTeam, onTapTeam, selectedExtra, onTapExtra, pickFor, onPickTeam, onCancelPick }: Props) {
   const [filter, setFilter] = useState(noFilter)
   const [open, setOpen] = useState(false)
   const { setNodeRef, isOver } = useDroppable({ id: POOL_DROP })
@@ -91,11 +105,14 @@ export default function Pool({ period, catalog, plan, owned, problems, selectedT
   const known = members.map(id => catalog.get(id)).filter((c): c is Character => !!c)
   const shown = new Set(applyFilter(known, filter).map(c => c.id))
   const matches = (id: string) => !catalog.has(id) || shown.has(id)
+  const teams = teamsIn(plan, period)
+  const extras = plan.teams.slice(teams).flat().filter((id): id is string => !!id)
+  const nameOf = (id: string) => catalog.get(id)?.name ?? id
 
   return (
     <section ref={setNodeRef} aria-label="Roster pool" className={`pool card${open || pickFor ? ' open' : ''}${isOver ? ' over' : ''}${pickFor ? ' picking' : ''}`}>
       <button type="button" className="drawer-handle" onClick={() => { if (pickFor) { onCancelPick(); setOpen(false) } else setOpen(o => !o) }}>
-        Roster {open || pickFor ? '▼' : '▲'}
+        {selectedExtra ? `Placing ${nameOf(selectedExtra)}` : 'Roster'} {open || pickFor ? '▼' : '▲'}
       </button>
       <div className="pool-body">
         {pickFor && (
@@ -107,7 +124,7 @@ export default function Pool({ period, catalog, plan, owned, problems, selectedT
         <Filters value={filter} onChange={setFilter} placeholder="Search your roster…" />
         {members.length === 0 && <p className="muted">Your roster is empty. Pick characters on the Roster tab first.</p>}
         <div className="team-rows" ref={rows}>
-          {plan.teams.map((box, t) => (
+          {plan.teams.slice(0, teams).map((box, t) => (
             <TeamRow key={t} team={t} label={teamName(plan, t)} filled={box.some(Boolean)} selected={selectedTeam === t} onTap={onTapTeam}
               picking={!!pickFor} current={pickFor?.current === t} onPick={onPickTeam}>
               {box.map((id, s) => id
@@ -117,6 +134,19 @@ export default function Pool({ period, catalog, plan, owned, problems, selectedT
             </TeamRow>
           ))}
         </div>
+        {extras.length > 0 && !pickFor && (
+          <div role="group" aria-label="Extras" className="pool-extras">
+            <b>Extras</b>
+            <div className="pool-extras-grid">
+              {extras.map(id => (
+                // On phones the open drawer covers the stages: close it so the character to replace can be tapped.
+                <Extra key={id} id={id} name={nameOf(id)} selected={selectedExtra === id} onTap={() => { setOpen(false); onTapExtra(id) }}>
+                  <PoolItem id={id} char={catalog.get(id)} period={period} plan={plan} owned={owned} problems={problems} faded={!matches(id)} />
+                </Extra>
+              ))}
+            </div>
+          </div>
+        )}
         <div className="legend">
           <span><i className="lg fortune">▲</i>Fortune (buffed)</span>
           <span><i className="lg fairwind">▲</i>Fairwind (ignores ban)</span>

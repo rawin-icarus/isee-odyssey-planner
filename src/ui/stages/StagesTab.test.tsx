@@ -264,7 +264,7 @@ async function dragSlot(from: HTMLElement, to: HTMLElement, pointerType = 'mouse
     const i = all.findIndex(s => s === this || s.firstElementChild === this)
     return i === -1 ? new DOMRect(0, -500, 10, 10) : new DOMRect((i % 4) * 100, Math.floor(i / 4) * 100, 50, 50)
   })
-  const mid = (el: HTMLElement) => { const r = el.closest<HTMLElement>('.slot')!.getBoundingClientRect(); return { clientX: r.x + 25, clientY: r.y + 25 } }
+  const mid = (el: HTMLElement) => { const r = (el.closest<HTMLElement>('.slot') ?? el).getBoundingClientRect(); return { clientX: r.x + 25, clientY: r.y + 25 } }
   const a = mid(from), b = mid(to)
   fireEvent.pointerDown(from, { isPrimary: true, button: 0, pointerType, ...a })
   fireEvent.pointerMove(document, { isPrimary: true, clientX: a.clientX + 10, clientY: a.clientY })
@@ -400,5 +400,80 @@ describe('what a screen reader hears while dragging', () => {
     expect(say.where(at('slot:1:1'), drag({ poolTeam: 1 }))).toBe('stage 1, Team 1')
     expect(say.where(at('stage-drop:4'), drag({ poolTeam: 1 }))).toBe('stage 4, empty')
     expect(say.where(at('pool'), drag({ team: '1' }))).toBe('the team list')
+    const extra = drag({ extra: 'kafka' })
+    expect(say.what(extra)).toBe('kafka-name')
+    expect(say.where(at('slot:1:1'), extra)).toBe('stage 1 slot 2, c02-name')
+  })
+})
+
+describe('extras', () => {
+  /** Team 1 on stages 1 and 2; c25 and c26 in the extras. */
+  const withExtras = () => {
+    const p = fxPlan({ roster: fxIds(24) })
+    return withStages({ ...p, roster: [...p.roster, 'c25', 'c26'], teams: [...p.teams, ['c25', 'c26', null, null], [null, null, null, null]] }, { '1': 0, '2': 0 })
+  }
+  const extra = (id: string) => pool().getByRole('button', { name: `Use ${id}-name on a stage` })
+
+  test('sit under the six teams, and are away while choosing a team for a stage', async () => {
+    const user = setup(withExtras())
+    expect(pool().getAllByRole('group', { name: /^Team \d$/ })).toHaveLength(6)
+    expect(within(pool().getByRole('group', { name: 'Extras' })).getAllByRole('button')).toHaveLength(2)
+    await user.click(selectStage('3'))
+    expect(pool().queryByRole('group', { name: 'Extras' })).toBeNull()
+  })
+  test('no row without extras', () => {
+    setup()
+    expect(pool().queryByRole('group', { name: 'Extras' })).toBeNull()
+  })
+  test('tap an extra, then a character: they stand in on that stage only', async () => {
+    const user = setup(withExtras())
+    await user.click(extra('c25'))
+    expect(extra('c25')).toHaveAttribute('aria-pressed', 'true')
+    expect(screen.getByText('Tap the character c25-name should replace')).toBeInTheDocument()
+    await user.click(slot('1', 0))
+    expect(slot('1', 0)).toHaveAccessibleName(/c25-name.*in for c01-name/)
+    expect(slot('2', 0)).toHaveAccessibleName(/: c01-name$/)
+    expect(within(card('1')).getByText('edited')).toBeInTheDocument()
+    expect(screen.getByText('c25-name stands in for c01-name on stage 1')).toBeInTheDocument()
+    expect(extra('c25')).toHaveAttribute('aria-pressed', 'false')
+  })
+  test('dragging an extra onto a character does the same', async () => {
+    setup(withExtras())
+    expect(await dragSlot(extra('c26'), slot('2', 3))).toBe(true)
+    expect(slot('2', 3)).toHaveAccessibleName(/c26-name.*in for c04-name/)
+    expect(slot('1', 3)).toHaveAccessibleName(/: c04-name$/)
+  })
+  test('an extra can fill an empty place of a placed team', async () => {
+    const p = withExtras()
+    const user = setup(withStages({ ...p, roster: p.roster.filter(id => id !== 'c04'), teams: [['c01', 'c02', 'c03', null], ...p.teams.slice(1)] }, { '1': 0 }))
+    await user.click(extra('c25'))
+    await user.click(slot('1', 3))
+    expect(slot('1', 3)).toHaveAccessibleName(/c25-name/)
+    expect(screen.getByText('c25-name joins stage 1')).toBeInTheDocument()
+  })
+  test('a stage without a team says why, and the extra stays selected until Escape', async () => {
+    const user = setup(withExtras())
+    await user.click(extra('c25'))
+    await user.click(slot('3', 0))
+    expect(screen.getByText('Put a team on stage 3 first')).toBeInTheDocument()
+    expect(extra('c25')).toHaveAttribute('aria-pressed', 'true')
+    await user.keyboard('{Escape}')
+    expect(extra('c25')).toHaveAttribute('aria-pressed', 'false')
+  })
+  test('tapping a stage card with an extra selected does not open the team picker', async () => {
+    const user = setup(withExtras())
+    await user.click(extra('c25'))
+    await user.click(selectStage('1'))
+    expect(pool().queryByText(/Choose a team/)).toBeNull()
+    expect(extra('c25')).toHaveAttribute('aria-pressed', 'true')
+  })
+  test('selecting a team lets go of the extra, and the other way round', async () => {
+    const user = setup(withExtras())
+    const team = screen.getByRole('button', { name: 'Place team 1' })
+    await user.click(extra('c25'))
+    await user.click(team)
+    expect(extra('c25')).toHaveAttribute('aria-pressed', 'false')
+    await user.click(extra('c25'))
+    expect(team).toHaveAttribute('aria-pressed', 'false')
   })
 })

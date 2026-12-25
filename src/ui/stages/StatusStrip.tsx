@@ -17,6 +17,7 @@ export default function StatusStrip({ status, problemCount, notOwnedCount, catal
       <Tip id="stages-tip" label="How to fill stages">
         Tap a stage to choose its team, or drag a team from the pool onto a stage. To swap one character, drag them onto a character
         on another stage (on a phone, hold first, then drag): only those two stages change.
+        Extras (added on the Roster page) work the same way: drag one onto a character, or tap the extra, then the character.
       </Tip>
       <span className={status.filled === status.total ? 'good' : ''}>Stages filled {status.filled}/{status.total}</span>
       <span className={status.emptySlots ? 'warn' : ''}>Empty slots {status.emptySlots}</span>

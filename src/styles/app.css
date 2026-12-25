@@ -617,6 +617,12 @@ code, kbd { background: #2a2c32; border-radius: 4px; padding: 0 5px; font-family
 }
 .pool-empty { width: 48px; height: 48px; flex: none; border: 1px dashed #34363c; border-radius: 8px; }
 .pool-item.faded { opacity: .3; }
+.pool-extras { margin-top: 10px; padding: 8px 6px 0; border-top: 1px dashed var(--line); font-size: 12px; }
+.pool-extras > b { color: var(--gold); }
+.pool-extras-grid { display: grid; grid-template-columns: repeat(4, 48px); gap: 8px; margin-top: 6px; }
+.extra { padding: 0; border: 0; background: none; border-radius: 8px; cursor: grab; touch-action: manipulation; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+.extra:focus-visible, .extra.selected { outline: 2px solid var(--gold); outline-offset: 2px; }
+.extra.dragging { opacity: .35; }
 
 /* A dropped team fills in with a short stagger. */
 @keyframes team-in { from { opacity: 0; transform: scale(.9); } to { opacity: 1; transform: none; } }

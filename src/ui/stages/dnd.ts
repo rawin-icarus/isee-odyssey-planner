@@ -15,6 +15,9 @@ export const poolTeamDragId = (team: number) => `pool-team:${team}`
 /** Dragging one character from its place on a stage, to trade it with another stage. */
 export type CharDrag = { char: SlotRef }
 export const charDragId = (ref: SlotRef) => `char:${ref.stageId}:${ref.slot}`
+/** Dragging one of the extras from the pool onto a place in a stage. */
+export type ExtraDrag = { extra: string }
+export const extraDragId = (charId: string) => `extra:${charId}`
 export const stageDropId = (stageId: string) => `stage-drop:${stageId}`
 
 /** The stage a drop landed on: a slot or the card itself. */
@@ -37,14 +40,15 @@ export const stageDragNames = (plan: Plan, catalog: Catalog): DragNames => {
   }
   return {
     what: active => {
-      const d = active.data.current as TeamDrag | PoolTeamDrag | CharDrag
+      const d = active.data.current as TeamDrag | PoolTeamDrag | CharDrag | ExtraDrag
+      if ('extra' in d) return catalog.get(d.extra)?.name ?? d.extra
       if ('char' in d) return `${charAt(d.char)} from stage ${d.char.stageId}`
       return 'poolTeam' in d ? teamName(plan, d.poolTeam) : `stage ${d.team}'s team`
     },
     where: (over, active) => {
       const slot = parseSlotId(String(over.id))
       // A single character lands on a place; a whole team lands on the stage.
-      if (slot && 'char' in active.data.current!) return `stage ${slot.stageId} slot ${slot.slot + 1}, ${charAt(slot)}`
+      if (slot && ('char' in active.data.current! || 'extra' in active.data.current!)) return `stage ${slot.stageId} slot ${slot.slot + 1}, ${charAt(slot)}`
       const stageId = stageOfDrop(String(over.id))
       if (!stageId) return 'the team list'
       const team = plan.stageTeams[stageId]

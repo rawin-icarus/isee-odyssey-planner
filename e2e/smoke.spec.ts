@@ -86,6 +86,24 @@ test('build a team and put it on a stage', async ({ page }) => {
   await expect(stage(page, '1').getByRole('img', { name: 'Stage 1 slot 1: Kafka' })).toBeVisible()
 })
 
+test('an extra stands in on one stage', async ({ page }) => {
+  await importCharacters(page)
+  await buildTeam(page)
+  await page.getByRole('button', { name: '+ Add extras' }).tap()
+  await page.getByRole('button', { name: 'Select extras' }).tap()
+  await page.locator('.tile-grid').getByRole('button', { name: 'Fu Xuan' }).tap()
+  await expect(page.getByRole('button', { name: 'Extras spot 1: Fu Xuan' })).toBeVisible()
+  await placeOnStage1(page)
+  await page.getByRole('button', { name: 'Roster ▲' }).tap()
+  await page.getByRole('button', { name: 'Use Fu Xuan on a stage' }).tap()
+  await stage(page, '1').getByRole('img', { name: 'Stage 1 slot 1: Kafka' }).tap()
+  const standIn = stage(page, '1').getByRole('img', { name: 'Stage 1 slot 1: Fu Xuan' })
+  await expect(standIn).toBeVisible()
+  await page.reload()
+  await page.getByRole('tab', { name: 'Stages' }).tap()
+  await expect(standIn).toBeVisible()
+})
+
 test("open a friend's share link, then go back to your own plan", async ({ page }) => {
   await importCharacters(page)
   await buildTeam(page)
