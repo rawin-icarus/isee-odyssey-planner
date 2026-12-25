@@ -3,11 +3,23 @@ import type { Plan } from '../plan/plan'
 import { multiPathName } from '../data/multiPath'
 import { canPlace } from './eligibility'
 import { OK, fail, type Result } from './result'
+import { EXTRA_BOXES, teamShape } from './teams'
 
-export function layoutOf(plan: Plan, period: Period): DifficultyLayout {
+/** The period's own layout, without the plan's extras. */
+function baseLayout(plan: Plan, period: Period): DifficultyLayout {
   const layout = period.difficulties[plan.difficulty]
   if (!layout) throw new Error(`Period ${period.id} has no difficulty ${plan.difficulty}`)
   return layout
+}
+
+/** How many boxes are teams. Any after them are the extras. */
+export const teamsIn = (plan: Plan, period: Period): number => teamShape(baseLayout(plan, period)).count
+export const hasExtras = (plan: Plan, period: Period): boolean => plan.teams.length > teamsIn(plan, period)
+
+/** The layout this plan is checked against: extras make the roster bigger. */
+export function layoutOf(plan: Plan, period: Period): DifficultyLayout {
+  const layout = baseLayout(plan, period)
+  return hasExtras(plan, period) ? { ...layout, roster: layout.roster + EXTRA_BOXES * teamShape(layout).size } : layout
 }
 
 export function rosterMembers(plan: Plan): string[] {

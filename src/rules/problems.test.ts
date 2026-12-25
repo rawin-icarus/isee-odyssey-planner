@@ -16,8 +16,9 @@ test('overUse after route switch', () => {
   expect(over).toEqual([{ kind: 'overUse', charId: 'kafka', message: 'Used 3 times (max 2)' }])
 })
 test('rosterOver', () => {
-  const plan = fxPlan({ roster: fxIds(25) })
-  expect(findProblems(plan, fx.period, fx.catalog)).toContainEqual({ kind: 'rosterOver', message: 'Roster has 25 (max 24)' })
+  // Past the 24 in teams there are 8 extras, so the limit is 32.
+  const plan = fxPlan({ roster: [...fxIds(30), 'kafka', 'ff', 'robin'] })
+  expect(findProblems(plan, fx.period, fx.catalog)).toContainEqual({ kind: 'rosterOver', message: 'Roster has 33 (max 32)' })
 })
 test('notOwned only for viewer', () => {
   const plan = fxPlan({ roster: ['kafka', 'robin'], friend: 'ff' })

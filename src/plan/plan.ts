@@ -1,6 +1,6 @@
 import type { Catalog, Period } from '../data/types'
-import { canAddToRoster, canSetFriend, layoutOf, rosterCount, rosterMembers } from '../rules/roster'
-import { emptyTeams, firstEmpty, packTeams, rosterFromTeams, teamOf, teamShape, type SpotRef, type Teams } from '../rules/teams'
+import { canAddToRoster, canSetFriend, hasExtras, layoutOf, rosterCount, rosterMembers, teamsIn } from '../rules/roster'
+import { EXTRA_BOXES, emptyTeams, firstEmpty, packTeams, rosterFromTeams, teamOf, teamShape, type SpotRef, type Teams } from '../rules/teams'
 import { OK, fail, type Result } from '../rules/result'
 import { canPlace } from '../rules/eligibility'
 import { multiPathName, pathsOf } from '../data/multiPath'
@@ -20,7 +20,7 @@ export interface Plan {
   slots: Record<string, (string | null)[]>
   route: Record<string, string>
   notes: Record<string, string>
-  /** Team boxes (6 × 4 for D4). The source of truth for the roster: `roster` is always derived from it. */
+  /** Team boxes (6 × 4 for D4), then the extras' boxes when they are on. The source of truth for the roster: `roster` is always derived from it. */
   teams: Teams
   /** Which team each stage uses (index into `teams`), or null. The source of truth for stages. */
   stageTeams: Record<string, number | null>
@@ -44,6 +44,8 @@ export const TEAM_NOTE_MAX = 100
 export const TEAM_NAME_MAX = 20
 
 export const teamName = (plan: Plan, team: number): string => plan.teamNames?.[team] || `Team ${team + 1}`
+/** The team's name, or 'Extras' for the boxes after the teams. */
+export const boxName = (plan: Plan, period: Period, team: number): string => (team < teamsIn(plan, period) ? teamName(plan, team) : 'Extras')
 export const teamNote = (plan: Plan, team: number): string => plan.teamNotes?.[team] ?? ''
 
 /**
@@ -140,24 +142,26 @@ export function normalizePlan(raw: unknown, period: Period): Plan | null {
   const shape = teamShape(period.difficulties[difficulty])
   const saved = readTeams(raw.teams, shape.size)
   const start = [...saved, ...emptyTeams(shape).slice(saved.length)]
-  const teams = packTeams([...raw.roster, ...(raw.friend ? [raw.friend] : [])], shape, start)
+  const packed = packTeams([...raw.roster, ...(raw.friend ? [raw.friend] : [])], shape, start)
+  // More boxes than teams = extras are on: always all of their places.
+  const teams = packed.length > shape.count ? [...packed, ...emptyTeams({ ...shape, count: Math.max(0, shape.count + EXTRA_BOXES - packed.length) })] : packed
   const friend = raw.friend
   // Stages point to teams. Older plans stored a copy of each stage's characters: match each to its best team.
   const stageTeams = { ...base.stageTeams }
   if (isRecord(raw.stageTeams)) {
     for (const id of Object.keys(stageTeams)) {
       const t = raw.stageTeams[id]
-      stageTeams[id] = Number.isInteger(t) && (t as number) >= 0 && (t as number) < teams.length ? (t as number) : null
+      stageTeams[id] = Number.isInteger(t) && (t as number) >= 0 && (t as number) < shape.count ? (t as number) : null
     }
   } else {
     const legacy = Object.fromEntries(Object.keys(base.slots).map(id => {
       const arr = (raw.slots as Record<string, unknown>)[id]
       return [id, Array.isArray(arr) ? arr.map(x => (typeof x === 'string' && x ? x : null)) : []]
     }))
-    Object.assign(stageTeams, matchStageTeams(legacy, teams))
+    Object.assign(stageTeams, matchStageTeams(legacy, teams.slice(0, shape.count)))
   }
-  const teamNames = Array.isArray(raw.teamNames) ? cleanNames(raw.teamNames.slice(0, teams.length)) : undefined
-  const teamNotes = Array.isArray(raw.teamNotes) ? cleanNotes(raw.teamNotes.slice(0, teams.length)) : undefined
+  const teamNames = Array.isArray(raw.teamNames) ? cleanNames(raw.teamNames.slice(0, shape.count)) : undefined
+  const teamNotes = Array.isArray(raw.teamNotes) ? cleanNotes(raw.teamNotes.slice(0, shape.count)) : undefined
   const bans = readBans(raw.bans)
   const stageSwaps = readSwaps(raw.stageSwaps)
   const plan: Plan = { ...base, roster: rosterFromTeams(teams, friend), friend, teams, stageTeams, ...(stageSwaps ? { stageSwaps } : {}), ...(bans ? { bans } : {}), ...(friendE !== null ? { friendE } : {}), ...(teamNames ? { teamNames } : {}), ...(teamNotes ? { teamNotes } : {}), cones: readCones(raw.cones) }
@@ -185,6 +189,8 @@ export type PlanAction =
   | { type: 'swapTeams'; from: string; to: string }
   | { type: 'swapSlots'; from: SlotRef; to: SlotRef }
   | { type: 'resetStage'; stageId: string }
+  | { type: 'setExtras'; on: boolean }
+  | { type: 'placeExtra'; charId: string; to: SlotRef }
   | { type: 'setPath'; to: string }
   | { type: 'setBans'; bans: Bans }
   | { type: 'replace'; plan: Plan }
@@ -211,7 +217,7 @@ export function canAddToTeam(plan: Plan, period: Period, catalog: Catalog, owned
   if (teamOf(plan.teams, charId)) return fail('Already in a team')
   const r = canAddToRoster(plan, period, charId, owned, catalog, asOwn)
   if (!r.ok) return r
-  if (!spotFor(plan.teams, team)) return fail(team !== undefined ? `Team ${team + 1} is full` : 'Every team is full')
+  if (!spotFor(plan.teams, team)) return fail(team === undefined ? 'Every team is full' : team < teamsIn(plan, period) ? `Team ${team + 1} is full` : 'Extras are full')
   return OK
 }
 
@@ -283,9 +289,20 @@ export function canSwapSlots(plan: Plan, from: SlotRef, to: SlotRef, catalog: Ca
   return OK
 }
 
+/** Can this extra stand in at a stage's place? Gives the reason shown when not. */
+export function canPlaceExtra(plan: Plan, period: Period, charId: string, to: SlotRef, catalog: Catalog): Result {
+  const at = teamOf(plan.teams, charId)
+  if (!at || at.team < teamsIn(plan, period)) return fail('Not in your extras')
+  const slots = plan.slots[to.stageId]
+  if (slots?.[to.slot] === undefined) return fail('Nothing to swap')
+  if (!teamBox(plan, to.stageId)) return fail(`Put a team on stage ${to.stageId} first`)
+  return slots.includes(charId) ? fail(`${catalog.get(charId)?.name ?? charId} is already on stage ${to.stageId}`) : OK
+}
+
 function reduceInner(ctx: PlanCtx) {
   return (plan: Plan, action: PlanAction): Plan => {
     const { period, catalog, owned } = ctx
+    const isTeam = (t: number) => !!plan.teams[t] && t < teamsIn(plan, period)
     switch (action.type) {
       case 'toggleRoster': {
         if (plan.roster.includes(action.charId)) {
@@ -316,7 +333,7 @@ function reduceInner(ctx: PlanCtx) {
       case 'clearRoster':
         return { ...plan, roster: [], friend: null, friendE: null, teams: plan.teams.map(box => box.map(() => null)) }
       case 'placeTeam':
-        if (!plan.teams[action.team] || !hasStage(plan, action.stageId)) return plan
+        if (!isTeam(action.team) || !hasStage(plan, action.stageId)) return plan
         return withStageTeams(withSwaps(plan, { [action.stageId]: [] }), { [action.stageId]: action.team })
       case 'clearStage':
         return hasStage(plan, action.stageId) ? withStageTeams(withSwaps(plan, { [action.stageId]: [] }), { [action.stageId]: null }) : plan
@@ -340,12 +357,24 @@ function reduceInner(ctx: PlanCtx) {
           [to.stageId]: put(to, plan.slots[from.stageId][from.slot]),
         })
       }
+      case 'placeExtra': {
+        const { charId, to } = action
+        if (!canPlaceExtra(plan, period, charId, to, catalog).ok) return plan
+        return withSwaps(plan, { [to.stageId]: setPlace(teamBox(plan, to.stageId)!, plan.stageSwaps?.[to.stageId], to.slot, charId) })
+      }
+      case 'setExtras': {
+        if (action.on === hasExtras(plan, period)) return plan
+        const shape = teamShape(layoutOf(plan, period))
+        if (action.on) return { ...plan, teams: [...plan.teams, ...emptyTeams({ ...shape, count: EXTRA_BOXES })] }
+        const teams = plan.teams.slice(0, teamsIn(plan, period))
+        return withTeams(plan.friend && !teamOf(teams, plan.friend) ? { ...plan, friend: null, friendE: null } : plan, teams)
+      }
       case 'resetStage':
         return plan.stageSwaps?.[action.stageId]?.length ? withSwaps(plan, { [action.stageId]: [] }) : plan
       case 'clearStages':
         return { ...plan, stageSwaps: undefined, stageTeams: Object.fromEntries(Object.keys(plan.stageTeams).map(k => [k, null])) }
       case 'renameTeam': {
-        if (!plan.teams[action.team]) return plan
+        if (!isTeam(action.team)) return plan
         const names = plan.teams.map((_, t) => plan.teamNames?.[t] ?? '')
         names[action.team] = action.name
         const { teamNames: _old, ...rest } = plan
@@ -353,7 +382,7 @@ function reduceInner(ctx: PlanCtx) {
         return teamNames ? { ...rest, teamNames } : rest
       }
       case 'setTeamNote': {
-        if (!plan.teams[action.team]) return plan
+        if (!isTeam(action.team)) return plan
         const notes = plan.teams.map((_, t) => teamNote(plan, t))
         notes[action.team] = action.text
         const { teamNotes: _old, ...rest } = plan

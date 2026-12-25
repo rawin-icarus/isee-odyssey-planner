@@ -4,6 +4,8 @@ import type { DifficultyLayout } from '../data/types'
 export type Teams = (string | null)[][]
 export interface SpotRef { team: number; spot: number }
 export interface TeamShape { count: number; size: number }
+/** Extras (optional, 8 characters in D4) are this many more boxes after the teams. A plan that has them has extras on. */
+export const EXTRA_BOXES = 2
 
 /** Team size = the stage slot count; boxes = enough to hold the whole roster (6 × 4 for D4). */
 export function teamShape(layout: DifficultyLayout): TeamShape {

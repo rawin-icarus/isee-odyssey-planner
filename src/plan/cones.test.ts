@@ -53,7 +53,8 @@ test('your own copy needs owning, and room when trials do not count', () => {
   expect(use(['robin']).ok).toBe(true)
   expect(use([]).ok).toBe(false)
   const free = { ...fx.period, rules: { ...fx.period.rules, trialsCountTowardRoster: false }, difficulties: { '4': { ...fx.period.difficulties['4'], roster: 1 } } }
-  const full = fxPlan({ roster: ['robin', 'kafka'] })
+  // A roster of 1 has one team box: any more would be extras.
+  const full = fxPlan({ roster: ['robin', 'kafka'], teams: [['robin', 'kafka', null, null]] })
   expect(use(['robin'], free, full)).toEqual({ ok: false, reason: 'Roster full (1/1)' })
   expect(reduce(full, { type: 'setTrialCopy', charId: 'robin', own: true }, free)).toBe(full)
 })
