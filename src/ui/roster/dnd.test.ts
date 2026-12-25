@@ -20,11 +20,13 @@ test('screen readers hear names, teams and who is there, never ids', () => {
   const plan = fxPlan({ roster: ['kafka'] })
   const at = (id: string) => ({ id }) as Over
   const drag = (charId: string) => ({ data: { current: { charId } } }) as unknown as Active
-  const say = rosterDragNames(plan, fx.catalog)
+  const say = rosterDragNames(plan, fx.catalog, fx.period)
   expect(say.what(drag('kafka'))).toBe('kafka-name')
   expect(say.where(at('spot:0:0'))).toBe('Team 1 spot 1, kafka-name')
   expect(say.where(at('spot:1:2'))).toBe('Team 2 spot 3, empty')
   expect(say.where(at('roster-grid'))).toBe('your characters')
+  const withExtras = { ...plan, teams: [...plan.teams, [null, null, null, null], [null, null, null, null]] }
+  expect(rosterDragNames(withExtras, fx.catalog, fx.period).where(at('spot:7:0'))).toBe('Extras spot 5, empty')
 })
 test('each step of a drag is one plain sentence', () => {
   const a = dragAnnouncements({ what: () => 'Kafka', where: () => 'Team 1 spot 1, empty' })

@@ -8,7 +8,7 @@ import type { Cone, ConeMap } from '../plan/cones'
 import { canAddToTeam, canSwapIntoTeam, canUseOwnCopy, type Plan, type PlanAction } from '../plan/plan'
 import { loadHideAssigned, loadHideBanned, loadRosterView, saveHideAssigned, saveHideBanned, saveRosterView, type HideBannedList, type OwnedMap, type RosterView } from '../plan/storage'
 import { eligibility } from '../rules/eligibility'
-import { canSetFriend, layoutOf, onlyOne, rosterCount } from '../rules/roster'
+import { canSetFriend, layoutOf, onlyOne, rosterCount, teamsIn } from '../rules/roster'
 import { teamOf } from '../rules/teams'
 import TeamBoxes from './roster/TeamBoxes'
 import EnemyStrip from './roster/EnemyStrip'
@@ -65,7 +65,9 @@ export default function RosterTab({ period, catalog, allCharacters, plan, dispat
   // Fairwind characters ignore the ban, so they stay visible.
   const notHidden = (list: HideBannedList) => (c: Character) => !hideBanned[list] || eligibility(c.id, period, catalog).ok
   // Team box picked by tapping its header: tapped characters go into it.
-  const [selTeam, setSelTeam] = useState<number | null>(null)
+  const [picked, setSelTeam] = useState<number | null>(null)
+  // Another plan (a different period, a link) may have no extras.
+  const selTeam = picked !== null && plan.teams[picked] ? picked : null
   const [view, setView] = useState<RosterView>(loadRosterView)
   const pickView = (v: RosterView) => { setView(v); saveRosterView(v) }
   // Stacked view on wide screens: the character box takes whatever height is left so the whole page
@@ -109,6 +111,12 @@ export default function RosterTab({ period, catalog, allCharacters, plan, dispat
   }, [view])
   const max = layoutOf(plan, period).roster
   const count = rosterCount(plan, period)
+  const teams = teamsIn(plan, period)
+  const setExtras = (on: boolean) => {
+    const n = plan.teams.slice(teams).flat().filter(Boolean).length
+    if (!on && n && !confirm(`Remove the extras? ${n === 1 ? 'The character in them leaves' : `The ${n} characters in them leave`} your roster and every stage.`)) return
+    dispatch({ type: 'setExtras', on })
+  }
 
   const trials = period.trials.map(id => catalog.get(id)).filter((c): c is Character => !!c)
   // Preview characters (before their patch) get their own Upcoming row, always shown like the trials.
@@ -204,7 +212,7 @@ export default function RosterTab({ period, catalog, allCharacters, plan, dispat
       <Portrait
         key={c.id} id={c.id} char={c} size={48}
         role="button" tabIndex={0} aria-pressed={pressed}
-        aria-label={portraitLabel(c.id, c, [reason, copy === 'trial' ? 'You own this character' : undefined, pressed ? 'in roster' : undefined, inTeam ? `in team ${inTeam.team + 1}` : undefined])}
+        aria-label={portraitLabel(c.id, c, [reason, copy === 'trial' ? 'You own this character' : undefined, pressed ? 'in roster' : undefined, inTeam ? (inTeam.team < teams ? `in team ${inTeam.team + 1}` : 'in extras') : undefined])}
         className={pressed ? 'picked' : undefined}
         dimmed={!elig.ok}
         trial={copy ? copy === 'trial' : showTrial(period, owned, c.id)}
@@ -261,7 +269,7 @@ export default function RosterTab({ period, catalog, allCharacters, plan, dispat
           if (r && !r.ok) { toast(r.reason); return }
           dispatch({ type: 'setTrialCopy', charId, own: !trial })
         }}
-        selected={selTeam} onSelect={setSelTeam} onRemove={remove}
+        selected={selTeam} onSelect={setSelTeam} onRemove={remove} onExtras={setExtras}
         onRename={(team, name) => dispatch({ type: 'renameTeam', team, name })}
         onTeamNote={(team, text) => dispatch({ type: 'setTeamNote', team, text })} />
       </div>
@@ -345,7 +353,7 @@ export default function RosterTab({ period, catalog, allCharacters, plan, dispat
   )
 
   return (
-    <DndContext sensors={sensors} accessibility={{ announcements: dragAnnouncements(rosterDragNames(plan, catalog)) }} onDragStart={onDragStart} onDragEnd={onDragEnd} onDragCancel={() => setDragging(null)}>
+    <DndContext sensors={sensors} accessibility={{ announcements: dragAnnouncements(rosterDragNames(plan, catalog, period)) }} onDragStart={onDragStart} onDragEnd={onDragEnd} onDragCancel={() => setDragging(null)}>
     <div className="roster-tab">
       <div className="roster-bar card">
         <span className={`counter${count >= max ? ' full' : ''}`}>{count}/{max}</span>
@@ -369,7 +377,7 @@ export default function RosterTab({ period, catalog, allCharacters, plan, dispat
           onClick={() => { if (confirm('Clear your roster and friend pick? They will also be taken out of every stage.')) { dispatch({ type: 'clearRoster' }) } }}>
           Clear roster
         </button>
-        {onNext && <button type="button" className={`btn ${count >= max ? 'primary' : ''}`} onClick={onNext}>Next: Stages →</button>}
+        {onNext && <button type="button" className={`btn ${count >= period.difficulties[plan.difficulty].roster ? 'primary' : ''}`} onClick={onNext}>Next: Stages →</button>}
       </div>
 
       <div className={`roster-cols view-${view}`}>

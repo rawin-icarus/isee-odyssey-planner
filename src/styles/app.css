@@ -252,7 +252,19 @@ code, kbd { background: #2a2c32; border-radius: 4px; padding: 0 5px; font-family
 /* The note needs ~120px beside the portraits to fit 60 characters in 3 lines; narrower boxes put it under them. */
 .team-box { container-type: inline-size; }
 @container (max-width: 379px) { .team-body { flex-wrap: wrap; row-gap: 6px; } .team-note-wrap { flex-basis: 100%; } }
-.team-box .spot { cursor: pointer; }
+.team-box .spot, .extras-row .spot { cursor: pointer; }
+/* Extras: one slim row under the teams. The outer box is measured, so it also fits the narrow side-by-side column. */
+.extras-row { grid-column: 1 / -1; container-type: inline-size; padding: 10px 12px; border-style: dashed; transition: border-color .15s, box-shadow .15s; }
+.extras-row.selected { border-color: var(--gold); box-shadow: 0 0 0 1px var(--gold), 0 0 14px rgba(217, 182, 110, .2); }
+.extras-in { display: flex; align-items: center; gap: 8px 16px; }
+.extras-title { display: flex; flex-direction: column; gap: 2px; width: 150px; font-size: 12px; }
+.extras-title b { color: var(--gold); }
+.extras-spots { display: flex; gap: 12px 17px; }
+.extras-row .team-head { align-items: center; }
+.extras-row.selected .team-head { color: var(--gold); }
+@container (max-width: 720px) { .extras-in { flex-wrap: wrap; } .extras-title { flex: 1; width: auto; } .extras-row .team-head { flex: none; } .extras-spots { order: 1; flex-basis: 100%; } }
+@container (max-width: 530px) { .extras-spots { display: grid; grid-template-columns: repeat(4, 48px); } }
+.add-extras { grid-column: 1 / -1; justify-self: start; color: var(--mute); }
 .spot.empty { width: 48px; height: 48px; border: 1px dashed #44464f; border-radius: 8px; }
 .spot-wrap { border-radius: 9px; touch-action: manipulation; }
 .spot-wrap.over { outline: 2px solid var(--gold); outline-offset: 2px; }

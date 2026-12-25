@@ -396,3 +396,79 @@ describe('stacked character box scrolling', () => {
     expect(box()).toHaveClass('own-scroll')
   })
 })
+
+describe('extras', () => {
+  const addExtras = () => screen.getByRole('button', { name: '+ Add extras' })
+  const row = () => screen.getByRole('group', { name: 'Extras' })
+  const tap = (user: ReturnType<typeof userEvent.setup>, id: string) => user.click(screen.getByRole('button', { name: new RegExp(`^${id}-name`) }))
+  afterEach(() => vi.restoreAllMocks())
+
+  test('off until asked for; then one row of 8 marked as not confirmed, without a name or note to edit', async () => {
+    const user = setup(['kafka'])
+    expect(screen.queryByRole('group', { name: 'Extras' })).toBeNull()
+    await user.click(addExtras())
+    expect(within(row()).getAllByRole('button', { name: /^Extras spot [1-8], empty$/ })).toHaveLength(8)
+    expect(row()).toHaveTextContent('Optional, not confirmed')
+    expect(screen.getByText('0/32')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: '+ Add extras' })).toBeNull()
+    expect(within(row()).queryByRole('textbox')).toBeNull()
+    expect(within(row()).queryByRole('button', { name: /rename/i })).toBeNull()
+    expect(screen.getAllByRole('group', { name: /^Team \d$/ })).toHaveLength(6)
+  })
+
+  test('selected extras fill in order, across all 8 places', async () => {
+    const user = setup(fxIds(5))
+    await user.click(addExtras())
+    await user.click(screen.getByRole('button', { name: 'Select extras' }))
+    for (const id of fxIds(5)) await tap(user, id)
+    expect(within(row()).getByRole('button', { name: 'Extras spot 5: c05-name' })).toBeInTheDocument()
+    expect(row()).toHaveTextContent('5/8')
+    expect(screen.getByRole('button', { name: 'Select extras' })).toHaveAttribute('aria-pressed', 'true')
+    expect(screen.getByRole('button', { name: /^c05-name.*in extras/i })).toBeInTheDocument()
+  })
+
+  test('Remove asks only when someone is in there', async () => {
+    const ask = vi.spyOn(window, 'confirm').mockReturnValue(false)
+    const user = setup(fxIds(2))
+    await user.click(addExtras())
+    await user.click(screen.getByRole('button', { name: 'Remove extras' }))
+    expect(ask).not.toHaveBeenCalled()
+    await user.click(addExtras())
+    await user.click(screen.getByRole('button', { name: 'Select extras' }))
+    for (const id of fxIds(2)) await tap(user, id)
+    await user.click(screen.getByRole('button', { name: 'Remove extras' }))
+    expect(ask).toHaveBeenCalledWith('Remove the extras? The 2 characters in them leave your roster and every stage.')
+    expect(row()).toHaveTextContent('2/8')
+    ask.mockReturnValue(true)
+    await user.click(screen.getByRole('button', { name: 'Remove extras' }))
+    expect(screen.queryByRole('group', { name: 'Extras' })).toBeNull()
+    expect(screen.getByText('0/24')).toBeInTheDocument()
+  })
+
+  test('changing to a plan without extras while they are selected: the next character goes to a team', async () => {
+    render(
+      <Harness owned={ownedOf(['kafka'])}>
+        {api => <>
+          <button onClick={() => api.dispatch({ type: 'replace', plan: fxPlan() })}>other plan</button>
+          <RosterTab period={fx.period} catalog={fx.catalog} allCharacters={fx.chars} {...api} />
+        </>}
+      </Harness>,
+    )
+    const user = userEvent.setup()
+    await user.click(addExtras())
+    await user.click(screen.getByRole('button', { name: 'Select extras' }))
+    await user.click(screen.getByRole('button', { name: 'other plan' }))
+    await tap(user, 'kafka')
+    expect(screen.getByRole('button', { name: 'Team 1 spot 1: kafka-name' })).toBeInTheDocument()
+  })
+
+  test('Next turns gold at 24: extras are optional', async () => {
+    render(
+      <Harness owned={ownedOf(fxIds(24))} initial={fxPlan({ roster: fxIds(24) })}>
+        {api => <RosterTab period={fx.period} catalog={fx.catalog} allCharacters={fx.chars} {...api} onNext={() => {}} />}
+      </Harness>,
+    )
+    await userEvent.setup().click(addExtras())
+    expect(screen.getByRole('button', { name: /^Next: Stages/ })).toHaveClass('primary')
+  })
+})

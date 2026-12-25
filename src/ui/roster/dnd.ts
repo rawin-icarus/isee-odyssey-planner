@@ -1,5 +1,6 @@
-import type { Catalog } from '../../data/types'
-import { teamName, type Plan, type PlanAction } from '../../plan/plan'
+import type { Catalog, Period } from '../../data/types'
+import { boxName, type Plan, type PlanAction } from '../../plan/plan'
+import { teamsIn } from '../../rules/roster'
 import type { SpotRef } from '../../rules/teams'
 import type { DragNames } from '../dragAnnouncements'
 
@@ -15,7 +16,13 @@ export function parseSpotId(id: string): SpotRef | null {
   return m ? { team: Number(m[1]), spot: Number(m[2]) } : null
 }
 
-export const rosterDragNames = (plan: Plan, catalog: Catalog) => {
+/** 'Team 2 spot 3', or 'Extras spot 5': the extras' boxes count as one row. */
+export function spotName(plan: Plan, period: Period, { team, spot }: SpotRef): string {
+  const before = Math.max(0, team - teamsIn(plan, period)) * plan.teams[0].length
+  return `${boxName(plan, period, team)} spot ${before + spot + 1}`
+}
+
+export const rosterDragNames = (plan: Plan, catalog: Catalog, period: Period) => {
   const nameOf = (id: string) => catalog.get(id)?.name ?? id
   return {
     what: active => nameOf((active.data.current as RosterDrag).charId),
@@ -23,7 +30,7 @@ export const rosterDragNames = (plan: Plan, catalog: Catalog) => {
       const at = parseSpotId(String(over.id))
       if (!at) return 'your characters'
       const id = plan.teams[at.team]?.[at.spot]
-      return `${teamName(plan, at.team)} spot ${at.spot + 1}, ${id ? nameOf(id) : 'empty'}`
+      return `${spotName(plan, period, at)}, ${id ? nameOf(id) : 'empty'}`
     },
   } satisfies DragNames
 }
