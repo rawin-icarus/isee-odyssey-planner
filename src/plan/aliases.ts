@@ -12,7 +12,7 @@ import { renameInSwaps } from './swaps'
  * A Trailblazer has two real ids, one per gender: give both.
  */
 export type Aliases = Record<string, string | { male: string; female: string }>
-export const ALIASES: Aliases = {}
+export const ALIASES: Aliases = { 'pre-ellen': '1514', 'pre-astra': '1515' }
 
 /** The aliases for one box: a Trailblazer becomes the gender they already play (male when they own none). */
 export function aliasesFor(owned: OwnedMap | null, catalog: Catalog, aliases: Aliases): Record<string, string> {

@@ -39,6 +39,16 @@ test('preview characters count as owned without being stored', () => {
   expect(result.current.myOwned).toEqual({})
 })
 
+test.each(['saved', 'link'])('a 4.8 preview plan (%s) loads with the real Ellen and Astra Yao', from => {
+  localStorage.clear()
+  const teams = [['pre-ellen', 'pre-astra', null, null]]
+  const plan = { ...emptyPlan(periods[0]), roster: ['pre-ellen', 'pre-astra'], teams }
+  if (from === 'saved') localStorage.setItem(`iop.plan.v1.${plan.periodId}`, JSON.stringify(plan))
+  location.hash = from === 'link' ? '#plan=' + encodePlan(plan, null) : ''
+  const { result } = renderHook(() => usePlanner(), { wrapper })
+  expect(result.current.plan.roster.map(id => catalog.get(id)?.name)).toEqual(['Ellen', 'Astra Yao'])
+})
+
 describe('custom bans', () => {
   const p1 = periods.find(p => p.id === 'p1')!
   const REAL = 'iop.plan.v1.p1', CUSTOM = 'iop.plan.v1.p1.custom'

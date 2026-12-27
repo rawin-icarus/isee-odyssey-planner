@@ -44,7 +44,6 @@ To let everyone plan with a character before its patch (no game ID yet), add a m
 Preview characters count as owned for everyone (never saved to anyone's list), sit only in the **Upcoming** row on the roster with a gold patch chip (not in My characters or the friend picker: no friend can lend a character before it's out), and get one legend line per patch.
 
 In now (icons from Game8, 17/12/2026):
-- 4.8: Ellen `pre-ellen`, Astra Yao `pre-astra`
 - 5.0: Firefly · Afterflare `pre-afterflare`, Trailblazer (Finality) `pre-tb-finality`, Hearthlorn `pre-hearthlorn`
 - New path **Finality** (added to `PATHS`; its icon `public/icons/paths/Finality.png` is a cleaned-up copy of Game8's). Its filter button stays hidden until a released character has the path, so it appears by itself once the real 5.0 data is in.
 

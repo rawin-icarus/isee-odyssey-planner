@@ -712,6 +712,22 @@
     "icon": "/icons/characters/1513.png"
   },
   {
+    "id": "1514",
+    "name": "Ellen",
+    "rarity": 5,
+    "path": "Destruction",
+    "element": "Ice",
+    "icon": "/icons/characters/1514.png"
+  },
+  {
+    "id": "1515",
+    "name": "Astra Yao",
+    "rarity": 5,
+    "path": "Harmony",
+    "element": "Quantum",
+    "icon": "/icons/characters/1515.png"
+  },
+  {
     "id": "8001",
     "name": "Trailblazer (Destruction)",
     "rarity": 5,
