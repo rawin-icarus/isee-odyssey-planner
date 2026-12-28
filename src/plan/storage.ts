@@ -113,7 +113,7 @@ const NEWS_KEY = 'iop.newsSeen.v1'
 export const loadNewsSeen = (id: string) => read(NEWS_KEY) === id
 export const saveNewsSeen = (id: string) => write(NEWS_KEY, id)
 
-/** The NEW badge next to the period dropdown, until it has been opened once. */
-const PERIOD_MENU_KEY = 'iop.periodMenuSeen.v1'
+/** The NEW badge next to the period dropdown, until it has been opened once. Raise the number to show it to everyone again (v2: Custom got enemies). */
+const PERIOD_MENU_KEY = 'iop.periodMenuSeen.v2'
 export const loadPeriodMenuSeen = () => read(PERIOD_MENU_KEY) === true
 export const savePeriodMenuSeen = () => write(PERIOD_MENU_KEY, true)

@@ -1,5 +1,8 @@
 import { fireEvent, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import { periods } from '../../data/periods'
+import { emptyPlan } from '../../plan/plan'
+import { encodePlan } from '../../plan/share'
 import App from '../App'
 
 const saved = () => JSON.parse(localStorage.getItem('iop.plan.v1.p1.custom')!).enemies
@@ -141,4 +144,39 @@ test('tips: an info button next to CUSTOM, and the enemy card says it can be cha
   expect(screen.getByRole('button', { name: 'What you can change' })).toHaveAccessibleDescription(/click any enemy on Roster or Stages/)
   await user.hover(enemy('3').firstElementChild!)
   expect(screen.getByText('Click to change')).toBeInTheDocument()
+})
+
+test('a visible line on Roster and Stages says enemies can be changed, only in Custom', async () => {
+  const user = await openStages(null)
+  expect(screen.queryByText('Tap an enemy to change it')).toBeNull()
+  await user.selectOptions(screen.getByRole('combobox', { name: 'Challenge period' }), 'Custom')
+  expect(screen.getByText('Tap an enemy to change it')).toBeInTheDocument()
+  await user.click(screen.getByRole('tab', { name: /^1 · Roster/ }))
+  expect(screen.getByText('Tap an enemy to change it')).toBeInTheDocument()
+})
+
+test('choosing Custom says how it works and that the site adds no leaks', async () => {
+  const user = userEvent.setup()
+  localStorage.setItem('iop.owned.v1', '{}')
+  render(<App />)
+  await user.selectOptions(screen.getByRole('combobox', { name: 'Challenge period' }), 'Custom')
+  const box = screen.getByRole('dialog', { name: 'Edit custom bans' })
+  expect(box).toHaveTextContent(/Tap any enemy on Roster or Stages to change it/)
+  expect(box).toHaveTextContent(/doesn't add leaked beta enemies/)
+})
+
+test("a shared link opens in Custom with the sender's bans and enemies, and leaves your own alone", async () => {
+  const p1 = periods.find(p => p.id === 'p1')!
+  localStorage.setItem('iop.owned.v1', '{}')
+  location.hash = `#plan=${encodePlan({ ...emptyPlan(p1), bans: { elements: ['Fire'], paths: [] }, enemies: { 3: 'nikador', 12: { name: 'Mystery boss', weaknesses: ['Ice'] } } }, null)}`
+  const user = userEvent.setup()
+  render(<App />)
+  expect(screen.getByRole('combobox', { name: 'Challenge period' })).toHaveDisplayValue('Custom')
+  await user.click(screen.getByRole('tab', { name: '2 · Stages' }))
+  expect(stage('3').getByText('Nikador')).toBeInTheDocument()
+  expect(stage('12').getByText('Mystery boss')).toBeInTheDocument()
+  expect(stage('5').getByText('Memory Zone Meme')).toBeInTheDocument()
+  expect(localStorage.getItem('iop.plan.v1.p1.custom')).toBeNull()
+  await user.click(screen.getByRole('button', { name: 'Save as my plan' }))
+  expect(saved()).toEqual({ 3: 'nikador', 12: { name: 'Mystery boss', weaknesses: ['Ice'] } })
 })

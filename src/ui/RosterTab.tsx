@@ -370,6 +370,7 @@ export default function RosterTab({ period, catalog, allCharacters, plan, dispat
         </Tip>
         <EnemyStrip stages={layoutOf(plan, period).stages} unconfirmed={period.enemyStatsUnconfirmed}
           edit={ownStages && { ownStages, enemies: plan.enemies, onChange: (stageId, enemy) => dispatch({ type: 'setEnemy', stageId, enemy }) }} />
+        {ownStages && <span className="foe-hint">Tap an enemy to change it</span>}
         <span className="bar-space" />
         <span className="view-toggle" role="radiogroup" aria-label="Layout">
           <button type="button" role="radio" aria-checked={view === 'stack'} aria-label="Stacked view" title="Teams on top"

@@ -14,13 +14,21 @@ const visit = () => render(<App />)
 test('a returning player sees the news once', async () => {
   returning()
   const first = visit()
-  expect(within(news()!).getByText('Light cones:')).toBeInTheDocument()
+  expect(news()).toHaveTextContent(/tap any enemy on Roster or Stages/)
+  expect(news()).toHaveTextContent(/won't add leaked beta enemies/)
   await userEvent.click(within(news()!).getByRole('button', { name: 'Got it' }))
   expect(news()).toBeNull()
   expect(badge()).toBeInTheDocument()
   first.unmount()
   visit()
   expect(news()).toBeNull()
+})
+
+test('someone who used the period dropdown before Custom had enemies gets the NEW badge again', () => {
+  returning()
+  localStorage.setItem('iop.periodMenuSeen.v1', 'true')
+  visit()
+  expect(badge()).toBeInTheDocument()
 })
 
 test('it keeps showing until it is closed', () => {

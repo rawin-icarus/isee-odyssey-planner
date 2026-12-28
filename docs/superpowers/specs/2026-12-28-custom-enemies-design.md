@@ -17,7 +17,8 @@ Many players ask for leaked beta line-ups. The site stays leak-free, but players
 ## What players see
 - **Mode:** "Custom bans" in the period dropdown becomes "Custom", with the same CUSTOM badge and its own saved plan. It starts with the official period's enemies.
 - **Opening it:** in Custom, the enemy picture on a stage card (Stages tab) is a button that opens the picker. So is each enemy in the row at the top of the Roster tab (the user's request, 28/12/2026). In the real period nothing changes.
-- **Tips:** an ⓘ next to the CUSTOM badge says bans and enemies can be changed, and the enemy card shown on hover says "Click to change".
+- **Tips:** a short visible line, "Tap an enemy to change it", on Roster and Stages (Custom only; the ⓘ alone was too hidden, the user's request 28/12/2026). An ⓘ next to the CUSTOM badge says bans and enemies can be changed, and the enemy card shown on hover says "Click to change".
+- **No leaks, said openly:** the What's new card and the Custom pop-up say leaked beta enemies won't be added, but players can build and share their own line-up.
 - **Picker (layout A):** like the light cone picker. Pictures only, 7 per row, no inner scroll on a normal screen. Elite / Boss tabs, a search box and a weakness filter. The name shows at the top once picked, on hover, and on long press.
 - **Which tab opens first (the user's call):** normal stages open on Elite; elite and boss stages open on Boss. All 9 official elite and boss stages use enemies from the Boss list. Both tabs always work on every stage. The stage tags keep the game's own words (Normal, Elite, Boss).
 - **Normal stages** stay "Normal wave" until the player picks something.

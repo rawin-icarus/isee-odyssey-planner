@@ -54,6 +54,7 @@ export default function BanEditor({ children, bans, base, onChange, onResetEnemi
         aria-label={`Edit bans: ${[...bans.elements, ...bans.paths].join(', ') || 'none'}`} onClick={() => setOpen(o => !o)}>{children}</button>
       {open && (
         <div ref={box} className="ban-editor" role="dialog" aria-label="Edit custom bans">
+          <p className="ban-lead"><b>Tap any enemy on Roster or Stages to change it.</b> This site doesn't add leaked beta enemies, but you can build your own line-up here and share it with a link.</p>
           <div className="ban-group">Element</div>
           <div className="ban-toggles">
             {ELEMENTS.map(e => chip(e, `/icons/elements/${e}.png`, bans.elements.includes(e),

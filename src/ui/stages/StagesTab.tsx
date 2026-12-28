@@ -214,6 +214,7 @@ export default function StagesTab(props: TabProps & { problems: Problem[] }) {
           <StatusStrip status={status} problemCount={problems.filter(p => p.kind !== 'notOwned').length}
             notOwnedCount={problems.filter(p => p.kind === 'notOwned').length} catalog={catalog} onShowProblem={showProblem}
             onClear={() => { if (confirm('Clear every stage team? Your roster, route and notes stay.')) dispatch({ type: 'clearStages' }) }} />
+          {ownStages && <p className="foe-hint">Tap an enemy to change it</p>}
           {sections(layout.stages).map(sec => (
             <section key={sec.title}>
               <h3 className="sec-title">{sec.title}</h3>
