@@ -8,7 +8,7 @@ import { renameCones, withCone, type Cone, type ConeMap } from '../plan/cones'
 import { ALIASES, aliasesFor, migrateAliases, type Aliases } from '../plan/aliases'
 import { readShareHash } from '../plan/share'
 import { withAllPaths } from '../data/multiPath'
-import { loadCones, loadCustomPlan, loadOwned, loadPlan, ownedSet, rememberEidolon, saveCones, saveOwned, savePlan, type OwnedMap } from '../plan/storage'
+import { loadCones, loadCustomPlan, loadExtrasOff, loadOwned, loadPlan, ownedSet, rememberEidolon, saveCones, saveExtrasOff, saveOwned, savePlan, type OwnedMap } from '../plan/storage'
 import { withPreview } from '../data/preview'
 import { findProblems } from '../rules/problems'
 import { useToast } from './Toast'
@@ -19,6 +19,10 @@ export function clearHash() {
   if (location.hash) history.replaceState(null, '', location.pathname + location.search)
 }
 
+/** Your own plans open with the extras row, unless you removed it. */
+const showExtras = (plan: Plan, period: Period): Plan =>
+  (loadExtrasOff() ? plan : planReducer({ period, catalog: defaultCatalog, owned: new Set() })(plan, { type: 'setExtras', on: true }))
+
 /** A saved plan (your real one unless given) with temporary preview ids swapped for real ones (and saved back). */
 function loadOwnPlan(period: Period, owned: OwnedMap | null, catalog: Catalog, aliases: Aliases, saved: Plan = loadPlan(period)) {
   const m = migrateAliases(saved, owned, aliasesFor(owned, catalog, aliases))
@@ -26,7 +30,7 @@ function loadOwnPlan(period: Period, owned: OwnedMap | null, catalog: Catalog, a
     savePlan(m.plan)
     if (m.owned) saveOwned(m.owned)
   }
-  return m
+  return { ...m, plan: showExtras(m.plan, period) }
 }
 
 /** Your saved plan for a period: the real one, or its Custom one (until that is saved, a copy that follows the real one). */
@@ -90,8 +94,9 @@ export function usePlanner(periods: Period[] = defaultPeriods, catalog: Catalog 
   const reducer = useMemo(() => planReducer({ period, catalog, owned: owned$ }), [period, catalog, owned$])
 
   const dispatch = useCallback((a: PlanAction) => {
-    if (shared) setShared(p => (p ? reducer(p, a) : p))
-    else setOwnPlan(p => {
+    if (shared) { setShared(p => (p ? reducer(p, a) : p)); return }
+    if (a.type === 'setExtras') saveExtrasOff(!a.on)
+    setOwnPlan(p => {
       const next = reducer(p, a)
       if (next !== p) savePlan(next)
       return next
@@ -140,11 +145,11 @@ export function usePlanner(periods: Period[] = defaultPeriods, catalog: Catalog 
   const saveShared = useCallback(() => {
     if (!shared) return
     savePlan(shared)
-    setOwnPlan(shared)
+    setOwnPlan(showExtras(shared, basePeriod))
     setShared(null)
     setTheirBox(null)
     clearHash()
-  }, [shared])
+  }, [shared, basePeriod])
   const leaveShared = useCallback(() => { setShared(null); setTheirBox(null); clearHash() }, [])
 
   // A shared custom plan replaces your custom plan, never the real one: ask about the right one.

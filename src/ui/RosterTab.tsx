@@ -8,7 +8,7 @@ import type { Cone, ConeMap } from '../plan/cones'
 import { canAddToTeam, canSwapIntoTeam, canUseOwnCopy, type Plan, type PlanAction } from '../plan/plan'
 import { loadHideAssigned, loadHideBanned, loadRosterView, saveHideAssigned, saveHideBanned, saveRosterView, type HideBannedList, type OwnedMap, type RosterView } from '../plan/storage'
 import { eligibility } from '../rules/eligibility'
-import { canSetFriend, layoutOf, onlyOne, rosterCount, teamsIn } from '../rules/roster'
+import { canSetFriend, layoutOf, onlyOne, rosterCount, shownMax, teamsIn } from '../rules/roster'
 import { teamOf } from '../rules/teams'
 import TeamBoxes from './roster/TeamBoxes'
 import EnemyStrip from './roster/EnemyStrip'
@@ -114,7 +114,7 @@ export default function RosterTab({ period, catalog, allCharacters, plan, dispat
     ro?.observe(document.body)
     return () => { window.removeEventListener('resize', later); ro?.disconnect(); cancelAnimationFrame(frame) }
   }, [view])
-  const max = layoutOf(plan, period).roster
+  const max = shownMax(plan, period)
   const count = rosterCount(plan, period)
   const setExtras = (on: boolean) => {
     const n = plan.teams.slice(teams).flat().filter(Boolean).length

@@ -1,6 +1,6 @@
 # Extras and preview note: Design
 
-Date: 25/12/2026 · Status: approved by the user (25/12/2026), extras row layout A picked from mockups
+Date: 25/12/2026 · Status: approved by the user (25/12/2026), extras row layout A picked from mockups. **Changed 28/12/2026 (the user: players miss it):** the row shows by default on your own plans, also ones saved before; Remove is remembered in the browser; shared plans open as sent; the counter says /24 until someone is in the extras
 
 ## Intent
 Players may be able to bring more than 24 characters (a leak says 24–32; the official Developer Radio says "24 Characters" required). Give them optional room for 8 more, without publishing leaked data on the site.

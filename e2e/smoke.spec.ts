@@ -89,7 +89,6 @@ test('build a team and put it on a stage', async ({ page }) => {
 test('an extra stands in on one stage', async ({ page }) => {
   await importCharacters(page)
   await buildTeam(page)
-  await page.getByRole('button', { name: '+ Add extras' }).tap()
   await page.getByRole('button', { name: 'Select extras' }).tap()
   await page.locator('.tile-grid').getByRole('button', { name: 'Fu Xuan' }).tap()
   await expect(page.getByRole('button', { name: 'Extras spot 1: Fu Xuan' })).toBeVisible()

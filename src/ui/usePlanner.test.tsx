@@ -234,3 +234,49 @@ describe('the site open in two tabs', () => {
     save.mockRestore()
   })
 })
+
+describe('extras show by default', () => {
+  const p1 = periods.find(p => p.id === 'p1')!
+  const KEY = 'iop.plan.v1.p1'
+  const wrapper = ({ children }: { children: ReactNode }) => <ToastProvider>{children}</ToastProvider>
+  const open = () => renderHook(() => usePlanner(), { wrapper })
+  const boxes = (r: ReturnType<typeof open>) => r.result.current.plan.teams.length
+  beforeEach(() => { localStorage.clear(); history.replaceState(null, '', '/') })
+
+  test('on a new plan, and on a plan saved without them; nobody in it moves', () => {
+    const fresh = open()
+    expect(boxes(fresh)).toBe(8)
+    fresh.unmount()
+    const saved = emptyPlan(p1)
+    saved.teams[0][0] = '1005'
+    localStorage.setItem(KEY, JSON.stringify({ ...saved, roster: ['1005'] }))
+    const old = open()
+    expect(boxes(old)).toBe(8)
+    expect(old.result.current.plan.teams.slice(0, 6)).toEqual(saved.teams)
+    act(() => old.result.current.setPeriodId(CUSTOM_ID))
+    expect(boxes(old)).toBe(8)
+  })
+
+  test('removing them is remembered, adding them again too', () => {
+    const first = open()
+    act(() => first.result.current.dispatch({ type: 'setExtras', on: false }))
+    first.unmount()
+    const second = open()
+    expect(boxes(second)).toBe(6)
+    act(() => second.result.current.dispatch({ type: 'setExtras', on: true }))
+    second.unmount()
+    expect(boxes(open())).toBe(8)
+  })
+
+  test('a shared plan opens as it was sent, and changing it there does not touch your own choice', () => {
+    location.hash = `#plan=${encodePlan(emptyPlan(p1), null)}`
+    const r = open()
+    expect(boxes(r)).toBe(6)
+    act(() => r.result.current.dispatch({ type: 'setExtras', on: true }))
+    act(() => r.result.current.dispatch({ type: 'setExtras', on: false }))
+    act(() => r.result.current.leaveShared())
+    expect(boxes(r)).toBe(8)
+    r.unmount()
+    expect(boxes(open())).toBe(8)
+  })
+})

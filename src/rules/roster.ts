@@ -22,6 +22,10 @@ export function layoutOf(plan: Plan, period: Period): DifficultyLayout {
   return hasExtras(plan, period) ? { ...layout, roster: layout.roster + EXTRA_BOXES * teamShape(layout).size } : layout
 }
 
+/** The number to show after the slash: the game asks for 24, so the extras only count once someone is in them. */
+export const shownMax = (plan: Plan, period: Period): number =>
+  (plan.teams.slice(teamsIn(plan, period)).flat().some(Boolean) ? layoutOf : baseLayout)(plan, period).roster
+
 export function rosterMembers(plan: Plan): string[] {
   return plan.friend ? [...plan.roster, plan.friend] : [...plan.roster]
 }

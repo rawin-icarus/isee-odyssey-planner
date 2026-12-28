@@ -3,7 +3,7 @@ import type { Planner } from './usePlanner'
 import BanEditor from './BanEditor'
 import Tip from './Tip'
 import { CUSTOM_ID } from '../plan/bans'
-import { rosterCount, layoutOf } from '../rules/roster'
+import { rosterCount, shownMax } from '../rules/roster'
 
 export type TabId = 'roster' | 'stages' | 'overview'
 
@@ -13,7 +13,7 @@ interface Props { planner: Planner; tab: TabId; onTab: (t: TabId) => void; onMyC
 
 export default function Header({ planner, tab, onTab, onMyCharacters, newBadge, onPeriodMenu }: Props) {
   const { period, basePeriod, periods, plan, dispatch, setPeriodId } = planner
-  const max = layoutOf(plan, period).roster
+  const max = shownMax(plan, period)
   // Choosing Custom opens its pop-up; arriving by a shared link doesn't.
   const [choseCustom, setChoseCustom] = useState(false)
   const tabs: [TabId, string][] = [

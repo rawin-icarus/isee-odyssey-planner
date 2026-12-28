@@ -89,6 +89,11 @@ export function loadOverviewLayout(): OverviewLayout | null {
 }
 export const saveOverviewLayout = (layout: OverviewLayout) => write(OVERVIEW_LAYOUT_KEY, layout)
 
+/** The player removed the extras row. Until then it shows on every plan of their own. */
+const EXTRAS_OFF_KEY = 'iop.extrasOff.v1'
+export const loadExtrasOff = () => read(EXTRAS_OFF_KEY) === true
+export const saveExtrasOff = (off: boolean) => write(EXTRAS_OFF_KEY, off)
+
 /** "Hide banned" chip on the roster: one setting for Your characters, one for the friend picker. */
 export type HideBannedList = 'mine' | 'friend'
 const HIDE_BANNED_KEY: Record<HideBannedList, string> = { mine: 'iop.hideBanned.v1', friend: 'iop.hideBannedFriend.v1' }

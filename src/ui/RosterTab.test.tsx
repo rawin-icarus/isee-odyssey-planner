@@ -413,7 +413,7 @@ describe('extras', () => {
     await user.click(addExtras())
     expect(within(row()).getAllByRole('button', { name: /^Extras spot [1-8], empty$/ })).toHaveLength(8)
     expect(row()).toHaveTextContent('Optional, not confirmed')
-    expect(screen.getByText('0/32')).toBeInTheDocument()
+    expect(screen.getByText('0/24')).toBeInTheDocument() // /32 only once an extra is used
     expect(screen.queryByRole('button', { name: '+ Add extras' })).toBeNull()
     expect(within(row()).queryByRole('textbox')).toBeNull()
     expect(within(row()).queryByRole('button', { name: /rename/i })).toBeNull()
