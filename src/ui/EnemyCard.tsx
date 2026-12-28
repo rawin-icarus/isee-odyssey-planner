@@ -28,7 +28,7 @@ function Facts({ enemy, unconfirmed }: { enemy: Enemy; unconfirmed: boolean }) {
 }
 
 /** What the card says about a stage's enemy. */
-export function EnemyInfo({ stage, unconfirmed }: { stage: Stage; unconfirmed: boolean }) {
+export function EnemyInfo({ stage, unconfirmed, editable }: { stage: Stage; unconfirmed: boolean; /** Custom: a click opens the enemy picker. */ editable?: boolean }) {
   const kind = stage.type === 'normal' ? '' : ` · ${stage.type[0].toUpperCase()}${stage.type.slice(1)}`
   return (
     <>
@@ -37,13 +37,14 @@ export function EnemyInfo({ stage, unconfirmed }: { stage: Stage; unconfirmed: b
         <span className="k">Stage {stage.id}{kind}</span>
         <b>{stage.enemy?.name ?? 'Normal wave'}</b>
         {stage.enemy && <Facts enemy={stage.enemy} unconfirmed={unconfirmed} />}
+        {editable && <span className="foe-change">Click to change</span>}
       </span>
     </>
   )
 }
 
 /** Fixed to the window and drawn on the body, so a scrolling or faded parent cannot cut it off or dim it. */
-function FloatingCard({ anchor, id, stage, unconfirmed }: { anchor: HTMLElement; id: string; stage: Stage; unconfirmed: boolean }) {
+function FloatingCard({ anchor, id, stage, unconfirmed, editable }: { anchor: HTMLElement; id: string; stage: Stage; unconfirmed: boolean; editable?: boolean }) {
   const ref = useRef<HTMLSpanElement>(null)
   useLayoutEffect(() => {
     const el = ref.current!
@@ -53,14 +54,14 @@ function FloatingCard({ anchor, id, stage, unconfirmed }: { anchor: HTMLElement;
     el.style.left = `${Math.max(8, Math.min(a.left + a.width / 2 - width / 2, document.documentElement.clientWidth - width - 8))}px`
     el.style.top = `${below + height > window.innerHeight - 8 && a.top - 8 - height >= 8 ? a.top - 8 - height : below}px`
   }, [anchor])
-  return createPortal(<span ref={ref} role="tooltip" id={id} className="foe-card floating"><EnemyInfo stage={stage} unconfirmed={unconfirmed} /></span>, document.body)
+  return createPortal(<span ref={ref} role="tooltip" id={id} className="foe-card floating"><EnemyInfo stage={stage} unconfirmed={unconfirmed} editable={editable} /></span>, document.body)
 }
 
 /**
  * Enemy card for something that already does its own job when clicked: mouse hover or keyboard focus opens it.
  * Spread `anchor` on the element and render `card` next to it.
  */
-export function useEnemyCard(stage: Stage, unconfirmed = false) {
+export function useEnemyCard(stage: Stage, unconfirmed = false, editable = false) {
   const [at, setAt] = useState<HTMLElement | null>(null)
   const pressed = useRef(false)
   const id = `foe-float-${stage.id}`
@@ -85,6 +86,6 @@ export function useEnemyCard(stage: Stage, unconfirmed = false) {
       onFocus: (e: FocusEvent<HTMLElement>) => { if (!pressed.current && e.target.matches(':focus-visible')) setAt(e.currentTarget) },
       onBlur: () => setAt(null),
     },
-    card: at && <FloatingCard anchor={at} id={id} stage={stage} unconfirmed={unconfirmed} />,
+    card: at && <FloatingCard anchor={at} id={id} stage={stage} unconfirmed={unconfirmed} editable={editable} />,
   }
 }

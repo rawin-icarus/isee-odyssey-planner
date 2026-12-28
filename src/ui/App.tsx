@@ -14,6 +14,7 @@ import SharedBanner from './SharedBanner'
 import StagesTab from './stages/StagesTab'
 import { ToastProvider } from './Toast'
 import { clearHash, usePlanner } from './usePlanner'
+import { layoutOf } from '../rules/roster'
 import WhatsNew, { NEWS_ID } from './WhatsNew'
 
 function Planner() {
@@ -52,6 +53,7 @@ function Planner() {
     period: planner.period, catalog: planner.catalog, allCharacters,
     plan: planner.plan, dispatch: planner.dispatch, owned: planner.owned ?? {}, ownedIds: planner.ownedIds,
     cones: planner.cones, onCone: planner.setCone, onEidolon: planner.setEidolon,
+    ownStages: planner.plan.bans && layoutOf(planner.plan, planner.basePeriod).stages,
   }
   return (
     <div className="app">

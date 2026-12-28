@@ -24,20 +24,20 @@ async function openCustom() {
   const user = userEvent.setup()
   render(<App />)
   expect(header().queryByRole('button', { name: /^Edit bans/ })).toBeNull()
-  await user.selectOptions(screen.getByRole('combobox', { name: 'Challenge period' }), 'Custom bans')
+  await user.selectOptions(screen.getByRole('combobox', { name: 'Challenge period' }), 'Custom')
   return user
 }
 async function openEditor() {
   const user = await openCustom()
-  expect(isOpen()).toBe(true) // choosing Custom bans opens it
+  expect(isOpen()).toBe(true) // choosing Custom opens it
   return user
 }
 
-test('Custom bans shows its badge, the period bans and an Edit button', async () => {
+test('Custom shows its badge, the period bans and an Edit button', async () => {
   await openCustom()
   expect(header().getByText('CUSTOM')).toBeInTheDocument()
   expect(header().getByText('Imaginary', { selector: '.ban' })).toBeInTheDocument()
-  expect(screen.getByRole('combobox', { name: 'Challenge period' })).toHaveDisplayValue('Custom bans')
+  expect(screen.getByRole('combobox', { name: 'Challenge period' })).toHaveDisplayValue('Custom')
   expect(popup().getByText('Element')).toBeInTheDocument()
   expect(popup().getByText('Path')).toBeInTheDocument()
 })
@@ -104,8 +104,8 @@ test('the Overview is marked as custom', async () => {
   const user = await openCustom()
   await user.click(screen.getByRole('tab', { name: '3 · Overview' }))
   const panel = within(screen.getByRole('tabpanel'))
-  expect(panel.getByText(/Isee's Odyssey · Custom bans/)).toBeInTheDocument()
-  expect(panel.getByText('CUSTOM')).toBeInTheDocument()
+  expect(panel.getByText("Isee's Odyssey · Custom")).toBeInTheDocument()
+  expect(panel.queryByText('CUSTOM')).toBeNull() // the title already says it
   expect(panel.getByText('Banned: Imaginary, The Hunt')).toBeInTheDocument()
 })
 
@@ -142,19 +142,19 @@ test('banned characters are greyed out on Stages and Overview too', async () => 
 
   await user.click(screen.getByRole('tab', { name: '2 · Stages' }))
   expect(greyed()).toEqual([])
-  await user.selectOptions(screen.getByRole('combobox', { name: 'Challenge period' }), 'Custom bans')
+  await user.selectOptions(screen.getByRole('combobox', { name: 'Challenge period' }), 'Custom')
   expect(greyed()).toEqual([firefly, firefly]) // the pool row and stage 1
   await user.click(screen.getByRole('tab', { name: '3 · Overview' }))
   expect(greyed()).toEqual([firefly])
 })
 
-test('the pop-up opens every time Custom bans is chosen', async () => {
+test('the pop-up opens every time Custom is chosen', async () => {
   const user = await openEditor()
   await user.click(popup().getByRole('button', { name: 'Done' }))
   const picker = screen.getByRole('combobox', { name: 'Challenge period' })
   await user.selectOptions(picker, 'Period 1')
   expect(isOpen()).toBe(false)
-  await user.selectOptions(picker, 'Custom bans')
+  await user.selectOptions(picker, 'Custom')
   expect(isOpen()).toBe(true)
 })
 
@@ -188,12 +188,12 @@ describe('adding banned characters', () => {
     return { user, mode, seele }
   }
 
-  test('works in Custom bans, where they stay marked; the real period still blocks them', async () => {
+  test('works in Custom, where they stay marked; the real period still blocks them', async () => {
     const { user, mode, seele } = await setup()
     await user.click(seele())
     expect(screen.getByText('The Hunt is banned')).toBeInTheDocument() // the toast
     expect(screen.queryByRole('button', { name: /^Team 1 spot 1: Seele/ })).toBeNull()
-    await mode('Custom bans')
+    await mode('Custom')
     await user.click(seele())
     expect(screen.getByRole('button', { name: 'Team 1 spot 1: Seele · The Hunt is banned' })).toHaveClass('dimmed')
     expect(savedCustom().roster).toEqual(['1102'])
@@ -201,9 +201,9 @@ describe('adding banned characters', () => {
     expect(screen.queryByRole('button', { name: /^Team 1 spot 1: Seele/ })).toBeNull()
   })
 
-  test('a banned friend pick works in Custom bans too', async () => {
+  test('a banned friend pick works in Custom too', async () => {
     const { user, mode } = await setup()
-    await mode('Custom bans')
+    await mode('Custom')
     await user.click(popup().getByRole('button', { name: 'Done' }))
     await user.click(screen.getByRole('button', { name: 'Pick a friend character' }))
     await user.click(screen.getAllByRole('button', { name: /^Seele · Quantum · The Hunt/ })[0])

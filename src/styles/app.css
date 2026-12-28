@@ -111,6 +111,25 @@ a { color: var(--gold); }
 .cone-e .btn[aria-pressed="true"], .cone-foot .btn[aria-pressed="true"] { border-color: var(--gold); color: var(--gold); }
 .cone-foot .ghost { margin-left: auto; }
 @media (prefers-reduced-motion: reduce) { .cone-menu { animation: none; } }
+/* Enemy picker (Custom): the light cone popup with tabs, a search box and a "?" enemy */
+.foe-pick { flex: none; padding: 0; border: 0; border-radius: 8px; background: none; box-shadow: 0 0 0 1px #d9b66e80; }
+.foe-pick:hover, .foe-pick[aria-expanded="true"] { box-shadow: 0 0 0 2px var(--gold); }
+.foe-pick:focus-visible { outline: 2px solid var(--gold-strong); outline-offset: 2px; }
+.foe-strip .foe-edit { cursor: pointer; }
+.foe-strip .foe-edit[aria-expanded="true"] .foe { border-color: var(--gold-strong); }
+/* The picker opens in the card's place. */
+.foe-strip li:has([aria-expanded="true"]) .foe-card { display: none; }
+.foe-change { display: block; margin-top: 6px; color: var(--gold); font-size: 11px; }
+.foe-title { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.foe-tools { display: flex; gap: 6px; margin-bottom: 8px; }
+.foe-tools .tab { border: 1px solid var(--line); }
+.foe-tools .search, .foe-typed .search { flex: 1; width: 0; min-width: 0; }
+.foe-typed { display: grid; gap: 8px; margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--line); color: var(--mute); font-size: 12px; }
+.foe-typed label, .foe-typed > div { display: flex; align-items: center; gap: 8px; }
+/* Always room for 7 rows, so the popup keeps its size while you search. */
+.foe-grid { aspect-ratio: 1; align-content: start; margin-bottom: 0; }
+.foe-grid img { border-radius: 5px; }
+.foe-grid p { grid-column: 1 / -1; margin: 6px 0; font-size: 12.5px; }
 
 /* ---------- toasts ---------- */
 .toasts { position: fixed; left: 50%; bottom: 20px; transform: translateX(-50%); display: flex; flex-direction: column; gap: 6px; align-items: center; z-index: 50; pointer-events: none; }
@@ -224,7 +243,11 @@ code, kbd { background: #2a2c32; border-radius: 4px; padding: 0 5px; font-family
   .foe-strip { order: 1; flex: 1 0 100%; margin: 0; justify-content: space-between; }
 }
 /* Phones: only elites and bosses fit (a normal wave has nothing to look up). */
-@media (max-width: 560px) { .foe-strip li.normal { display: none; } }
+@media (max-width: 560px) {
+  .foe-strip:not(:has(.foe-edit)) li.normal { display: none; }
+  /* Custom: any stage can get an enemy, so all of them show, on two lines. */
+  .foe-strip:has(.foe-edit) { display: grid; grid-template-columns: repeat(7, 1fr); justify-items: center; }
+}
 /* Team boxes (Roster tab) */
 .team-boxes { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin-bottom: 18px; }
 @media (max-width: 900px) { .team-boxes { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
@@ -380,6 +403,7 @@ code, kbd { background: #2a2c32; border-radius: 4px; padding: 0 5px; font-family
   .slot-inner .portrait { width: 44px !important; height: 44px !important; }
   /* The enemy's name is never cut: what doesn't fit beside it moves to the next line. */
   .chead .pick-stage { flex: 1 0 auto; max-width: 100%; }
+  .chead .foe-pick + .pick-stage { max-width: calc(100% - 52px); }
 }
 
 /* ---------- overview ---------- */
@@ -682,11 +706,9 @@ code, kbd { background: #2a2c32; border-radius: 4px; padding: 0 5px; font-family
 .ban-edit .ban { box-shadow: inset 0 0 0 1px rgba(232, 139, 151, .4); transition: background 120ms ease-out; }
 .ban-edit:hover .ban, .ban-edit[aria-expanded="true"] .ban { background: #2a1a1d; box-shadow: inset 0 0 0 1px var(--danger); }
 .ban-edit:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
-@media (min-width: 769px) { .bans { min-width: 206px; } .period .status { min-width: 62px; text-align: center; }
-  /* The room of the preview info button, so switching to Custom bans doesn't move the dropdown. */
-  .period .status.custom { margin-right: 26px; } }
+@media (min-width: 769px) { .bans { min-width: 206px; } .period .status { min-width: 62px; text-align: center; } }
 
-/* Custom bans: pop-up under the header */
+/* Custom: pop-up under the header */
 .ban-editor { position: absolute; right: 0; top: calc(100% + 6px); z-index: 900; width: min(440px, 100%); padding: 12px; background: #0d0e10; border: 1px solid var(--line); border-radius: 10px; box-shadow: 0 10px 30px #000a; animation: path-menu-in 140ms ease-out; }
 .ban-group { margin: 0 0 6px; font-size: 11px; color: var(--mute); }
 .ban-toggles { display: flex; flex-wrap: wrap; gap: 5px; margin-bottom: 10px; }

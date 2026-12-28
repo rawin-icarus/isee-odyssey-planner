@@ -112,7 +112,7 @@ export default function TeamBoxes({ plan, period, catalog, owned, notOwned, cone
     if (!id) return <Spot key={`${t}-${s}`} team={t} spot={s} charId={null}><div role="button" tabIndex={-1} className="spot empty" aria-label={`${at}, empty`} onClick={() => (t < teams ? onSelect(t) : selectExtras())} /></Spot>
     const c = catalog.get(id)
     const name = c?.name ?? `Unknown character (id ${id})`
-    // Happens when the bans change after the character was placed (Custom bans).
+    // Happens when the bans change after the character was placed (Custom).
     const elig = eligibility(id, period, catalog)
     const cone = coneFor(plan, owned, cones, id, period)
     const trial = showTrial(period, owned, id, plan)

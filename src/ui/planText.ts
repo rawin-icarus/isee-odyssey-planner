@@ -35,7 +35,7 @@ export function planText({ plan, period, catalog, owned, cones, stages, extras, 
     return [`${s.id}. ${s.enemy?.name ?? 'Normal wave'}${info && ` (${info})`}: ${t == null ? 'no team' : teamName(plan, t) + edited}`, ...note(plan.notes[s.id])]
   })
   return [
-    `Isee's Odyssey: ${period.name} (${period.status})`,
+    `Isee's Odyssey: ${period.name}${period.status === 'custom' ? '' : ` (${period.status})`}`,
     `Banned: ${[...period.bannedElements, ...period.bannedPaths].join(', ') || 'none'}`,
     '', 'TEAMS', ...(teams.length ? teams : ['none yet']),
     '', 'STAGES', ...route,

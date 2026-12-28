@@ -14,7 +14,7 @@ interface Props { planner: Planner; tab: TabId; onTab: (t: TabId) => void; onMyC
 export default function Header({ planner, tab, onTab, onMyCharacters, newBadge, onPeriodMenu }: Props) {
   const { period, basePeriod, periods, plan, dispatch, setPeriodId } = planner
   const max = layoutOf(plan, period).roster
-  // Choosing Custom bans opens its pop-up; arriving by a shared link doesn't.
+  // Choosing Custom opens its pop-up; arriving by a shared link doesn't.
   const [choseCustom, setChoseCustom] = useState(false)
   const tabs: [TabId, string][] = [
     ['roster', `1 · Roster ${rosterCount(plan, period)}/${max}`],
@@ -46,15 +46,17 @@ export default function Header({ planner, tab, onTab, onMyCharacters, newBadge, 
         <span className={`period-pick${newBadge ? ' highlight' : ''}`}>
           <select aria-label="Challenge period" value={plan.bans ? CUSTOM_ID : period.id} onPointerDown={onPeriodMenu} onChange={e => { onPeriodMenu(); setChoseCustom(e.target.value === CUSTOM_ID); setPeriodId(e.target.value) }}>
             {periods.map(p => <option key={p.id} value={p.id}>{p.name}</option>)}
-            <option value={CUSTOM_ID}>Custom bans</option>
+            <option value={CUSTOM_ID}>Custom</option>
           </select>
-          {newBadge && <span className="new-badge" title="New in this menu: Custom bans">NEW</span>}
+          {newBadge && <span className="new-badge" title="New in this menu: Custom">NEW</span>}
         </span>
         <span className={`status ${period.status}`}>{period.status.toUpperCase()}</span>
         {period.status === 'preview' && <Tip id="preview-tip" label="What preview means">Preview: enemies and rules may change before 5.0.</Tip>}
+        {plan.bans && <Tip id="custom-tip" label="What you can change">Click the bans here to change them, and click any enemy on Roster or Stages to choose another one.</Tip>}
         <span className="banned-label">Banned:</span>
         {plan.bans
           ? <BanEditor startOpen={choseCustom} bans={plan.bans} base={basePeriod} onChange={bans => dispatch({ type: 'setBans', bans })}
+              onResetEnemies={plan.enemies && (() => dispatch({ type: 'resetEnemies' }))}
               onCopy={planner.viewing === 'own' ? planner.copyFromBase : undefined}>{badges}</BanEditor>
           : <span className="bans">{badges}</span>}
       </div>

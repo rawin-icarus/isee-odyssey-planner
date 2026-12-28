@@ -12,7 +12,7 @@ export function eligibility(charId: string, period: Period, catalog: Catalog): R
 }
 
 /**
- * Can the character be put in a plan? Same as eligibility, except in Custom bans: there a banned character
+ * Can the character be put in a plan? Same as eligibility, except in Custom: there a banned character
  * may be added (it stays marked), because it might be a Trial or Fairwind one in that future period.
  */
 export function canPlace(charId: string, period: Period, catalog: Catalog): Result {

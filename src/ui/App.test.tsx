@@ -133,7 +133,7 @@ describe('pop-ups keep the keyboard inside', () => {
   })
 })
 
-test('an info button explains PREVIEW, and is gone on Custom bans', async () => {
+test('an info button explains PREVIEW, and is gone on Custom', async () => {
   const { default: userEvent } = await import('@testing-library/user-event')
   render(<App />)
   const info = screen.getByRole('button', { name: 'What preview means' })

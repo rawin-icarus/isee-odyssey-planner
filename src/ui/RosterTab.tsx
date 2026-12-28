@@ -3,7 +3,7 @@ import {
   type DragEndEvent, type DragStartEvent,
 } from '@dnd-kit/core'
 import { useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
-import type { Catalog, Character, Period } from '../data/types'
+import type { Catalog, Character, Period, Stage } from '../data/types'
 import type { Cone, ConeMap } from '../plan/cones'
 import { canAddToTeam, canSwapIntoTeam, canUseOwnCopy, type Plan, type PlanAction } from '../plan/plan'
 import { loadHideAssigned, loadHideBanned, loadRosterView, saveHideAssigned, saveHideBanned, saveRosterView, type HideBannedList, type OwnedMap, type RosterView } from '../plan/storage'
@@ -45,12 +45,14 @@ export interface TabProps {
   cones?: ConeMap
   onCone?: (charId: string, cone: Cone | null) => void
   onEidolon?: (charId: string, eidolon: number | null) => void
+  /** Custom only: the period's own stages. Given = enemies can be changed. */
+  ownStages?: Stage[]
   onNext?: () => void
   /** Opens My characters (only given while on your own plan). */
   onMyCharacters?: () => void
 }
 
-export default function RosterTab({ period, catalog, allCharacters, plan, dispatch, owned, ownedIds, cones = {}, onCone = () => {}, onEidolon, onNext, onMyCharacters }: TabProps) {
+export default function RosterTab({ period, catalog, allCharacters, plan, dispatch, owned, ownedIds, cones = {}, onCone = () => {}, onEidolon, ownStages, onNext, onMyCharacters }: TabProps) {
   const toast = useToast()
   const [filter, setFilter] = useState(noFilter)
   const [picking, setPicking] = useState(false)
@@ -366,7 +368,8 @@ export default function RosterTab({ period, catalog, allCharacters, plan, dispat
           Tap a team, then tap characters to fill it, or drag them onto a team spot. Tap a character again to remove it.
           Trials and your friend count toward the {max}.
         </Tip>
-        <EnemyStrip stages={layoutOf(plan, period).stages} unconfirmed={period.enemyStatsUnconfirmed} />
+        <EnemyStrip stages={layoutOf(plan, period).stages} unconfirmed={period.enemyStatsUnconfirmed}
+          edit={ownStages && { ownStages, enemies: plan.enemies, onChange: (stageId, enemy) => dispatch({ type: 'setEnemy', stageId, enemy }) }} />
         <span className="bar-space" />
         <span className="view-toggle" role="radiogroup" aria-label="Layout">
           <button type="button" role="radio" aria-checked={view === 'stack'} aria-label="Stacked view" title="Teams on top"

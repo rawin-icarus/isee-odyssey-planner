@@ -136,7 +136,7 @@ export default function OverviewTab(props: TabProps & { problems: Problem[] }) {
       </div>
       <div ref={ref} className={`overview card${view === 'wide' ? ' wide' : ''}`}>
         <div className="ov-head">
-          <div className="ov-title">Isee's Odyssey · {period.name} <span className={`status ${period.status}`}>{period.status.toUpperCase()}</span></div>
+          <div className="ov-title">Isee's Odyssey · {period.name}{period.status !== 'custom' && <> <span className={`status ${period.status}`}>{period.status.toUpperCase()}</span></>}</div>
           <div className="ov-bans">Banned: {[...period.bannedElements, ...period.bannedPaths].join(', ') || 'none'}</div>
         </div>
         <ol className="ov-rows" style={{ '--rows': Math.ceil(stages.length / 2) } as CSSProperties} aria-label="Stages in route order">

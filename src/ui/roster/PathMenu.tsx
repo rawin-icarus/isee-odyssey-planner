@@ -18,7 +18,7 @@ interface Props {
 }
 
 /**
- * Gold path badge on a character with several paths. Opens a list of paths; banned ones are greyed out with the reason (in Custom bans they can still be picked).
+ * Gold path badge on a character with several paths. Opens a list of paths; banned ones are greyed out with the reason (in Custom they can still be picked).
  */
 export default function PathMenu({ current, paths, catalog, period, onPick }: Props) {
   const btn = useRef<HTMLButtonElement>(null)

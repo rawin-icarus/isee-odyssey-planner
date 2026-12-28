@@ -11,6 +11,7 @@ import { charDragId, slotId, stageDropId, teamDragId, type CharDrag, type TeamDr
 import { coneLabel } from '../ConeBadge'
 import { coneFor, eidolonFor, showTrial } from '../eidolon'
 import { EnemyIcon, useEnemyCard } from '../EnemyCard'
+import EnemyPicker from './EnemyPicker'
 
 interface SlotProps {
   stage: Stage; index: number; charId: string | null; catalog: Catalog; period: Period; plan: Plan; owned: OwnedMap; cones: ConeMap
@@ -55,6 +56,8 @@ interface Props {
   stage: Stage; played: boolean; plan: Plan; period: Period; catalog: Catalog; owned: OwnedMap; cones?: ConeMap; problems: Problem[]
   onTapSlot: (ref: SlotRef) => void; dispatch: (a: PlanAction) => void
   onSelectStage: (id: string) => void
+  /** Custom only: the period's own stages. Given = the enemy can be changed. */
+  ownStages?: Stage[]
   /** A team just landed here (plays the fill-in stagger). */
   justPlaced: boolean
   /** The pool is open as a picker for this stage. */
@@ -73,21 +76,26 @@ function TeamHandle({ stageId }: { stageId: string }) {
   )
 }
 
-export default function StageCard({ stage, played, plan, period, catalog, owned, cones = {}, problems, onTapSlot, dispatch, onSelectStage, justPlaced, picking }: Props) {
+export default function StageCard({ stage, played, plan, period, catalog, owned, cones = {}, problems, onTapSlot, dispatch, onSelectStage, ownStages, justPlaced, picking }: Props) {
   const slots = plan.slots[stage.id] ?? []
   const team = plan.stageTeams[stage.id] ?? null
   const box = team === null ? undefined : plan.teams[team]
   const edited = !!plan.stageSwaps?.[stage.id]?.length
   const { setNodeRef: dropRef, isOver } = useDroppable({ id: stageDropId(stage.id) })
   const enemy = stage.enemy
-  const { anchor, card } = useEnemyCard(stage, period.enemyStatsUnconfirmed)
+  const { anchor, card } = useEnemyCard(stage, period.enemyStatsUnconfirmed, !!ownStages)
+  const picture = <span {...anchor} title="" className={`foe ${stage.type}`}><EnemyIcon stage={stage} /></span>
   return (
     <article ref={dropRef} id={`stage-${stage.id}`} className={`stage card ${stage.type}${played ? '' : ' off'}${isOver ? ' team-over' : ''}${picking ? ' picking' : ''}`} aria-label={`Stage ${stage.id}`}
       onClick={e => { if (!(e.target as HTMLElement).closest('.slot, input, button, select')) onSelectStage(stage.id) }}>
       <div className="chead">
+        {ownStages && (
+          <EnemyPicker stage={stage} ownStages={ownStages} value={plan.enemies?.[stage.id]}
+            onChange={e => dispatch({ type: 'setEnemy', stageId: stage.id, enemy: e })}>{picture}</EnemyPicker>
+        )}
         <button type="button" className="pick-stage" aria-label={`Select stage ${stage.id}`}
           title="Click to choose a team for this stage" onClick={() => onSelectStage(stage.id)}>
-          <span {...anchor} title="" className={`foe ${stage.type}`}><EnemyIcon stage={stage} /></span>
+          {!ownStages && picture}
           <span className="cname">
             <span className="sn">Stage {stage.id}</span>
             <span className="en">{enemy?.name ?? 'Normal wave'}</span>

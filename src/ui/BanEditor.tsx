@@ -4,23 +4,25 @@ import { ELEMENTS, PATHS, type Period } from '../data/types'
 import { bansOf, type Bans } from '../plan/bans'
 
 interface Props {
-  /** The ban badges: in Custom bans they are the button that opens the pop-up. */
+  /** The ban badges: in Custom they are the button that opens the pop-up. */
   children: ReactNode
   bans: Bans
   /** The real period, for "Reset to … bans" and "Copy from …". */
   base: Period
   onChange: (bans: Bans) => void
+  /** Left out when no enemy was changed. */
+  onResetEnemies?: () => void
   /** Left out while viewing a shared plan. */
   onCopy?: () => void
-  /** Open right away: the player just chose Custom bans in the dropdown. */
+  /** Open right away: the player just chose Custom in the dropdown. */
   startOpen?: boolean
 }
 
 /** One ban per kind: another one replaces it, the same one lifts it. */
 const toggle = <T,>(list: T[], x: T): T[] => (list.includes(x) ? [] : [x])
 
-/** The ban badges as a button, and the pop-up for the Custom bans mode. It sits in the header, so page scrolling never closes it. */
-export default function BanEditor({ children, bans, base, onChange, onCopy, startOpen = false }: Props) {
+/** The ban badges as a button, and the pop-up for the Custom mode. It sits in the header, so page scrolling never closes it. */
+export default function BanEditor({ children, bans, base, onChange, onResetEnemies, onCopy, startOpen = false }: Props) {
   const [open, setOpen] = useState(startOpen)
   const btn = useRef<HTMLButtonElement>(null)
   const box = useRef<HTMLDivElement>(null)
@@ -37,8 +39,9 @@ export default function BanEditor({ children, bans, base, onChange, onCopy, star
   // Same rule as the filters: a path shows up once a released character has it (or it is already banned).
   const paths = PATHS.filter(p => bans.paths.includes(p) || allCharacters.some(c => c.path === p && !c.preview))
   const copy = () => {
-    if (window.confirm(`Replace your custom teams, stages and notes with the ones from ${base.name}? Your custom bans stay.`)) onCopy?.()
+    if (window.confirm(`Replace your custom teams, stages and notes with the ones from ${base.name}? Your custom bans and enemies stay.`)) onCopy?.()
   }
+  const resetEnemies = () => { if (window.confirm(`Put back the enemies from ${base.name} on every stage?`)) onResetEnemies?.() }
   const chip = (name: string, icon: string, banned: boolean, onClick: () => void) => (
     <button key={name} type="button" className={`ban-toggle${banned ? ' on' : ''}`} aria-pressed={banned} onClick={onClick}>
       <img src={encodeURI(icon)} alt="" />{name}
@@ -64,6 +67,7 @@ export default function BanEditor({ children, bans, base, onChange, onCopy, star
           <p className="ban-note">Trial and Fairwind characters ignore bans. You can still add banned characters, in case they become one; they stay marked with “!”.</p>
           <div className="ban-actions">
             <button type="button" className="btn small" onClick={() => onChange(bansOf(base))}>Reset to {base.name} bans</button>
+            {onResetEnemies && <button type="button" className="btn small" onClick={resetEnemies}>Reset enemies</button>}
             {onCopy && <button type="button" className="btn small" onClick={copy}>Copy from {base.name}</button>}
             <button type="button" className="btn small primary" onClick={() => { setOpen(false); btn.current?.focus() }}>Done</button>
           </div>
