@@ -13,6 +13,7 @@ import type { TabProps } from './RosterTab'
 import { EnemyIcon } from './EnemyCard'
 import { useToast } from './Toast'
 import { coneFor, eidolonFor, showTrial } from './eidolon'
+import { planText } from './planText'
 
 export default function OverviewTab(props: TabProps & { problems: Problem[] }) {
   const { period, catalog, plan, owned, ownedIds, cones = {}, problems } = props
@@ -91,6 +92,15 @@ export default function OverviewTab(props: TabProps & { problems: Problem[] }) {
     }
   }
 
+  const copyText = async () => {
+    try {
+      await navigator.clipboard.writeText(planText({ plan, period, catalog, owned, cones, stages, extras, bench }))
+      toast('Text copied')
+    } catch {
+      toast("Couldn't copy. Your browser blocked the clipboard.")
+    }
+  }
+
   const face = (id: string, stageId?: string) => {
     const warning = problemsFor(problems, id).map(p => p.message).join(' · ') || undefined
     return (
@@ -107,6 +117,7 @@ export default function OverviewTab(props: TabProps & { problems: Problem[] }) {
         <button type="button" className="btn primary" onClick={copyImage} disabled={busy}>{busy ? 'Creating…' : 'Copy image'}</button>
         <button type="button" className="btn" onClick={exportPng} disabled={busy}>Save PNG</button>
         <button type="button" className="btn" onClick={copyLink}>Copy share link</button>
+        <button type="button" className="btn" onClick={copyText} title="Your teams and stages as plain text, for a chat or an AI">Copy as text</button>
         <button type="button" role="switch" aria-checked={showBench} className={`switch${showBench ? ' on' : ''}`} onClick={toggleBench}
           title="Add the owned characters that aren't in a team (banned ones left out) to the card, so others can suggest swaps">
           <span className="switch-track" aria-hidden />Show bench

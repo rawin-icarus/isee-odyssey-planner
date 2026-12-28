@@ -322,3 +322,41 @@ describe('extras on the card', () => {
     expect(screen.queryByRole('region', { name: 'Extras' })).toBeNull()
   })
 })
+
+test('Copy as text lists the teams, then the stages that use them', async () => {
+  const placed = withStages(fxPlan({
+    roster: ['kafka', 'robin', 'c01'], friend: 'ff', friendE: 6, teams: [['kafka', 'robin', 'ff', null], ['c01', null, null, null], ...Array.from({ length: 4 }, () => [null, null, null, null])],
+    teamNames: ['Main'], teamNotes: ['Kafka first'], notes: { '1': 'save ult' },
+    stageSwaps: { '2': [{ out: 'kafka', in: 'c01' }] },
+  }), { '1': 0, '2': 0 })
+  const period = structuredClone(fx.period)
+  period.enemyStatsUnconfirmed = true
+  period.difficulties['4'].stages[2].enemy = { name: 'Argenti', weaknesses: ['Fire', 'Ice'] }
+  render(
+    <Harness owned={{ kafka: 2, c01: null }} initial={placed}>
+      {api => <OverviewTab period={period} catalog={fx.catalog} allCharacters={fx.chars} {...api} />}
+    </Harness>,
+  )
+  const user = userEvent.setup()
+  const writeText = vi.spyOn(navigator.clipboard, 'writeText').mockResolvedValue()
+  await user.click(screen.getByRole('button', { name: 'Copy as text' }))
+  expect(await screen.findByText('Text copied', { selector: '.toast' })).toBeInTheDocument()
+  const text = writeText.mock.calls[0][0]
+  expect(text.split('\n').slice(0, 13)).toEqual([
+    "Isee's Odyssey: Fixture Period (preview)",
+    'Banned: Imaginary, The Hunt',
+    '',
+    'TEAMS',
+    'Main: kafka-name (E2), robin-name (trial), ff-name (friend, E6)',
+    '  Note: Kafka first',
+    'Team 2: c01-name',
+    '',
+    'STAGES',
+    '1. Normal wave: Main',
+    '  Note: save ult',
+    '2. Normal wave: Main, edited (c01-name, robin-name, ff-name)',
+    '3. Argenti (elite, usually weak to Fire, Ice): no team',
+  ])
+  expect(text).toContain('7A. ')
+  expect(text).not.toContain('7B. ')
+})
