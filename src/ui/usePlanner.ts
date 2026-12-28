@@ -148,9 +148,10 @@ export function usePlanner(periods: Period[] = defaultPeriods, catalog: Catalog 
   const leaveShared = useCallback(() => { setShared(null); setTheirBox(null); clearHash() }, [])
 
   // A shared custom plan replaces your custom plan, never the real one: ask about the right one.
-  const saveReplaces = useMemo(
-    () => !!shared && ((shared.bans ? loadCustomPlan(basePeriod) : ownPlan)?.roster.length ?? 0) > 0,
-    [shared, basePeriod, ownPlan])
+  const saveReplaces = useMemo(() => {
+    const own = shared && (shared.bans ? loadCustomPlan(basePeriod) : ownPlan)
+    return !!own && (own.roster.length > 0 || !!own.enemies)
+  }, [shared, basePeriod, ownPlan])
 
   const problems = useMemo(
     () => findProblems(plan, period, catalog, owned$),

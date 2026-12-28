@@ -104,6 +104,11 @@ describe('custom bans', () => {
     expect(JSON.parse(localStorage.getItem(CUSTOM)!)).toMatchObject({ roster: ['1005', '1310'], bans: fire, enemies: { 1: 'nikador' } })
   })
 
+  test('saving a shared custom plan warns when it would replace enemies you set up, even without characters', () => {
+    put(CUSTOM, { ...raw([], fire), enemies: { 1: 'nikador' } })
+    location.hash = `#plan=${encodePlan({ ...emptyPlan(p1), bans: fire }, null)}`
+    expect(start().current.saveReplaces).toBe(true)
+  })
   test('a shared custom link opens in Custom and saves only to the custom plan', () => {
     const before = localStorage.getItem(REAL)
     location.hash = `#plan=${encodePlan({ ...emptyPlan(p1), bans: fire }, null)}`
