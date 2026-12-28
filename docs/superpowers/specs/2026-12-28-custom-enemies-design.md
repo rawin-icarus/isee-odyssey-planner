@@ -28,24 +28,31 @@ Many players ask for leaked beta line-ups. The site stays leak-free, but players
 - Custom enemies show everywhere the period's enemies do: stage cards, route map, enemy strip, Overview, its image, "Copy as text" and share links.
 
 ## The list (sorted by the user, 28/12/2026)
-- 52 elite and 45 boss enemies from the HSR Wiki, already credited in the footer. 25 special versions were left out.
-- "Dark SAM" and "Harbinger of Death: Swarm Nightmare" are the same enemy: one entry, both names found by search.
-- Weaknesses and resistances are the wiki's, shown with the existing "Usual values, may differ in this mode".
-- No weakness row: Canvas Peacock, Cirrus, Doomsday Beast, Nikador (The Giver), The Past, Present, and Eternal Show.
-- 90 pictures (some enemies share one), about 1 MB, downloaded once with the user's permission.
+**Rule (the user's, 28/12/2026):** an enemy is listed when it has run in Memory of Chaos, Pure Fiction, Apocalyptic Shadow or Anomaly Arbitration, now or in the past. Seasons that have not started don't count, which also keeps leaks out. **One entry per boss**, whatever its forms, phases or special names.
 
-### Nicknames
-| Search for | Finds |
+- **36 bosses and 43 elites**, from the HSR Wiki (already credited in the footer) and its page for every season from 1.0 to 4.8.
+- The user pointed to hsr.nanoka.cc for this. It was not used as a source: it asks AI tools not to collect its pages, and it lists test seasons that have not gone live.
+- Weaknesses and resistances are the normal version's, shown with the existing "Usual values, may differ in this mode". Apocalyptic Shadow versions often have one more weakness.
+- No weakness row: Canvas Peacock, Cirrus, Doomsday Beast, The Past, Present, and Eternal Show.
+- 79 pictures, about 0.9 MB, downloaded once with the user's permission.
+
+### Forms merged into one boss
+| Shown as | Covers |
 |---|---|
-| Nikador | The Giver, Master of Legions, Lance of Fury; Savage God, Mad King, Incarnation of Strife |
+| Nikador | Savage God, Mad King...; The Giver, Master of Legions... (weaknesses from Savage God) |
+| Cocolia | Cocolia; Cocolia, Mother of Deception |
+| Aquila | Sublime, Radiant, Avatar of the Sky; Decimator, Karma of Daythunder... (phase 3) |
+| Asat Pramad | Lord of Saṃvartasthāyi, Asat Pramad, with "Decay" and "Existence" |
+| Divine Skull of Indulgence | with "Embryo of Philosophy" Madness (phase 3) |
+| Irontomb | Anti-Creator, Hatred Inundate; Irontomb, Anti-Nous... (same fight) |
+| Wonder Forest's Banacademic Office Staff | with Blaznana Monkey Trick (Apocalyptic Shadow version) |
 | Dark SAM | Harbinger of Death: Swarm Nightmare |
-| Sunday | "Harmonious Choir" The Great Septimus |
-| Aquila | Sublime, Radiant, Avatar of the Sky; Decimator, Karma of Daythunder, Eye of Twilight |
-| Lygus | First Genius, Entelechy, Zandar |
-| Phainon, Khaslana | Flame Reaver of the Deepest Dark |
-| Fulwish | Paramount Bliss Inverted: Illwish Archlotus |
 
-Names already inside the official one (Hoolay, Kafka, Aventurine, Irontomb, Phantylia...) need no nickname. The user may add more.
+### Taken out: never ran in the four modes
+Antimatter Engine, Charmony BananAdvisor and Live Stream Assistant (never listed as a main enemy), Herta ErrorModel (story mission), and six from the Remnants of Twilight event (Corrupting Shadowfiend, Earthshaker Leo, Elegy Siren, Greatsword Guardian, both Synergy Duo).
+
+### Search names
+The official name, the short name, every merged form and the boss's Apocalyptic Shadow name all find it. Extra: Sunday ("Harmonious Choir" The Great Septimus), Lygus (Zandar), Phainon and Khaslana (Flame Reaver), Fulwish (Illwish Archlotus). The user may add more.
 
 ## Approaches
 1. **Enemies as an optional part of the custom plan (chosen).** The one helper that swaps custom bans into the period also swaps the enemies, so every page that shows an enemy works without changes. Safe for the real plan.
@@ -56,7 +63,7 @@ Names already inside the official one (Hoolay, Kafka, Aventurine, Irontomb, Phan
 - A custom plan gets optional `enemies`: stage id → a listed enemy's id, or `{ name, weaknesses }` for "?". Only changed stages are stored.
 - Saved and shared data get one optional field each. Old plans and links open exactly as before.
 - Anything unknown in a saved plan or link is dropped: unknown stage or enemy ids, wrong types, unknown elements. Typed names are cut to 40 characters and shown as plain text only.
-- Enemies live in one data file with stable ids. A small script adds new ones from the wiki after each patch: it skips anything the wiki marks as upcoming and lists what is new for the user to sort. `UPDATING.md` gets the step.
+- Enemies live in one data file with stable ids. After each patch a small script reads the wiki's season pages, skips seasons that have not started, and lists enemies that are new for the user to sort and to say if one is another form of a listed boss. `UPDATING.md` gets the step.
 
 ## Risks
 - Players can type leaked names or rebuild a leaked line-up, and short links store that for a year. Notes and team names already allow free text, so this is not a new kind of risk. The owner should not make or post such links.
