@@ -61,13 +61,8 @@ export function canAddToRoster(plan: Plan, period: Period, charId: string, owned
   return OK
 }
 
-/** Why an upcoming character can't be the friend pick (the rule here, and the problem check for old links). */
-export const notOutMessage = (name: string, patch: string) => `${name} isn't out until ${patch}, so no friend can lend them yet`
-
 export function canSetFriend(plan: Plan, period: Period, charId: string, catalog: Catalog): Result {
-  const char = catalog.get(charId)
-  if (!char) return fail('Unknown character')
-  if (char.preview) return fail(notOutMessage(char.name, char.preview))
+  if (!catalog.has(charId)) return fail('Unknown character')
   if (plan.roster.includes(charId)) return fail('Already in your roster')
   const other = noOtherPath({ ...plan, friend: null }, charId, catalog)
   if (!other.ok) return other

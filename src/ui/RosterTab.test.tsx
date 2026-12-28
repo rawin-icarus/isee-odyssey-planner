@@ -285,16 +285,20 @@ test('preview characters sit in their own Upcoming section, not under Your chara
   expect(within(mine).getByRole('button', { name: /^kafka-name/ })).toBeInTheDocument()
 })
 
-test('the friend picker leaves out upcoming characters', async () => {
+test('an upcoming character can be picked as the friend', async () => {
   const pre = { id: 'pre-x', name: 'Pre X', rarity: 5 as const, element: 'Ice' as const, path: 'Harmony' as const, icon: '', preview: '4.8' }
+  const cat = new Map([...fx.catalog, [pre.id, pre]])
   render(
-    <Harness owned={{}}>
-      {api => <RosterTab period={fx.period} catalog={new Map([...fx.catalog, [pre.id, pre]])} allCharacters={[...fx.chars, pre]} {...api} />}
+    <Harness catalog={cat}>
+      {api => <RosterTab period={fx.period} catalog={cat} allCharacters={[...fx.chars, pre]} {...api} />}
     </Harness>,
   )
-  await userEvent.setup().click(screen.getByRole('button', { name: 'Pick a friend character' }))
-  expect(screen.getAllByRole('button', { name: /^Pre X/ })).toHaveLength(1) // only the Upcoming tile
-  expect(screen.getByRole('heading', { name: 'Upcoming' }).closest('section')).toContainElement(screen.getByRole('button', { name: /^Pre X/ }))
+  const user = userEvent.setup()
+  await user.click(screen.getByRole('button', { name: 'Pick a friend character' }))
+  const picker = screen.getByRole('heading', { name: 'Borrow any character from a friend' }).closest('section')!
+  await user.click(within(picker).getByRole('button', { name: /^Pre X/ }))
+  const friend = screen.getByRole('heading', { name: 'Friend' }).closest('section')!
+  expect(within(friend).getByRole('img', { name: /^Pre X/ })).toBeInTheDocument()
 })
 
 describe('hide banned', () => {

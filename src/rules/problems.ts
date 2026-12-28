@@ -2,10 +2,10 @@ import type { Catalog, Period } from '../data/types'
 import type { Plan } from '../plan/plan'
 import { eligibility } from './eligibility'
 import { MULTI_PATH, multiPathName } from '../data/multiPath'
-import { layoutOf, notOutMessage, onlyOne, rosterCount, rosterMembers } from './roster'
+import { layoutOf, onlyOne, rosterCount, rosterMembers } from './roster'
 import { timesUsed } from './stages'
 
-export type ProblemKind = 'unknown' | 'banned' | 'overUse' | 'rosterOver' | 'notOwned' | 'notOut' | 'twoPaths'
+export type ProblemKind = 'unknown' | 'banned' | 'overUse' | 'rosterOver' | 'notOwned' | 'twoPaths'
 export interface Problem { kind: ProblemKind; charId?: string; message: string }
 
 /** Pure: reports what breaks the current rules. Never changes the plan. */
@@ -23,8 +23,6 @@ export function findProblems(plan: Plan, period: Period, catalog: Catalog, owned
     const used = timesUsed(plan, period, id)
     if (used > layout.maxUses) out.push({ kind: 'overUse', charId: id, message: `Used ${used} times (max ${layout.maxUses})` })
   }
-  const friend = plan.friend ? catalog.get(plan.friend) : undefined
-  if (friend?.preview) out.push({ kind: 'notOut', charId: friend.id, message: notOutMessage(friend.name, friend.preview) })
   for (const name of MULTI_PATH) {
     for (const id of members.filter(id => multiPathName(catalog.get(id)) === name).slice(1)) out.push({ kind: 'twoPaths', charId: id, message: onlyOne(name) })
   }

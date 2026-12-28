@@ -55,8 +55,8 @@ test('when trials do not count toward the roster, your own copy of a trial chara
   expect(rosterCount({ ...fxPlan({ roster: ['robin', 'kafka'] }), ownTrials: ['robin'] }, period)).toBe(2)
 })
 
-test('an upcoming character cannot be the friend pick: nobody can lend them before their patch', () => {
+test('an upcoming character can be the friend pick: the mode starts with their patch', () => {
   const pre = { id: 'pre-x', name: 'Pre X', rarity: 5 as const, element: 'Ice' as const, path: 'Harmony' as const, icon: '', preview: '4.8' }
   const cat = new Map([...fx.catalog, [pre.id, pre]])
-  expect(canSetFriend(fxPlan(), fx.period, 'pre-x', cat)).toEqual({ ok: false, reason: "Pre X isn't out until 4.8, so no friend can lend them yet" })
+  expect(canSetFriend(fxPlan(), fx.period, 'pre-x', cat)).toEqual({ ok: true })
 })
