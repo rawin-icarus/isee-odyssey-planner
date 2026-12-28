@@ -1,9 +1,10 @@
 import { ELEMENTS, PATHS, type Element, type Path, type Period } from '../data/types'
+import { toEnemy, type CustomEnemies } from './enemies'
 
 /** A player's own bans: at most one element and one path, like the real periods. A plan that has these is a custom plan, even when both lists are empty. */
 export interface Bans { elements: Element[]; paths: Path[] }
 
-/** The "Custom bans" entry in the period dropdown. */
+/** The "Custom" entry in the period dropdown. */
 export const CUSTOM_ID = 'custom'
 
 /** Reads saved, shared or edited bans: the first known element and path are kept. Undefined when there are none. */
@@ -16,8 +17,14 @@ export function readBans(raw: unknown): Bans | undefined {
 
 export const bansOf = (period: Period): Bans => ({ elements: period.bannedElements, paths: period.bannedPaths })
 
-/** The period with custom bans swapped in. Stages, trials and Fairwind stay the period's own. */
-export function withBans(period: Period, bans?: Bans): Period {
+/** The period with a custom plan's bans and enemies swapped in. The stages themselves, trials and Fairwind stay the period's own. */
+export function withBans(period: Period, bans?: Bans, enemies?: CustomEnemies): Period {
   if (!bans) return period
-  return { ...period, name: 'Custom bans', status: 'custom', bannedElements: bans.elements, bannedPaths: bans.paths }
+  const custom: Period = { ...period, name: 'Custom', status: 'custom', bannedElements: bans.elements, bannedPaths: bans.paths }
+  if (!enemies) return custom
+  return {
+    ...custom, enemyStatsUnconfirmed: true,
+    difficulties: Object.fromEntries(Object.entries(period.difficulties).map(([id, d]) =>
+      [id, { ...d, stages: d.stages.map(s => (enemies[s.id] === undefined ? s : { ...s, enemy: toEnemy(enemies[s.id]) ?? s.enemy })) }])),
+  }
 }

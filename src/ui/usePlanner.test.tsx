@@ -65,7 +65,7 @@ describe('custom bans', () => {
     act(() => r.current.setPeriodId(CUSTOM_ID))
     expect(r.current.plan.roster).toEqual(['1005', '1310'])
     expect(r.current.plan.bans).toEqual({ elements: ['Imaginary'], paths: ['The Hunt'] })
-    expect(r.current.period).toMatchObject({ name: 'Custom bans', status: 'custom' })
+    expect(r.current.period).toMatchObject({ name: 'Custom', status: 'custom' })
     expect(r.current.basePeriod).toBe(p1)
     expect(localStorage.getItem(CUSTOM)).toBeNull()
   })
@@ -95,16 +95,16 @@ describe('custom bans', () => {
     expect(r.current.plan).toMatchObject({ roster: ['1310'], bans: fire })
   })
 
-  test('copyFromBase brings in the real teams and keeps the custom bans', () => {
-    put(CUSTOM, raw([], fire))
+  test('copyFromBase brings in the real teams and keeps the custom bans and enemies', () => {
+    put(CUSTOM, { ...raw([], fire), enemies: { 1: 'nikador' } })
     const r = start()
     act(() => r.current.setPeriodId(CUSTOM_ID))
     act(() => r.current.copyFromBase())
     expect(r.current.plan).toMatchObject({ roster: ['1005', '1310'], bans: fire })
-    expect(JSON.parse(localStorage.getItem(CUSTOM)!)).toMatchObject({ roster: ['1005', '1310'], bans: fire })
+    expect(JSON.parse(localStorage.getItem(CUSTOM)!)).toMatchObject({ roster: ['1005', '1310'], bans: fire, enemies: { 1: 'nikador' } })
   })
 
-  test('a shared custom link opens in Custom bans and saves only to the custom plan', () => {
+  test('a shared custom link opens in Custom and saves only to the custom plan', () => {
     const before = localStorage.getItem(REAL)
     location.hash = `#plan=${encodePlan({ ...emptyPlan(p1), bans: fire }, null)}`
     const r = start()
@@ -195,7 +195,7 @@ describe('the site open in two tabs', () => {
     expect(r.current.myCones).toEqual({ '1310': { id: '23025', s: 1 } })
   })
 
-  test('Custom bans here: its own plan stays when the other tab changes the real one', () => {
+  test('Custom here: its own plan stays when the other tab changes the real one', () => {
     const r = start()
     act(() => r.current.setPeriodId(CUSTOM_ID))
     act(() => r.current.dispatch(note('1', 'custom')))
@@ -204,7 +204,7 @@ describe('the site open in two tabs', () => {
     expect(r.current.plan.bans).toBeDefined()
   })
 
-  test('Custom bans not changed yet: still follows the real plan', () => {
+  test('Custom not changed yet: still follows the real plan', () => {
     const r = start()
     act(() => r.current.setPeriodId(CUSTOM_ID))
     otherTabSaves(KEY, { ...emptyPlan(periods[0]), notes: { '1': 'real' } })
