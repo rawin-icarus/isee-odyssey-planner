@@ -1,6 +1,6 @@
 # Custom enemies: design
 
-Date: 28/12/2026 · Status: waiting for the user's approval · Picker layout A picked from mockups (28/12/2026)
+Date: 28/12/2026 · Status: approved by the user 28/12/2026 · Picker layout A picked from mockups (28/12/2026)
 
 ## Why
 Many players ask for leaked beta line-ups. The site stays leak-free, but players can set up the stages themselves and share the result. This changes one part of the 25/12/2026 decision (extras design): custom enemies are now in. Leaked data is still out.
@@ -16,7 +16,8 @@ Many players ask for leaked beta line-ups. The site stays leak-free, but players
 
 ## What players see
 - **Mode:** "Custom bans" in the period dropdown becomes "Custom", with the same CUSTOM badge and its own saved plan. It starts with the official period's enemies.
-- **Opening it:** in Custom, the enemy picture on a stage card (Stages tab) is a button that opens the picker. In the real period nothing changes.
+- **Opening it:** in Custom, the enemy picture on a stage card (Stages tab) is a button that opens the picker. So is each enemy in the row at the top of the Roster tab (the user's request, 28/12/2026). In the real period nothing changes.
+- **Tips:** an ⓘ next to the CUSTOM badge says bans and enemies can be changed, and the enemy card shown on hover says "Click to change".
 - **Picker (layout A):** like the light cone picker. Pictures only, 7 per row, no inner scroll on a normal screen. Elite / Boss tabs, a search box and a weakness filter. The name shows at the top once picked, on hover, and on long press.
 - **Which tab opens first (the user's call):** normal stages open on Elite; elite and boss stages open on Boss. All 9 official elite and boss stages use enemies from the Boss list. Both tabs always work on every stage. The stage tags keep the game's own words (Normal, Elite, Boss).
 - **Normal stages** stay "Normal wave" until the player picks something.
@@ -34,7 +35,7 @@ Many players ask for leaked beta line-ups. The site stays leak-free, but players
 - The user pointed to hsr.nanoka.cc for this. It was not used as a source: it asks AI tools not to collect its pages, and it lists test seasons that have not gone live.
 - Weaknesses and resistances are the normal version's, shown with the existing "Usual values, may differ in this mode". Apocalyptic Shadow versions often have one more weakness.
 - No weakness row: Canvas Peacock, Cirrus, Doomsday Beast, The Past, Present, and Eternal Show.
-- 79 pictures, about 0.9 MB, downloaded once with the user's permission.
+- 79 pictures, about 0.5 MB, downloaded once with the user's permission and cropped closer. Each shows a form that ran in endgame: Nikador is Savage God, Irontomb is Anti-Creator. The 9 Period 1 pictures stayed as they were.
 
 ### Forms merged into one boss
 | Shown as | Covers |

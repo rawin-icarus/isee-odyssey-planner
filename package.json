@@ -12,6 +12,7 @@
     "test:watch": "vitest",
     "test:safari": "playwright test",
     "data:characters": "tsx scripts/build-characters.ts",
+    "data:enemies": "tsx scripts/check-enemies.ts",
     "dev:api": "wrangler dev --port 8787"
   },
   "dependencies": {

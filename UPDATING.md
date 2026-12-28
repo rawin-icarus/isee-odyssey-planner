@@ -22,7 +22,7 @@ The ⓘ next to PREVIEW says "Preview: enemies and rules may change before 5.0."
 
 The Extras row (8 more characters, optional) says "Optional, not confirmed". If the game confirms a roster of 32, delete that text in `src/ui/roster/TeamBoxes.tsx`.
 
-If a period ever bans more than one element or one path, also raise the limit of one each in Custom bans (`readBans` in `src/plan/bans.ts` and `toggle` in `src/ui/BanEditor.tsx`).
+If a period ever bans more than one element or one path, also raise the limit of one each in Custom (`readBans` in `src/plan/bans.ts` and `toggle` in `src/ui/BanEditor.tsx`).
 
 ## 2. Add a new character
 
@@ -53,13 +53,25 @@ In now (icons from Game8, 17/12/2026):
 3. Delete that patch's `pre-*` entries from `characters.manual.json`, and their `public/icons/characters/pre-*.png` icons.
 4. If a character who is already in the data got a **second path** (like March 7th), add the name to `MULTI_PATH` in `src/data/multiPath.ts` and run `npm run data:characters` again. A test fails until you do.
 5. In `src/plan/aliases.ts`, add each to `ALIASES`, e.g. `'pre-ellen': '<real id>'`. Plans and links made during the preview then load with the real characters, and anyone who had them in a team (not as the friend pick) gets them added to their owned list. The Trailblazer has two ids, one per gender (odd = male, even = female), so give both: `'pre-tb-finality': { male: '<odd id>', female: '<even id>' }`.
-6. Run `npm test`, then commit and push. Keep the aliases for good: old links can be opened any time.
+6. Run `npm run data:enemies` and add what it finds (see §3, Enemies players can pick).
+7. Run `npm test`, then commit and push. Keep the aliases for good: old links can be opened any time.
 
 ## 3. Enemy icons and weaknesses
 
 - Put enemy PNGs in `public/enemies/` (for example `argenti.png`) and set `"enemy": { "name": "Argenti", "icon": "argenti.png" }` in the period file.
 - Add `"weaknesses": ["Fire", "Ice"]` from the enemy's page on the HSR Wiki or from the game. While they are not checked in this mode, keep `"enemyStatsUnconfirmed": true` in the period file (the card says "Usual values, may differ in this mode"); delete that line once confirmed. If weaknesses are left out, the card simply hides the weakness row.
 - `"resistances": { "Ice": 20, "Wind": 40 }` works the same way (percent). It shows in the enemy card on the Roster page.
+
+### Enemies players can pick (Custom)
+
+In Custom, players choose each stage's enemy from `src/data/enemies.json`. **The rule: only enemies that have run in Memory of Chaos, Pure Fiction, Apocalyptic Shadow or Anomaly Arbitration, never an unreleased one, and one entry per boss whatever its forms.**
+
+After a patch, and when a new season starts:
+1. Run `npm run data:enemies`. It reads the HSR Wiki's season pages, skips seasons that haven't started, and lists elites and bosses that ran but aren't in the list. It changes nothing.
+2. For each one, decide: elite or boss, or another form of a boss that is already there (then add the name to that boss's `also`, which is what search uses).
+3. Add a line to `src/data/enemies.json`, in alphabetical order. `short` is what players call it and what stage cards show; `also` is for nicknames. Never change an `id` once it's live: saved plans and links use it.
+4. Save its picture as a 96×96 WebP in `public/enemies/`.
+5. Change the two counts in `src/data/enemies.test.ts`, then run `npm test`.
 
 ## 4. Publishing
 
