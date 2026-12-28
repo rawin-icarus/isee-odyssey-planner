@@ -123,7 +123,7 @@ The footer's "Send feedback" link opens a form. Each message is emailed to you (
 
 ## 7. What's new card
 
-Returning players see a small "What's new" card once, until they close it. First-time visitors don't.
+Returning players see a small "What's new" card once, until they close it. First-time visitors don't. Anyone can open it again with "What's new" at the bottom of the page.
 
 To announce something: edit the text in `src/ui/WhatsNew.tsx` and change `NEWS_ID` to today's date (add a letter for a second one on the same day, like `2026-12-19b`).
 

@@ -42,7 +42,7 @@ a { color: var(--gold); }
 .ban img { width: 14px; height: 14px; }
 
 .foot { margin-top: 24px; padding-top: 12px; border-top: 1px solid var(--line); display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; font-size: 11.5px; color: var(--faint); }
-.foot .links { display: flex; gap: 14px; }
+.foot .links { display: flex; gap: 14px; flex-wrap: wrap; white-space: nowrap; }
 .foot a { color: var(--mute); }
 .foot a:hover { color: var(--gold); }
 

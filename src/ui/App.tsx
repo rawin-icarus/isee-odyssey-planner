@@ -69,7 +69,7 @@ function Planner() {
         {tab === 'stages' && <StagesTab {...tabProps} problems={planner.problems} onNext={() => { setTab('overview'); scrollTo(0, 0) }} />}
         {tab === 'overview' && <OverviewTab {...tabProps} problems={planner.problems} />}
       </main>
-      <Footer onFeedback={() => setFeedback(true)} />
+      <Footer onFeedback={() => setFeedback(true)} onNews={() => setNews(true)} />
       {news && !offer && <WhatsNew onClose={closeNews} />}
       {feedback && (
         <FeedbackDialog onClose={() => setFeedback(false)}
