@@ -6,9 +6,10 @@ test-results/
 .dev.vars
 .wrangler/
 
-# Third-party agent skills (kept local), except our own verify skill
+# Third-party agent skills (kept local), except our own
 .claude/skills/*
 !.claude/skills/verify/
+!.claude/skills/check-feedback/
 skills-lock.json
 
 # Design mockups (kept local), except the style reference

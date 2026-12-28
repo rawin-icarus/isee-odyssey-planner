@@ -90,6 +90,7 @@ The footer's "Send feedback" link opens a form. Each message is emailed to you (
 
 ### Day to day
 
+- **Go through new feedback:** tell Claude "check feedback" (or type `/check-feedback`). It lists what's new and what it would do about it, and builds nothing until you pick. Messages you've decided on get the Gmail label `isee-handled`; remove the label to see one again.
 - **Pause the form or stop emails:** set `FEEDBACK_ENABLED` to `false`. This takes effect right away with no redeploy, and the form tells visitors feedback is paused. Set it back to `true` to reopen.
 - **Fewer or more emails:** add or change `FEEDBACK_DAILY_CAP` in the dashboard. After that many emails in a UTC day (07:00 Thailand time), messages are kept without an email.
 - **Read kept messages:** dashboard → **Storage & databases** → **Workers KV** → `isee-feedback`. The keys starting with `held:` are messages, and each value holds the text. Or ask Claude, through the Cloudflare connector. They delete themselves after 30 days.
