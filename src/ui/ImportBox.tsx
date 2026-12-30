@@ -12,6 +12,18 @@ import { CharsOffer } from './CharsOffer'
 /** missing: ticked characters a possibly partial scan leaves out. Above 0, adding without removing is offered too. */
 type Pending = { owned: OwnedMap; cones?: ConeMap; text: string; missing: number }
 
+/** Real browser pictures for the steps people get stuck on, closed until asked for. */
+function StepPicture({ what, src, alt, width, height }: { what: string; src: string; alt: string; width: number; height: number }) {
+  const [open, setOpen] = useState(false)
+  const text = open ? 'Hide picture' : 'Show me'
+  return (
+    <>
+      <button type="button" className="linklike step-show" aria-expanded={open} aria-label={`${text}: ${what}`} onClick={() => setOpen(!open)}>{text}</button>
+      {open && <img className="step-pic" src={src} alt={alt} width={width} height={height} />}
+    </>
+  )
+}
+
 export default function ImportBox({ owned, setOwned, cones = {}, catalog = defaultCatalog }:
   { owned: OwnedMap | null; setOwned: (o: OwnedMap, cones?: ConeMap) => void; cones?: ConeMap; catalog?: Catalog }) {
   const [error, setError] = useState<string | null>(null)
@@ -65,9 +77,11 @@ export default function ImportBox({ owned, setOwned, cones = {}, catalog = defau
       <ol className="import-steps">
         <li>Open your <a href="https://act.hoyolab.com/app/community-game-records-sea/rpg/index.html#/hsr" target="_blank" rel="noreferrer">HSR Battle Chronicle</a> on HoYoLAB.</li>
         <li>Press <kbd>F12</kbd>, open the <b>Network</b> tab and type <code>avatar/info</code> in the filter.</li>
-        <li>Refresh the page, then click the <code>avatar/info</code> request.</li>
-        <li>Open <b>Response</b> and copy all of it (or right-click the request → Save as .json).</li>
-        <li>Paste it below, or drop the .json file here.</li>
+        <li>Refresh the page. One request is left, starting with <code>info?</code>. <StepPicture what="the Network tab" src="/import/filter.webp" width={760} height={250}
+          alt="The Network tab with avatar/info typed in the filter and one request listed, starting with info?" /></li>
+        <li>Right-click it → <b>Copy</b> → <b>Copy response</b>. <StepPicture what="the right-click menu" src="/import/copy.webp" width={560} height={290}
+          alt="The menu after right-clicking the request, with Copy open and Copy response highlighted" /></li>
+        <li>Paste it below.</li>
       </ol>
       <p className="import-scanner muted">Already use <b>reliquary-archiver</b> or <b>Kel-Z's HSR Scanner</b>? Drop its .json file here instead. A <b>characters link</b> from your other device works here too.</p>
       <textarea

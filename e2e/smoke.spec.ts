@@ -65,7 +65,7 @@ test('import characters, and they are still there after a reload', async ({ page
 
 test('My characters starts with the list, and the import steps open on request', async ({ page }) => {
   await page.goto('/')
-  const steps = page.getByText('Refresh the page, then click the')
+  const steps = page.getByText('Refresh the page. One request is left')
   await expect(page.locator('.char-grid .portrait').first()).toBeInViewport()
   await expect(steps).toBeHidden()
   await page.getByRole('button', { name: 'Show import steps' }).tap()

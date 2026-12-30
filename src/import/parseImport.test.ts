@@ -35,7 +35,7 @@ test('HoYoLAB errors pass through', () => {
 })
 test.each(['<html>', '[1]', 'null', '{"source":"HSR-Sc'])('not a supported file: %s', text => {
   expect(parseImport(text, cat)).toEqual({
-    ok: false, error: "That isn't a HoYoLAB response or a scanner file. Copy everything from the avatar/info request's Response tab, or use the scanner's .json file.",
+    ok: false, error: "That isn't a HoYoLAB response or a scanner file. Right-click the info? request → Copy → Copy response (if there are two, try the other one), or use the scanner's .json file.",
   })
 })
 test('merge keeps ticked characters and known Eidolons', () => {

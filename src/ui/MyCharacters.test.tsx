@@ -39,6 +39,14 @@ test('paste shows diff then replaces', async () => {
   await user.click(screen.getByRole('button', { name: 'Replace' }))
   expect(setOwned).toHaveBeenCalledWith({ '1310': 2, '1005': 0 })
 })
+test('a step picture opens and closes on request', async () => {
+  const { user } = setup({})
+  expect(screen.queryByRole('img', { name: /Copy response/ })).toBeNull()
+  await user.click(screen.getByRole('button', { name: 'Show me: the right-click menu' }))
+  expect(screen.getByRole('img', { name: /Copy response/ })).toHaveAttribute('src', '/import/copy.webp')
+  await user.click(screen.getByRole('button', { name: 'Hide picture: the right-click menu' }))
+  expect(screen.queryByRole('img', { name: /Copy response/ })).toBeNull()
+})
 test('bad paste keeps owned', async () => {
   const { setOwned, user } = setup({ '1005': 0 })
   await user.click(screen.getByLabelText('HoYoLAB response or scanner file'))

@@ -184,6 +184,8 @@ html:has(.overlay) { overflow: hidden; }
 .import-head { display: flex; gap: 10px; align-items: baseline; flex-wrap: wrap; }
 .import-head b { color: var(--gold); }
 .import-steps { margin: 8px 0; padding-left: 20px; color: var(--mute); line-height: 1.7; }
+.import-steps .step-show { color: var(--gold); text-decoration: underline; }
+.step-pic { display: block; max-width: 100%; height: auto; margin: 6px 0; border: 1px solid var(--line); border-radius: 8px; }
 .import-scanner { margin: 6px 0; }
 .import-scanner b, .import-steps b, .import-steps code, .import-steps kbd { color: var(--text); }
 code, kbd { background: #2a2c32; border-radius: 4px; padding: 0 5px; font-family: Consolas, monospace; font-size: 12px; }
