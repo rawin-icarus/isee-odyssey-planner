@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { catalog as defaultCatalog } from '../data/catalog'
-import { periods as defaultPeriods, pickDefaultPeriod } from '../data/periods'
+import { gameDay, periods as defaultPeriods, pickDefaultPeriod } from '../data/periods'
 import type { Catalog, Period } from '../data/types'
 import { planReducer, type Plan, type PlanAction } from '../plan/plan'
 import { CUSTOM_ID, bansOf, withBans } from '../plan/bans'
@@ -12,8 +12,6 @@ import { loadCones, loadCustomPlan, loadExtrasOff, loadOwned, loadPlan, ownedSet
 import { withPreview } from '../data/preview'
 import { findProblems } from '../rules/problems'
 import { useToast } from './Toast'
-
-const todayIso = () => new Date().toISOString().slice(0, 10)
 
 export function clearHash() {
   if (location.hash) history.replaceState(null, '', location.pathname + location.search)
@@ -45,7 +43,7 @@ export function usePlanner(periods: Period[] = defaultPeriods, catalog: Catalog 
   // Read the share link once, on first render.
   const [initialShare] = useState(() => readShareHash(location.hash, periods))
   const [periodId, setPeriodIdState] = useState(() =>
-    initialShare.status === 'ok' ? initialShare.plan.periodId : pickDefaultPeriod(periods, todayIso()).id)
+    initialShare.status === 'ok' ? initialShare.plan.periodId : pickDefaultPeriod(periods, gameDay(new Date())).id)
   const basePeriod = periods.find(p => p.id === periodId) ?? periods[0]
   const [boot] = useState(() => {
     const own = loadOwnPlan(basePeriod, loadOwned(), catalog, aliases)

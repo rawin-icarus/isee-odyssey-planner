@@ -47,6 +47,15 @@ test('a step picture opens and closes on request', async () => {
   await user.click(screen.getByRole('button', { name: 'Hide picture: the right-click menu' }))
   expect(screen.queryByRole('img', { name: /Copy response/ })).toBeNull()
 })
+test('the same file can be chosen again after Cancel', async () => {
+  const { user } = setup({ '1005': 0 })
+  const input = document.querySelector<HTMLInputElement>('input[type=file]')!
+  const file = new File([sample], 'avatar-info.json', { type: 'application/json' })
+  await user.upload(input, file)
+  await user.click(await screen.findByRole('button', { name: 'Cancel' }))
+  await user.upload(input, file)
+  expect(await screen.findByRole('button', { name: 'Replace' })).toBeInTheDocument()
+})
 test('bad paste keeps owned', async () => {
   const { setOwned, user } = setup({ '1005': 0 })
   await user.click(screen.getByLabelText('HoYoLAB response or scanner file'))

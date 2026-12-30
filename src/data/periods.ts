@@ -5,6 +5,12 @@ const modules = import.meta.glob<{ default: Period }>('./periods/*.json', { eage
 export const byNumber = (a: string, b: string) => a.localeCompare(b, 'en', { numeric: true })
 export const periods: Period[] = Object.keys(modules).sort(byNumber).map(k => modules[k].default)
 
+/**
+ * The game's day as YYYY-MM-DD: periods start at the 03:00 reset (Asia server, Thailand time), read on the player's own clock.
+ * shortcut: other time zones can be a few hours off their server's reset, add a server choice if players notice.
+ */
+export const gameDay = (now: Date) => new Date(now.getTime() - 3 * 3_600_000).toLocaleDateString('sv-SE')
+
 /** today: YYYY-MM-DD. ISO dates compare correctly as strings. */
 export function pickDefaultPeriod(list: Period[], today: string): Period {
   // The newest one that has started; without an end date it runs until the next one starts.

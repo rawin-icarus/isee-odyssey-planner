@@ -9,7 +9,7 @@ Each challenge period (about every 6 weeks) needs one new JSON file. Pushing it 
    - `id`: the same as the file name (`"p2"`).
    - `name`: what the dropdown shows (`"Period 2"`).
    - `status`: `"preview"` until you've confirmed the rules in-game, then `"live"`.
-   - `start` / `end`: the dates as `"2027-03-25"`, or `null` if unknown. The site opens the period whose dates include today, otherwise the next upcoming one, otherwise the newest undated one.
+   - `start` / `end`: the dates as `"2027-03-25"`, or `null` if unknown. `start` is the reset Monday: the site switches at 03:00 that day on the player's clock. The site opens the period whose dates include today, otherwise the next upcoming one, otherwise the newest undated one.
    - `bannedElements`: any of `Physical`, `Fire`, `Ice`, `Lightning`, `Wind`, `Quantum`, `Imaginary`.
    - `bannedPaths`: any of `Destruction`, `The Hunt`, `Erudition`, `Harmony`, `Nihility`, `Preservation`, `Abundance`, `Remembrance`, `Elation`, `Finality`.
    - `trials`, `fortune`, `fairwind`: lists of **character IDs**. Find an ID by searching the name in `src/data/characters.json`.

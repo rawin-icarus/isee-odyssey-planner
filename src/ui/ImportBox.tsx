@@ -96,7 +96,10 @@ export default function ImportBox({ owned, setOwned, cones = {}, catalog = defau
       />
       <div className="import-actions">
         <button type="button" className="btn" onClick={() => fileRef.current?.click()}>Choose file</button>
-        <input ref={fileRef} type="file" accept=".json,application/json,text/plain" hidden onChange={e => void readFile(e.target.files?.[0])} />
+        <input ref={fileRef} type="file" accept=".json,application/json,text/plain" hidden onChange={e => {
+          void readFile(e.target.files?.[0])
+          e.target.value = '' // or choosing the same file again does nothing
+        }} />
         {error && <span className="err" role="alert">{error}</span>}
         {done && <span className="ok">{done}</span>}
       </div>

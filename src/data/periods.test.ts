@@ -1,5 +1,5 @@
 import { catalog } from './catalog'
-import { byNumber, periods, pickDefaultPeriod } from './periods'
+import { byNumber, gameDay, periods, pickDefaultPeriod } from './periods'
 import { ELEMENTS, type Period } from './types'
 
 const p1 = () => periods.find(p => p.id === 'p1')!
@@ -43,6 +43,11 @@ const dated = (id: string, start: string, end: string): Period => ({ ...p1(), id
 const a = () => dated('a', '2027-02-01', '2027-03-15')
 const b = () => dated('b', '2027-03-16', '2027-04-30')
 
+test('a period starts at 03:00 on the player\'s clock, not at midnight or in UTC', () => {
+  expect(gameDay(new Date(2027, 1, 8, 2, 59))).toBe('2027-02-07')
+  expect(gameDay(new Date(2027, 1, 8, 3, 0))).toBe('2027-02-08')
+  expect(gameDay(new Date(2027, 1, 8, 23, 59))).toBe('2027-02-08')
+})
 test('picks the period covering today', () => {
   expect(pickDefaultPeriod([a(), b()], '2027-03-20').id).toBe('b')
 })
