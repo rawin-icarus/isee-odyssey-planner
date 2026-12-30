@@ -19,7 +19,7 @@ Run the `verify` skill (`.claude/skills/verify/`) before calling a change done o
 - Motion and drag-and-drop feel: Emil Kowalski's `apple-design` skill (github.com/emilkowalski/skills), approved by the user for motion only, not the visual style.
 
 ## Decisions
-- **Site icon and Google Search (2026-12-31, pushed to main as `08c72e3`).** The user chose M2 “Cut Gold” based on their supplied SVG path. Use `public/favicon.svg` as the master. Regenerate `public/favicon.png` (96×96) and `public/apple-touch-icon.png` (180×180) with Sharp if it changes. Drafts in `design/site-icons/` are local only.
+- **Site icon and Google Search (2026-12-31, pushed to main as `08c72e3`).** The user chose M2 “Cut Gold” based on their supplied SVG path. Use `public/favicon.svg` as the master. Regenerate `public/favicon.png` (96×96) and `public/apple-touch-icon.png` (180×180) with Sharp if it changes.
 - Google showed “Cloudflare” and a globe. `index.html` now links the icons, requests “Isee's Odyssey Planner” via WebSite JSON-LD and `og:site_name`, adds Honkai: Star Rail to the title, and describes roster planning and sharing. Keep `og:url` omitted so shared plans retain their links. The build, 710 tests and desktop/mobile icon checks passed locally. Deployed and checked live on 31/12/2026. Google had indexed the site but still showed the old version that day; the user chose to wait for its next visit rather than set up Search Console.
 - Name "Isee's Odyssey Planner". English only. Dark theme by default, **minimal + gold accents** style (picked 2026-12-16). PC first, phone still works.
 - Small "Made by ihsr" channel link in the footer: https://www.youtube.com/@ihsr-q5r (confirmed). Unofficial fan tool disclaimer. No ads.
