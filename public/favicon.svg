@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="1 1 22 22">
+  <title>Cut gold</title>
+  <rect x="1" y="1" width="22" height="22" rx="5" fill="#141519"/>
+  <path fill="#ecd08e" d="M12 3l8 4.5v9L12 21l-8-4.5v-9z"/>
+  <path fill="#be8d48" d="M4 7.5 12 8 7.5 15 4 16.5ZM16.5 15 20 16.5 12 21Z"/>
+  <path fill="#fff0bc" d="M12 3V8L4 7.5ZM12 8 20 7.5 16.5 15Z"/>
+  <path fill="#141519" d="M12 8l4.5 7h-9z"/>
+  <path fill="none" stroke="#141519" stroke-width="0.85" stroke-linejoin="round" stroke-linecap="round" d="M12 3l8 4.5v9L12 21l-8-4.5v-9zM12 8l4.5 7h-9zM12 3v5M20 7.5L12 8 4 7.5M20 16.5L16.5 15 12 21 7.5 15 4 16.5"/>
+</svg>
