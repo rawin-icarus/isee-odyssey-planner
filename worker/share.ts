@@ -10,7 +10,7 @@ export interface LinkStore {
   purge(now: number): Promise<void>
 }
 
-const BODY_MAX = 6 * 1024
+const BODY_MAX = 10 * 1024
 const LIFE_MS = 365 * 86_400_000
 export const DEFAULT_SHARE_CAP = 20_000
 const B62 = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz'

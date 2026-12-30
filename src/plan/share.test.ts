@@ -19,8 +19,11 @@ test('a too long note is cut when the link opens', () => {
   expect(decodePlan(encodePlan(p, null), periods)!.notes['1']).toHaveLength(60)
 })
 test('a too long team note is cut when the link opens; old links without them still open', () => {
-  const p = { ...full, teamNotes: ['x'.repeat(130)] }
-  expect(decodePlan(encodePlan(p, null), periods)!.teamNotes![0]).toHaveLength(100)
+  const max = 'Ult Ruan Mei first, then '.repeat(8)
+  expect(max).toHaveLength(200)
+  expect(decodePlan(encodePlan({ ...full, teamNotes: Array(6).fill(max) }, null), periods)!.teamNotes!.slice(0, 2)).toEqual([max, max])
+  const p = { ...full, teamNotes: ['x'.repeat(230)] }
+  expect(decodePlan(encodePlan(p, null), periods)!.teamNotes![0]).toHaveLength(200)
   const { teamNotes: _t, ...old } = full
   expect(decodePlan(encodePlan(old, null), periods)!.teamNotes).toBeUndefined()
 })

@@ -23,6 +23,12 @@ describe('parsePayload', () => {
     expect(parsePayload({ ...ok, message: 'x'.repeat(MESSAGE_MAX) }, ORIGIN)?.message).toHaveLength(MESSAGE_MAX)
   })
 
+  it('accepts the link of a full plan with long notes', () => {
+    const planUrl = `${ORIGIN}/#plan=${'x'.repeat(9000)}`
+    expect(parsePayload({ ...ok, planUrl }, ORIGIN)?.planUrl).toBe(planUrl)
+    expect(parsePayload({ ...ok, planUrl: planUrl + 'x'.repeat(1000) }, ORIGIN)).toBeNull()
+  })
+
   it('only keeps plan links for this site', () => {
     expect(parsePayload({ ...ok, planUrl: 'https://evil.example/#plan=x' }, ORIGIN)).toBeNull()
     expect(parsePayload({ ...ok, planUrl: 'https://site.dev/#plan=abc' }, ORIGIN)?.planUrl).toBe('https://site.dev/#plan=abc')

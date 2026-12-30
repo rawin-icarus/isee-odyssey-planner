@@ -37,7 +37,7 @@ The share link's job is: a helper sees everything the sharer has and can rebuild
 
 ### Short links (Worker + D1)
 - D1 database `isee-share`, table `links(code TEXT PRIMARY KEY, payload TEXT NOT NULL, created_at, expires_at)`.
-- `POST /api/share` body `{ plan: "<encoded>" }`: validate (≤ 6 KB, decodes to a v1/v2 compact plan), code = first 8
+- `POST /api/share` body `{ plan: "<encoded>" }`: validate (≤ 10 KB, decodes to a v1/v2 compact plan), code = first 8
   base62 chars of SHA-256(payload); upsert, setting `expires_at = now + 365 days` (re-copying the same plan refreshes it).
   Returns `{ code }`. Daily cap on new rows (default 20,000, env `SHARE_DAILY_CAP`) → 503 `busy`.
 - `GET /s/<code>` (Worker runs first for `/s/*`): found and not expired → 302 to `/#plan=<payload>`;

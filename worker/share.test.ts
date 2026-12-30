@@ -41,12 +41,24 @@ describe('handleCreate', () => {
     ['no plan', { x: 1 }],
     ['not a plan', { plan: 'hello' }],
     ['unknown version', { plan: LZString.compressToEncodedURIComponent(JSON.stringify({ v: 9, p: 'p1' })) }],
-    ['too big', { plan: plan + 'A'.repeat(7000) }],
+    ['too big', { plan: plan + 'A'.repeat(11_000) }],
   ])('refuses %s and stores nothing', async (_, body) => {
     const { store, rows } = memStore()
     const res = await handleCreate(post(body), store, () => 0, 100)
     expect(res.status).toBe(400)
     expect(rows.size).toBe(0)
+  })
+
+  it('stores a full plan with long notes in Chinese', async () => {
+    let seed = 1
+    const note = (n: number) => Array.from({ length: n }, () => String.fromCharCode(0x4e00 + (seed = (seed * 48271) % 2147483647) % 1200)).join('')
+    const big = LZString.compressToEncodedURIComponent(JSON.stringify({
+      v: 3, p: 'p1', d: '4', r: [], f: null, st: {}, rt: {}, tno: Array.from({ length: 6 }, () => note(200)),
+      n: Object.fromEntries(Array.from({ length: 13 }, (_, s) => [s, note(60)])), o: { 0: Array.from({ length: 101 }, (_, i) => 1001 + i * 13).join('.') },
+    }))
+    expect(big.length).toBeGreaterThan(6 * 1024)
+    const { store } = memStore()
+    expect((await handleCreate(post({ plan: big }), store, () => 0, 100)).status).toBe(200)
   })
 
   it('is busy once the daily cap of new links is reached', async () => {

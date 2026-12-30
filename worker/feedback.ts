@@ -8,7 +8,7 @@ export interface Deps {
   log: (s: string) => void
 }
 
-const BODY_MAX = 10 * 1024
+const BODY_MAX = 15 * 1024
 const DEFAULT_CAP = 20
 /** Past this many held messages in a day it's a flood: refuse, so the free KV write quota survives. */
 const HELD_MAX = 200

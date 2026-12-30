@@ -56,7 +56,7 @@ describe('handleFeedback', () => {
     const s = setup()
     expect(await json(await s.send(null, '{not json'))).toEqual({ status: 400, body: { ok: false, error: 'invalid' } })
     expect((await s.send({ ...good, message: 'x'.repeat(2001) })).status).toBe(400)
-    expect(await json(await s.send(null, 'x'.repeat(10241)))).toEqual({ status: 413, body: { ok: false, error: 'invalid' } })
+    expect(await json(await s.send(null, 'x'.repeat(15 * 1024 + 1)))).toEqual({ status: 413, body: { ok: false, error: 'invalid' } })
   })
 
   it('is paused when not enabled or the cap is 0', async () => {

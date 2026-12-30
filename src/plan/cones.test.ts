@@ -70,11 +70,11 @@ test('a plan link without light cones opens as before', () => {
   expect(d.cones).toEqual({})
   expect('cones' in d.plan).toBe(false)
 })
-test('a full roster with light cones still fits a short link (6 KB)', () => {
+test('a full roster with light cones still fits a short link (10 KB)', () => {
   const ids = Array.from({ length: 24 }, (_, i) => String(1001 + i * 13))
   const owned = Object.fromEntries(Array.from({ length: 90 }, (_, i) => [String(1001 + i * 13), i % 7]))
   const cones = Object.fromEntries(ids.map((id, i) => [id, { id: String(23000 + i * 7), s: (i % 5) + 1 }]))
-  const p = fxPlan({ roster: ids, teamNotes: Array(6).fill('n0te '.repeat(20)) })
+  const p = fxPlan({ roster: ids, teamNotes: Array(6).fill('n0te '.repeat(40)) })
   expect(encodePlan(p, owned, cones).length).toBeLessThan(5000)
 })
 test('a characters link carries your light cones, of ticked characters only; an old link says nothing about them', () => {

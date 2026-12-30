@@ -43,7 +43,7 @@ export interface Plan {
 
 export const NOTE_MAX = 60
 /** Team notes get more room than stage notes (a team's plan often needs a sentence). */
-export const TEAM_NOTE_MAX = 100
+export const TEAM_NOTE_MAX = 200
 export const TEAM_NAME_MAX = 20
 
 export const teamName = (plan: Plan, team: number): string => plan.teamNames?.[team] || `Team ${team + 1}`

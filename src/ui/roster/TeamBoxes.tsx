@@ -48,7 +48,7 @@ interface Props {
 }
 
 const LONG_NOTE = 60
-const COUNT_FROM = 80
+const COUNT_FROM = 160
 
 /** The team's note, beside the portraits. Grows to fit its text (never an inner scrollbar); Enter adds no new line. */
 function TeamNote({ team, value, onChange }: { team: number; value: string; onChange: (team: number, text: string) => void }) {
@@ -67,7 +67,7 @@ function TeamNote({ team, value, onChange }: { team: number; value: string; onCh
     document.fonts?.ready.then(fit)
     return () => window.removeEventListener('resize', fit)
   }, [value])
-  // Past 60 characters the text gets a little smaller so a long note stays short; from 80 a counter shows why typing stops at 100.
+  // Past 60 characters the text gets a little smaller so a long note stays short; from 160 a counter shows why typing stops at 200.
   return (
     <div className="team-note-wrap">
       <textarea ref={ref} className={`team-note${value.length > LONG_NOTE ? ' long' : ''}`} rows={1} maxLength={TEAM_NOTE_MAX} placeholder="add a team note…"

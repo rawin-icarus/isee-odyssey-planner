@@ -13,7 +13,7 @@ export interface FeedbackPayload {
 
 export const MESSAGE_MAX = 2000
 export const DISCORD_MAX = 64
-export const PLAN_URL_MAX = 4000
+export const PLAN_URL_MAX = 10_000
 
 export const TYPE_LABEL: Record<FeedbackType, string> = { bug: 'Bug', idea: 'Idea', other: 'Other' }
 
