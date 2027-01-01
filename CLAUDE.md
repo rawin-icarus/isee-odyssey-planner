@@ -26,6 +26,7 @@ Run the `verify` skill (`.claude/skills/verify/`) before calling a change done o
 - Period data lives in JSON files the user edits each period. The user supplied the period 1 data (see design doc §6).
 
 ## Layout rules (the user's, 2026-12-17)
+- When you change how a character, enemy or team looks or behaves, check every place it appears (Roster, Stages, Overview, My Characters, shared images and links, phone). Say which ones you left out. (Added 02/01/2027: the user had to ask for the missing pages several times.)
 - Never a scrolling box inside a scrolling page.
 - Pick from the left, place on the right, on every page (Roster and Stages). Roster's default Stacked view (teams on top) is the approved exception.
 - How-to tips go in the ⓘ hover/tap tooltip, not inline (a long inline tip looked ugly and pushed the page down).
