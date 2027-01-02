@@ -45,6 +45,8 @@ export interface TabProps {
   cones?: ConeMap
   onCone?: (charId: string, cone: Cone | null) => void
   onEidolon?: (charId: string, eidolon: number | null) => void
+  /** Custom only: opens the Trial, Fortune and Fairwind window. */
+  onSpecials?: () => void
   /** Custom only: the period's own stages. Given = enemies can be changed. */
   ownStages?: Stage[]
   onNext?: () => void
@@ -52,7 +54,7 @@ export interface TabProps {
   onMyCharacters?: () => void
 }
 
-export default function RosterTab({ period, catalog, allCharacters, plan, dispatch, owned, ownedIds, cones = {}, onCone = () => {}, onEidolon, ownStages, onNext, onMyCharacters }: TabProps) {
+export default function RosterTab({ period, catalog, allCharacters, plan, dispatch, owned, ownedIds, cones = {}, onCone = () => {}, onEidolon, onSpecials, ownStages, onNext, onMyCharacters }: TabProps) {
   const toast = useToast()
   const [filter, setFilter] = useState(noFilter)
   const [picking, setPicking] = useState(false)
@@ -122,9 +124,13 @@ export default function RosterTab({ period, catalog, allCharacters, plan, dispat
     dispatch({ type: 'setExtras', on })
   }
 
+  // Which copy of a trial character is in the roster: the trial version, or your own.
+  const isTrialCopy = (id: string) => period.trials.includes(id)
+  // Everyone can plan with an upcoming character, but nobody owns one yet.
+  const ownsTrial = (id: string) => isTrialCopy(id) && ownedIds.has(id) && !catalog.get(id)?.preview
   const trials = period.trials.map(id => catalog.get(id)).filter((c): c is Character => !!c)
-  // Preview characters (before their patch) get their own Upcoming row, always shown like the trials.
-  const upcoming = allCharacters.filter(c => c.preview).sort((a, b) => a.preview!.localeCompare(b.preview!, undefined, { numeric: true }))
+  // Preview characters (before their patch) get their own Upcoming row, always shown like the trials. In Custom one can be a Trial: then only there.
+  const upcoming = allCharacters.filter(c => c.preview && !isTrialCopy(c.id)).sort((a, b) => a.preview!.localeCompare(b.preview!, undefined, { numeric: true }))
   // Trailblazer and March 7th: one card for every path. It shows the placed one, else the path picked in its menu
   // (unless it is banned and "Hide banned" is on), else the one you imported (if not banned), else the first path that isn't banned.
   // Before placing, a filter picks among the paths that match it.
@@ -179,8 +185,6 @@ export default function RosterTab({ period, catalog, allCharacters, plan, dispat
     const next = [...order.filter(sameKind), ...order.filter(t => !sameKind(t))].find(t => plan.teams[t].includes(null))
     setSelTeam(next ?? null)
   }
-  // Which copy of a trial character is in the roster: the trial version, or your own.
-  const isTrialCopy = (id: string) => period.trials.includes(id)
   const inAs = (id: string, asOwn: boolean) => plan.roster.includes(id) && (!isTrialCopy(id) || asOwn === !!plan.ownTrials?.includes(id))
   const toggle = (id: string, asOwn = false) => {
     if (inAs(id, asOwn) || plan.friend === id) { remove(id); return }
@@ -193,7 +197,6 @@ export default function RosterTab({ period, catalog, allCharacters, plan, dispat
     afterAdd()
     return true
   }
-  const ownsTrial = (id: string) => isTrialCopy(id) && ownedIds.has(id)
   // A trial character you own joins as your own copy: say so, and where the trial version is.
   const tellOwn = (id: string) => toast(`Added your own ${catalog.get(id)?.name ?? id}. Tap the light cone to use the trial.`)
   const tapTrial = (id: string) => {
@@ -287,7 +290,9 @@ export default function RosterTab({ period, catalog, allCharacters, plan, dispat
       <div className="roster-top">
         <section>
           <h3 className="sec-title">Trial characters</h3>
-          <div className="tile-row">{trials.map(c => draggable(c, tile(c, () => tapTrial(c.id), plan.roster.includes(c.id), ownedIds.has(c.id) ? 'trial' : undefined), ownedIds.has(c.id), gridDragId(c.id)))}</div>
+          <div className="tile-row">{trials.map(c => draggable(c, tile(c, () => tapTrial(c.id), plan.roster.includes(c.id), ownsTrial(c.id) ? 'trial' : undefined), ownsTrial(c.id), gridDragId(c.id)))}
+            {onSpecials && <button type="button" className="btn" aria-label="Change Trial, Fortune and Fairwind characters" onClick={onSpecials}>Change</button>}
+          </div>
         </section>
         {upcoming.length > 0 && (
           <section>

@@ -11,6 +11,7 @@ import MyCharacters from './MyCharacters'
 import OverviewTab from './OverviewTab'
 import RosterTab, { type TabProps } from './RosterTab'
 import SharedBanner from './SharedBanner'
+import SpecialsDialog from './SpecialsDialog'
 import StagesTab from './stages/StagesTab'
 import { ToastProvider } from './Toast'
 import { clearHash, usePlanner } from './usePlanner'
@@ -42,6 +43,7 @@ function Planner() {
   const closeOffer = useCallback(() => { setCharsRead({ status: 'none' }); clearHash() }, [])
   const [myChars, setMyChars] = useState(planner.myOwned === null && planner.viewing === 'own')
   const [feedback, setFeedback] = useState(false)
+  const [specials, setSpecials] = useState(false)
   // News is for players who were here before. On a first visit everything is new, so it counts as seen.
   const [firstVisit] = useState(planner.myOwned === null && planner.ownPlan.roster.length === 0)
   const [news, setNews] = useState(!firstVisit && planner.viewing === 'own' && !loadNewsSeen(NEWS_ID))
@@ -53,12 +55,13 @@ function Planner() {
     period: planner.period, catalog: planner.catalog, allCharacters,
     plan: planner.plan, dispatch: planner.dispatch, owned: planner.owned ?? {}, ownedIds: planner.ownedIds,
     cones: planner.cones, onCone: planner.setCone, onEidolon: planner.setEidolon,
+    onSpecials: planner.plan.bans && (() => setSpecials(true)),
     ownStages: planner.plan.bans && layoutOf(planner.plan, planner.basePeriod).stages,
   }
   return (
     <div className="app">
       <Header planner={planner} tab={tab} onTab={setTab} onMyCharacters={() => setMyChars(true)}
-        newBadge={!menuSeen} onPeriodMenu={onPeriodMenu} />
+        newBadge={!menuSeen} onPeriodMenu={onPeriodMenu} onSpecials={() => setSpecials(true)} />
       {planner.viewing === 'shared' && (
         <SharedBanner periodName={planner.period.name} theirBox={planner.sharedHasBox} ownHasRoster={planner.saveReplaces}
           onSave={planner.saveShared} onLeave={planner.leaveShared} />
@@ -75,6 +78,7 @@ function Planner() {
         <FeedbackDialog onClose={() => setFeedback(false)}
           planUrl={planner.plan.roster.length ? currentPlanLink(planner.plan, planner.owned, planner.cones) : null} />
       )}
+      {specials && <SpecialsDialog period={planner.period} catalog={catalog} ownedIds={planner.ownedIds} dispatch={planner.dispatch} onClose={() => setSpecials(false)} />}
       {offer && (
         <CharsDialog owned={planner.myOwned} incoming={offer.owned} cones={planner.myCones} incomingCones={offer.cones} unknown={offer.unknownIds.length} onCancel={closeOffer}
           onSave={(next, cones) => { planner.setOwned(next, cones); setMyChars(false); closeOffer(); toast('Characters saved.') }} />

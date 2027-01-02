@@ -10,6 +10,8 @@ interface Props {
   /** The real period, for "Reset to … bans" and "Copy from …". */
   base: Period
   onChange: (bans: Bans) => void
+  /** Opens the Trial, Fortune and Fairwind window. */
+  onSpecials: () => void
   /** Left out when no enemy was changed. */
   onResetEnemies?: () => void
   /** Left out while viewing a shared plan. */
@@ -22,7 +24,7 @@ interface Props {
 const toggle = <T,>(list: T[], x: T): T[] => (list.includes(x) ? [] : [x])
 
 /** The ban badges as a button, and the pop-up for the Custom mode. It sits in the header, so page scrolling never closes it. */
-export default function BanEditor({ children, bans, base, onChange, onResetEnemies, onCopy, startOpen = false }: Props) {
+export default function BanEditor({ children, bans, base, onChange, onSpecials, onResetEnemies, onCopy, startOpen = false }: Props) {
   const [open, setOpen] = useState(startOpen)
   const btn = useRef<HTMLButtonElement>(null)
   const box = useRef<HTMLDivElement>(null)
@@ -39,7 +41,7 @@ export default function BanEditor({ children, bans, base, onChange, onResetEnemi
   // Same rule as the filters: a path shows up once a released character has it (or it is already banned).
   const paths = PATHS.filter(p => bans.paths.includes(p) || allCharacters.some(c => c.path === p && !c.preview))
   const copy = () => {
-    if (window.confirm(`Replace your custom teams, stages and notes with the ones from ${base.name}? Your custom bans and enemies stay.`)) onCopy?.()
+    if (window.confirm(`Replace your custom teams, stages and notes with the ones from ${base.name}? Your custom bans, enemies and Trial, Fortune and Fairwind characters stay.`)) onCopy?.()
   }
   const resetEnemies = () => { if (window.confirm(`Put back the enemies from ${base.name} on every stage?`)) onResetEnemies?.() }
   const chip = (name: string, icon: string, banned: boolean, onClick: () => void) => (
@@ -64,6 +66,11 @@ export default function BanEditor({ children, bans, base, onChange, onResetEnemi
           <div className="ban-toggles">
             {paths.map(p => chip(p, `/icons/paths/${p}.png`, bans.paths.includes(p),
               () => onChange({ ...bans, paths: toggle(bans.paths, p) })))}
+          </div>
+          <div className="ban-group">Characters</div>
+          <div className="ban-toggles">
+            {/* Focus first: the window gives it back to whoever had it, and this button is gone by then. */}
+            <button type="button" className="btn small" onClick={() => { setOpen(false); btn.current?.focus(); onSpecials() }}>Change Trial, Fortune and Fairwind</button>
           </div>
           <p className="ban-note">Trial and Fairwind characters ignore bans. You can still add banned characters, in case they become one; they stay marked with “!”.</p>
           <div className="ban-actions">

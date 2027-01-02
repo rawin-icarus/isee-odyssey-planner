@@ -9,9 +9,11 @@ export type TabId = 'roster' | 'stages' | 'overview'
 
 interface Props { planner: Planner; tab: TabId; onTab: (t: TabId) => void; onMyCharacters: () => void
   /** NEW badge by the period dropdown; onPeriodMenu fires when the dropdown is used. */
-  newBadge: boolean; onPeriodMenu: () => void }
+  newBadge: boolean; onPeriodMenu: () => void
+  /** Opens the Trial, Fortune and Fairwind window (Custom only). */
+  onSpecials: () => void }
 
-export default function Header({ planner, tab, onTab, onMyCharacters, newBadge, onPeriodMenu }: Props) {
+export default function Header({ planner, tab, onTab, onMyCharacters, newBadge, onPeriodMenu, onSpecials }: Props) {
   const { period, basePeriod, periods, plan, dispatch, setPeriodId } = planner
   const max = shownMax(plan, period)
   // Choosing Custom opens its pop-up; arriving by a shared link doesn't.
@@ -52,10 +54,10 @@ export default function Header({ planner, tab, onTab, onMyCharacters, newBadge, 
         </span>
         <span className={`status ${period.status}`}>{period.status.toUpperCase()}</span>
         {period.status === 'preview' && <Tip id="preview-tip" label="What preview means">Preview: enemies and rules may change before 5.0.</Tip>}
-        {plan.bans && <Tip id="custom-tip" label="What you can change">Click the bans here to change them, and click any enemy on Roster or Stages to choose another one.</Tip>}
+        {plan.bans && <Tip id="custom-tip" label="What you can change">Click the bans here to change them, or to choose the Trial, Fortune and Fairwind characters. Click any enemy on Roster or Stages to choose another one.</Tip>}
         <span className="banned-label">Banned:</span>
         {plan.bans
-          ? <BanEditor startOpen={choseCustom} bans={plan.bans} base={basePeriod} onChange={bans => dispatch({ type: 'setBans', bans })}
+          ? <BanEditor startOpen={choseCustom} onSpecials={onSpecials} bans={plan.bans} base={basePeriod} onChange={bans => dispatch({ type: 'setBans', bans })}
               onResetEnemies={plan.enemies && (() => dispatch({ type: 'resetEnemies' }))}
               onCopy={planner.viewing === 'own' ? planner.copyFromBase : undefined}>{badges}</BanEditor>
           : <span className="bans">{badges}</span>}
