@@ -4,6 +4,7 @@ import { gameDay, periods as defaultPeriods, pickDefaultPeriod } from '../data/p
 import type { Catalog, Period } from '../data/types'
 import { planReducer, type Plan, type PlanAction } from '../plan/plan'
 import { CUSTOM_ID, bansOf, withBans } from '../plan/bans'
+import { SPECIAL_KINDS } from '../plan/specials'
 import { renameCones, withCone, type Cone, type ConeMap } from '../plan/cones'
 import { ALIASES, aliasesFor, migrateAliases, type Aliases } from '../plan/aliases'
 import { readShareHash } from '../plan/share'
@@ -87,8 +88,8 @@ export function usePlanner(periods: Period[] = defaultPeriods, catalog: Catalog 
   // Preview characters are added here, never stored: everyone can plan with them until their patch.
   const owned$ = useMemo(() => withAllPaths(withPreview(ownedSet(box), catalog), catalog), [box, catalog])
   const plan = shared ?? ownPlan
-  // A custom plan brings its own bans and enemies: everything below reads them from the period as usual.
-  const period = useMemo(() => withBans(basePeriod, plan.bans, plan.enemies), [basePeriod, plan.bans, plan.enemies])
+  // A custom plan brings its own bans, enemies and Trial, Fortune and Fairwind lists: everything below reads them from the period as usual.
+  const period = useMemo(() => withBans(basePeriod, plan.bans, plan.enemies, plan.specials), [basePeriod, plan.bans, plan.enemies, plan.specials])
   const reducer = useMemo(() => planReducer({ period, catalog, owned: owned$ }), [period, catalog, owned$])
 
   const dispatch = useCallback((a: PlanAction) => {
@@ -114,11 +115,13 @@ export function usePlanner(periods: Period[] = defaultPeriods, catalog: Catalog 
     setOwnPlan(m.plan)
   }, [periods, basePeriod, owned, catalog, aliases])
 
-  /** Custom only: takes the real plan's teams, stages and notes again and keeps the custom bans and enemies. */
+  /** Custom only: takes the real plan's teams, stages and notes again and keeps the custom bans, enemies and lists. */
   const copyFromBase = useCallback(() => {
     if (shared || !ownPlan.bans) return
     dispatch({ type: 'replace', plan: { ...loadOwnPlan(basePeriod, owned, catalog, aliases).plan, bans: ownPlan.bans, ...(ownPlan.enemies ? { enemies: ownPlan.enemies } : {}) } })
-  }, [shared, ownPlan.bans, ownPlan.enemies, dispatch, basePeriod, owned, catalog, aliases])
+    // Set again one by one, so your characters in the copied teams who are Trials here stay your own copies.
+    for (const kind of SPECIAL_KINDS) if (ownPlan.specials?.[kind]) dispatch({ type: 'setSpecials', kind, ids: ownPlan.specials[kind] })
+  }, [shared, ownPlan.bans, ownPlan.enemies, ownPlan.specials, dispatch, basePeriod, owned, catalog, aliases])
 
   /** `cones`: also replaces your light cones (an import or a characters link). */
   const setOwned = useCallback((o: OwnedMap, cones?: ConeMap) => {
@@ -153,7 +156,7 @@ export function usePlanner(periods: Period[] = defaultPeriods, catalog: Catalog 
   // A shared custom plan replaces your custom plan, never the real one: ask about the right one.
   const saveReplaces = useMemo(() => {
     const own = shared && (shared.bans ? loadCustomPlan(basePeriod) : ownPlan)
-    return !!own && (own.roster.length > 0 || !!own.enemies)
+    return !!own && (own.roster.length > 0 || !!own.enemies || !!own.specials)
   }, [shared, basePeriod, ownPlan])
 
   const problems = useMemo(
@@ -161,7 +164,7 @@ export function usePlanner(periods: Period[] = defaultPeriods, catalog: Catalog 
     [plan, period, catalog, owned$])
 
   return {
-    /** The period the plan is checked against: the real one, or with custom bans and enemies swapped in. */
+    /** The period the plan is checked against: the real one, or with the custom bans, enemies and lists swapped in. */
     period, basePeriod, periods, setPeriodId, copyFromBase, catalog,
     /** The box the plan is checked against: the sharer's while viewing their link, else yours. */
     owned: box, ownedIds: owned$,

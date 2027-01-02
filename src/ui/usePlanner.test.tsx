@@ -109,6 +109,34 @@ describe('custom bans', () => {
     location.hash = `#plan=${encodePlan({ ...emptyPlan(p1), bans: fire }, null)}`
     expect(start().current.saveReplaces).toBe(true)
   })
+  test('the custom period follows the Trial, Fortune and Fairwind lists; the real one never does', () => {
+    const r = start()
+    act(() => r.current.setPeriodId(CUSTOM_ID))
+    act(() => r.current.dispatch({ type: 'setSpecials', kind: 'trials', ids: ['1005'] }))
+    expect(r.current.period).toMatchObject({ trials: ['1005'], fortune: p1.fortune, fairwind: p1.fairwind })
+    expect(r.current.plan.ownTrials).toEqual(['1005'])
+    act(() => r.current.setPeriodId('p1'))
+    expect(r.current.period).toBe(p1)
+    act(() => r.current.setPeriodId(CUSTOM_ID))
+    expect(r.current.period.trials).toEqual(['1005'])
+  })
+
+  test('copyFromBase keeps the lists, and your own characters stay your own copies', () => {
+    put(CUSTOM, { ...raw([], fire), specials: { trials: ['1005'], fairwind: [] } })
+    const r = start()
+    act(() => r.current.setPeriodId(CUSTOM_ID))
+    act(() => r.current.copyFromBase())
+    const want = { roster: ['1005', '1310'], specials: { trials: ['1005'], fairwind: [] }, ownTrials: ['1005'] }
+    expect(r.current.plan).toMatchObject(want)
+    expect(JSON.parse(localStorage.getItem(CUSTOM)!)).toMatchObject(want)
+  })
+
+  test('saving a shared custom plan warns when it would replace lists you set up', () => {
+    put(CUSTOM, { ...raw([], fire), specials: { fortune: [] } })
+    location.hash = `#plan=${encodePlan({ ...emptyPlan(p1), bans: fire }, null)}`
+    expect(start().current.saveReplaces).toBe(true)
+  })
+
   test('a shared custom link opens in Custom and saves only to the custom plan', () => {
     const before = localStorage.getItem(REAL)
     location.hash = `#plan=${encodePlan({ ...emptyPlan(p1), bans: fire }, null)}`
