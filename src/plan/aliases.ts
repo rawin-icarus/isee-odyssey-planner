@@ -24,11 +24,11 @@ export function aliasesFor(owned: OwnedMap | null, catalog: Catalog, aliases: Al
 /**
  * Swaps temporary ids for real ones in a plan and its owned list. A swapped character that is in a
  * team as your own pick is added to owned (Eidolon unknown): you planned with them, so you keep them.
- * The friend pick is borrowed, so it is never added. Returns the inputs untouched when nothing matched.
+ * The friend pick and a trial version are borrowed, so they are never added. Returns the inputs untouched when nothing matched.
  */
 export function migrateAliases(plan: Plan, owned: OwnedMap | null, aliases: Record<string, string>):
   { plan: Plan; owned: OwnedMap | null; changed: boolean } {
-  const inPlan = [...plan.teams.flat(), plan.friend, ...(plan.ownTrials ?? [])].some(id => id && id in aliases)
+  const inPlan = [...plan.teams.flat(), plan.friend, ...(plan.ownTrials ?? []), ...Object.values(plan.specials ?? {}).flat()].some(id => id && id in aliases)
   const inOwned = Object.keys(owned ?? {}).some(id => id in aliases)
   if (!inPlan && !inOwned) return { plan, owned, changed: false }
 
@@ -40,12 +40,13 @@ export function migrateAliases(plan: Plan, owned: OwnedMap | null, aliases: Reco
     const real = aliases[id]
     if (present.has(real)) return null
     present.add(real)
-    swapped.push(real)
+    if (!plan.specials?.trials?.includes(id) || plan.ownTrials?.includes(id)) swapped.push(real)
     return real
   }))
   const friend = plan.friend ? swap(plan.friend) : null
   const ownTrials = plan.ownTrials?.map(swap)
-  const next: Plan = { ...plan, teams, friend, roster: rosterFromTeams(teams, friend), ...(ownTrials ? { ownTrials } : {}), ...(plan.cones ? { cones: renameCones(plan.cones, aliases) } : {}), stageSwaps: renameInSwaps(plan.stageSwaps, swap) }
+  const specials = plan.specials && Object.fromEntries(Object.entries(plan.specials).map(([kind, ids]) => [kind, [...new Set(ids.map(swap))]]))
+  const next: Plan = { ...plan, teams, friend, roster: rosterFromTeams(teams, friend), ...(ownTrials ? { ownTrials } : {}), ...(specials ? { specials } : {}), ...(plan.cones ? { cones: renameCones(plan.cones, aliases) } : {}), stageSwaps: renameInSwaps(plan.stageSwaps, swap) }
 
   let box: OwnedMap | null = owned && Object.fromEntries(Object.entries(owned).map(([id, e]) => [swap(id), e]))
   for (const id of swapped) {

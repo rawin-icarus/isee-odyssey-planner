@@ -1,5 +1,6 @@
 import { ELEMENTS, PATHS, type Element, type Path, type Period } from '../data/types'
 import { toEnemy, type CustomEnemies } from './enemies'
+import type { Specials } from './specials'
 
 /** A player's own bans: at most one element and one path, like the real periods. A plan that has these is a custom plan, even when both lists are empty. */
 export interface Bans { elements: Element[]; paths: Path[] }
@@ -17,10 +18,10 @@ export function readBans(raw: unknown): Bans | undefined {
 
 export const bansOf = (period: Period): Bans => ({ elements: period.bannedElements, paths: period.bannedPaths })
 
-/** The period with a custom plan's bans and enemies swapped in. The stages themselves, trials and Fairwind stay the period's own. */
-export function withBans(period: Period, bans?: Bans, enemies?: CustomEnemies): Period {
+/** The period with a custom plan's bans, enemies and Trial, Fortune and Fairwind lists swapped in. The stages themselves stay the period's own. */
+export function withBans(period: Period, bans?: Bans, enemies?: CustomEnemies, specials?: Specials): Period {
   if (!bans) return period
-  const custom: Period = { ...period, name: 'Custom', status: 'custom', bannedElements: bans.elements, bannedPaths: bans.paths }
+  const custom: Period = { ...period, ...specials, base: period, name: 'Custom', status: 'custom', bannedElements: bans.elements, bannedPaths: bans.paths }
   if (!enemies) return custom
   return {
     ...custom, enemyStatsUnconfirmed: true,

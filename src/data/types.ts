@@ -61,6 +61,8 @@ export interface Period {
   rules: PeriodRules
   /** Enemy weaknesses/resistances are the enemies' usual ones, not yet checked in this mode. The card says so. */
   enemyStatsUnconfirmed?: boolean
+  /** The real period behind a custom one. Only set by withBans, never in a data file. */
+  base?: Period
   difficulties: Record<string, DifficultyLayout>
 }
 export type Catalog = Map<string, Character>

@@ -6,6 +6,7 @@ import { canPlace } from '../rules/eligibility'
 import { multiPathName, pathsOf } from '../data/multiPath'
 import { readBans, type Bans } from './bans'
 import { readEnemies, type CustomEnemies, type CustomEnemy } from './enemies'
+import { readSpecials, type SpecialKind, type Specials } from './specials'
 import { pickCones, readCones, withCone, type Cone, type ConeMap } from './cones'
 import { applySwaps, cleanSwaps, readSwaps, renameInSwaps, setPlace, type StageSwap, type StageSwaps } from './swaps'
 import type { SlotRef } from '../rules/stages'
@@ -39,6 +40,8 @@ export interface Plan {
   bans?: Bans
   /** The player's own enemies on single stages. Only on the custom plan, and only when there are any. */
   enemies?: CustomEnemies
+  /** The player's own Trial, Fortune and Fairwind lists. Only on the custom plan, and only the ones they changed. */
+  specials?: Specials
 }
 
 export const NOTE_MAX = 60
@@ -49,6 +52,8 @@ export const TEAM_NAME_MAX = 20
 export const teamName = (plan: Plan, team: number): string => plan.teamNames?.[team] || `Team ${team + 1}`
 /** The team's name, or 'Extras' for the boxes after the teams. */
 export const boxName = (plan: Plan, period: Period, team: number): string => (team < teamsIn(plan, period) ? teamName(plan, team) : 'Extras')
+/** The plan's Trial characters. Also right when `period` is the real one, or was made before the plan's lists changed. */
+export const trialsOf = (plan: Plan, period: Period): string[] => plan.specials?.trials ?? (period.base ?? period).trials
 export const teamNote = (plan: Plan, team: number): string => plan.teamNotes?.[team] ?? ''
 
 /**
@@ -167,8 +172,9 @@ export function normalizePlan(raw: unknown, period: Period): Plan | null {
   const teamNotes = Array.isArray(raw.teamNotes) ? cleanNotes(raw.teamNotes.slice(0, shape.count)) : undefined
   const bans = readBans(raw.bans)
   const enemies = bans && readEnemies(raw.enemies, period.difficulties[difficulty].stages)
+  const specials = bans && readSpecials(raw.specials, period)
   const stageSwaps = readSwaps(raw.stageSwaps)
-  const plan: Plan = { ...base, roster: rosterFromTeams(teams, friend), friend, teams, stageTeams, ...(stageSwaps ? { stageSwaps } : {}), ...(bans ? { bans } : {}), ...(enemies ? { enemies } : {}), ...(friendE !== null ? { friendE } : {}), ...(teamNames ? { teamNames } : {}), ...(teamNotes ? { teamNotes } : {}), cones: readCones(raw.cones) }
+  const plan: Plan = { ...base, roster: rosterFromTeams(teams, friend), friend, teams, stageTeams, ...(stageSwaps ? { stageSwaps } : {}), ...(bans ? { bans } : {}), ...(enemies ? { enemies } : {}), ...(specials ? { specials } : {}), ...(friendE !== null ? { friendE } : {}), ...(teamNames ? { teamNames } : {}), ...(teamNotes ? { teamNotes } : {}), cones: readCones(raw.cones) }
   return settleStages(withCopies(plan, period, Array.isArray(raw.ownTrials) ? raw.ownTrials.filter((x): x is string => typeof x === 'string') : []))
 }
 
@@ -199,6 +205,8 @@ export type PlanAction =
   | { type: 'setBans'; bans: Bans }
   | { type: 'setEnemy'; stageId: string; enemy: CustomEnemy | null }
   | { type: 'resetEnemies' }
+  /** null = back to the real period's list. */
+  | { type: 'setSpecials'; kind: SpecialKind; ids: string[] | null }
   | { type: 'replace'; plan: Plan }
 
 export interface PlanCtx { period: Period; catalog: Catalog; owned: Set<string> }
@@ -256,7 +264,8 @@ export function planReducer(ctx: PlanCtx) {
  */
 function withCopies(plan: Plan, period: Period, ownIds: string[]): Plan {
   const { ownTrials: _old, cones: oldCones, ...rest } = plan
-  const trialIn = (id: string) => period.trials.includes(id) && plan.roster.includes(id)
+  const trials = trialsOf(plan, period)
+  const trialIn = (id: string) => trials.includes(id) && plan.roster.includes(id)
   const ownTrials = [...new Set(ownIds)].filter(trialIn)
   const cones = pickCones(oldCones ?? {}, id => id === plan.friend || trialIn(id))
   return { ...rest, ...(ownTrials.length ? { ownTrials } : {}), ...(Object.keys(cones).length ? { cones } : {}) }
@@ -446,6 +455,16 @@ function reduceInner(ctx: PlanCtx) {
         const { enemies: old, ...rest } = plan
         const enemies = action.type === 'setEnemy' && readEnemies({ ...old, [action.stageId]: action.enemy }, layoutOf(plan, period).stages)
         return enemies ? { ...rest, enemies } : rest
+      }
+      case 'setSpecials': {
+        if (!plan.bans) return plan
+        const { specials: old, ...rest } = plan
+        const specials = readSpecials({ ...old, [action.kind]: action.ids }, period.base ?? period)
+        const next: Plan = specials ? { ...rest, specials } : rest
+        // Someone you own who becomes a Trial stays your own copy.
+        const before = trialsOf(plan, period)
+        const own = trialsOf(next, period).filter(id => !before.includes(id) && plan.roster.includes(id) && owned.has(id) && !catalog.get(id)?.preview)
+        return own.length ? { ...next, ownTrials: [...(plan.ownTrials ?? []), ...own] } : next
       }
       case 'replace':
         return action.plan

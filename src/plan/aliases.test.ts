@@ -51,3 +51,17 @@ test('if the real id is already in a team, the old copy is emptied', () => {
   expect(r.plan.teams.flat().filter(id => id === 'x1')).toHaveLength(1)
   expect(r.plan.teams[1][0]).toBeNull()
 })
+
+test('temporary ids in the custom Trial, Fortune and Fairwind lists are swapped, without repeats', () => {
+  const plan = planWith([], { bans: { elements: [], paths: [] }, specials: { trials: ['pre-x'], fortune: ['x1', 'pre-x', 'kafka'] } })
+  const r = migrateAliases(plan, {}, A)
+  expect(r.changed).toBe(true)
+  expect(r.plan.specials).toEqual({ trials: ['x1'], fortune: ['x1', 'kafka'] })
+  expect(r.owned).toEqual({})
+})
+
+test('a trial version in a team is borrowed, so it is not added to owned; your own copy is', () => {
+  const extra = { bans: { elements: [], paths: [] }, specials: { trials: ['pre-x'] } }
+  expect(migrateAliases(planWith([['pre-x']], extra), {}, A).owned).toEqual({})
+  expect(migrateAliases(planWith([['pre-x']], { ...extra, ownTrials: ['pre-x'] }), {}, A).owned).toEqual({ x1: null })
+})

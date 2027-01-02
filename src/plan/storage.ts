@@ -54,7 +54,7 @@ export const saveCones = (c: ConeMap) => write(CONES_KEY, c)
 export const ownedSet = (o: OwnedMap | null) => new Set(Object.keys(o ?? {}))
 
 export function loadPlan(period: Period): Plan {
-  const { bans: _bans, enemies: _enemies, ...plan } = normalizePlan(read(planKey(period.id)), period) ?? emptyPlan(period)
+  const { bans: _bans, enemies: _enemies, specials: _specials, ...plan } = normalizePlan(read(planKey(period.id)), period) ?? emptyPlan(period)
   return plan
 }
 /** The saved Custom plan for this period, or null when there is none yet. */

@@ -3,18 +3,19 @@ import type { Period } from '../data/types'
 import { packCones, pickCones, unpackCones, type ConeMap } from './cones'
 import type { CustomEnemies } from './enemies'
 import { normalizePlan, type Plan } from './plan'
+import type { Specials } from './specials'
 import type { OwnedMap } from './storage'
 
 /**
  * v2 adds o: the sharer's box, ids joined with '.' grouped by Eidolon ('0'..'6', 'u' = unknown).
- * b: custom bans (only on custom plans). en: their custom enemies, only when there are any.
+ * b: custom bans (only on custom plans). en: their custom enemies, sp: their Trial, Fortune and Fairwind lists, only when there are any.
  * v3 replaces s (each stage's characters) with st (stage → team index, -1 = none) and adds tn (team names, only when set).
  * lc: the sharer's light cones for characters in teams; pc: the plan's own (friend and trials). Both only when there are any.
  * sw: characters traded on single stages, as [out, in, spot] ('' = nobody), only when there are any.
  */
 export interface Compact {
   v: 1 | 2 | 3; p: string; o?: Record<string, string>; d: string; r: string[]; f: string | null; fe?: number
-  s?: Record<string, string[]>; st?: Record<string, number>; sw?: Record<string, [string, string, number?][]>; tn?: string[]; tno?: string[]; lc?: Record<string, string>; pc?: Record<string, string>; ot?: string[]; b?: { e: string[]; p: string[] }; en?: CustomEnemies; rt: Record<string, string>; n: Record<string, string>
+  s?: Record<string, string[]>; st?: Record<string, number>; sw?: Record<string, [string, string, number?][]>; tn?: string[]; tno?: string[]; lc?: Record<string, string>; pc?: Record<string, string>; ot?: string[]; b?: { e: string[]; p: string[] }; en?: CustomEnemies; sp?: Specials; rt: Record<string, string>; n: Record<string, string>
 }
 
 export function packBox(owned: OwnedMap): Record<string, string> {
@@ -51,6 +52,7 @@ export function encodePlan(plan: Plan, owned: OwnedMap | null, cones: ConeMap = 
     ...(plan.cones ? { pc: packCones(plan.cones) } : {}),
     ...(plan.bans ? { b: { e: plan.bans.elements, p: plan.bans.paths } } : {}),
     ...(plan.enemies ? { en: plan.enemies } : {}),
+    ...(plan.specials ? { sp: plan.specials } : {}),
     rt: plan.route,
     ...(plan.friend && plan.friendE != null ? { fe: plan.friendE } : {}),
     n: Object.fromEntries(Object.entries(plan.notes).filter(([, t]) => t).map(([k, t]) => [k, t])),
@@ -86,6 +88,7 @@ const toRaw = (c: Compact) => ({
   ...(c.pc ? { cones: unpackCones(c.pc) } : {}),
   ...(c.b && typeof c.b === 'object' ? { bans: { elements: c.b.e, paths: c.b.p } } : {}),
   ...(c.en ? { enemies: c.en } : {}),
+  ...(c.sp ? { specials: c.sp } : {}),
   route: c.rt, notes: c.n,
 })
 
