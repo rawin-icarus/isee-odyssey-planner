@@ -129,8 +129,9 @@ p.foe-hint { margin: 12px 0 -6px; }
 .foe-tools .search, .foe-typed .search { flex: 1; width: 0; min-width: 0; }
 .specials-tabs { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-bottom: 8px; }
 .specials-tabs .tab { border: 1px solid var(--line); }
-.specials-tabs .btn { margin-left: auto; }
-.specials-about { margin: 0 0 10px; }
+.specials-about { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 42px; margin-bottom: 8px; }
+.specials-about p { margin: 0; }
+.specials-about .btn { flex: none; }
 .foe-typed { display: grid; gap: 8px; margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--line); color: var(--mute); font-size: 12px; }
 .foe-typed label, .foe-typed > div { display: flex; align-items: center; gap: 8px; }
 /* Always room for 7 rows, so the popup keeps its size while you search. */

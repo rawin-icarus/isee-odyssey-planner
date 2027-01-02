@@ -70,7 +70,7 @@ export default function BanEditor({ children, bans, base, onChange, onSpecials, 
           <div className="ban-group">Characters</div>
           <div className="ban-toggles">
             {/* Focus first: the window gives it back to whoever had it, and this button is gone by then. */}
-            <button type="button" className="btn small" onClick={() => { setOpen(false); btn.current?.focus(); onSpecials() }}>Change Trial, Fortune and Fairwind</button>
+            <button type="button" className="ban-toggle" onClick={() => { setOpen(false); btn.current?.focus(); onSpecials() }}>Change Trial, Fortune and Fairwind</button>
           </div>
           <p className="ban-note">Trial and Fairwind characters ignore bans. You can still add banned characters, in case they become one; they stay marked with “!”.</p>
           <div className="ban-actions">

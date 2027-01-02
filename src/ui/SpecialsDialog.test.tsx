@@ -93,15 +93,16 @@ test("the tab's own characters come first and stay in place while tapping", asyn
   expect(order().slice(0, 4)).toContain('Kafka')
 })
 
-test('Reset shows once the open tab changed, and only resets that tab', async () => {
+test('Reset works once the open tab changed, and only resets that tab', async () => {
   const user = await openDialog()
-  const reset = () => dialog().queryByRole('button', { name: 'Reset to Period 1' })
-  expect(reset()).toBeNull()
+  const reset = () => dialog().getByRole('button', { name: 'Reset to Period 1' })
+  expect(reset()).toBeDisabled()
   await user.click(char('Robin'))
+  expect(reset()).toBeEnabled()
   await user.click(tab('Fairwind'))
-  expect(reset()).toBeNull()
+  expect(reset()).toBeDisabled()
   await user.click(char('Boothill'))
-  await user.click(reset()!)
+  await user.click(reset())
   expect(saved().specials).toEqual({ trials: [PHAINON, SABER, LINGSHA] })
   expect(tab('Fairwind')).toHaveTextContent('Fairwind 4/4')
   expect(ROBIN).toBe('1309')

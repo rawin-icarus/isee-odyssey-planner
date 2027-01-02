@@ -12,7 +12,7 @@ There are no accounts: your characters and plans are saved in this browser. The 
 - **Extras:** an optional row of 8 more characters under the teams, for up to 32. The game hasn't confirmed this, so you can remove the row. On Stages, an extra can replace a character in a stage's team, and only that stage changes.
 - **Stages:** a route map plus stage cards. Tap a stage to choose its team, or drag a team onto it. Drag a character onto one on another stage to swap just those two. Choose the route at the stage 7 fork. A status line shows filled stages, empty slots, unused picks and rule problems.
 - **Overview:** a tier-list style summary. Copy it as an image, save it as a PNG, or copy a share link. **Copy as text** gives your teams, stages and notes as plain text, for a chat or an AI.
-- **Custom:** choose it in the period menu to set your own bans (up to one element and one path) and pick the enemy of any stage. The list only has enemies that have already run in an endgame mode, never leaked ones; for anything else, use "?" and type a name. Your Custom plan is saved apart from the real one, and you can share it the same way.
+- **Custom:** choose it in the period menu to set your own bans (up to one element and one path), pick the enemy of any stage, and choose the Trial, Fortune and Fairwind characters (as many of each as the real period has). The enemy list only has enemies that have already run in an endgame mode, never leaked ones; for anything else, use "?" and type a name. Your Custom plan is saved apart from the real one, and you can share it the same way.
 
 ## Development
 

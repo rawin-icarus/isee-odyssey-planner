@@ -22,7 +22,7 @@ The ⓘ next to PREVIEW says "Preview: enemies and rules may change before 5.0."
 
 The Extras row (8 more characters, optional) says "Optional, not confirmed". If the game confirms a roster of 32, delete that text in `src/ui/roster/TeamBoxes.tsx`.
 
-If a period ever bans more than one element or one path, also raise the limit of one each in Custom (`readBans` in `src/plan/bans.ts` and `toggle` in `src/ui/BanEditor.tsx`).
+If a period ever bans more than one element or one path, also raise the limit of one each in Custom (`readBans` in `src/plan/bans.ts` and `toggle` in `src/ui/BanEditor.tsx`). Custom's Trial, Fortune and Fairwind limits follow the period file by themselves.
 
 ## 2. Add a new character
 

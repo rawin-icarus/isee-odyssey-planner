@@ -11,7 +11,7 @@ import { useToast } from './Toast'
 import { useModal } from './useModal'
 
 const TABS: Record<SpecialKind, { name: string; about: string }> = {
-  trials: { name: 'Trial', about: 'Everyone can use these, even without owning them. They ignore bans.' },
+  trials: { name: 'Trial', about: 'Everyone can use these, and they ignore bans.' },
   fortune: { name: 'Fortune', about: 'These are buffed in this mode.' },
   fairwind: { name: 'Fairwind', about: 'These ignore bans.' },
 }
@@ -62,9 +62,11 @@ export default function SpecialsDialog({ period, catalog, ownedIds, dispatch, on
               {TABS[k].name} {idsOf(k).length}/{base[k].length}
             </button>
           ))}
-          {changed && <button type="button" className="btn small" onClick={reset}>Reset to {base.name}</button>}
         </div>
-        <p className="muted specials-about">{TABS[kind].about}</p>
+        <div className="specials-about">
+          <p className="muted">{TABS[kind].about}</p>
+          <button type="button" className="btn small" disabled={!changed} onClick={reset}>Reset to {base.name}</button>
+        </div>
         <Filters value={filter} onChange={setFilter} />
         <div className="char-grid">
           {list.map(c => {

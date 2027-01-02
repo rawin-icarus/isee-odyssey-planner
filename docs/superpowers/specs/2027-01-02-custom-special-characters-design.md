@@ -21,7 +21,7 @@ A player asked to change these three lists. Custom already lets players change b
 - **Overlap:** a character can be in more than one list, as Lingsha is in Period 1.
 - **Upcoming characters** can be picked (the user's call). One picked as a Trial shows in the Trial row only, not in Upcoming too.
 - **Trailblazer:** one card per path, in the gender the player uses.
-- **Reset:** "Reset to Period 1" in the window, for the open tab, shown only when that list was changed.
+- **Reset:** "Reset to Period 1" in the window, for the open tab, greyed until that list was changed (hiding it made the page jump on phones).
 - **Copy from Period 1** keeps the custom lists, as it keeps bans and enemies.
 
 ## Characters already in a team

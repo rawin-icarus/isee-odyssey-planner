@@ -15,6 +15,7 @@ const visit = () => render(<App />)
 test('a returning player sees the news once', async () => {
   returning()
   const first = visit()
+  expect(news()).toHaveTextContent(/tap Change next to Trial characters on Roster/)
   expect(news()).toHaveTextContent(/tap any enemy on Roster or Stages/)
   expect(news()).toHaveTextContent(/won't add leaked beta enemies here, but you can build your own line-up of teams and enemies/)
   await userEvent.click(within(news()!).getByRole('button', { name: 'Got it' }))

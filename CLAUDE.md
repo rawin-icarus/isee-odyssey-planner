@@ -9,6 +9,7 @@ Free community website for planning Honkai: Star Rail's **Isee's Odyssey** mode 
 - **Preview characters (2026-12-17):** Upcoming roster row for unreleased characters (design: `docs/superpowers/specs/2026-12-17-preview-characters-design.md`). **On each patch day follow `UPDATING.md` §2**; 5.0 also needs the Finality key in `PATH_MAP`.
 - **Light cones (2026-12-22):** corner picture on characters, one popup for Eidolon + light cone (design: `docs/superpowers/specs/2026-12-22-light-cones-design.md`). Yours are saved apart from the plan; the friend's and trial ones are in the plan.
 - **Custom enemies (2026-12-28):** the "Custom bans" mode is now "Custom": players also pick each stage's enemy (36 bosses, 43 elites, or a "?" they name). **Never leaked data from us**: no preset line-up, only enemies that ran in an endgame mode (design: `docs/superpowers/specs/2026-12-28-custom-enemies-design.md`; after each patch run `npm run data:enemies`, `UPDATING.md` §3).
+- **Custom Trial, Fortune and Fairwind (2027-01-02):** in Custom, players pick these three lists too, each at most as long as the real period's (design: `docs/superpowers/specs/2027-01-02-custom-special-characters-design.md`). Nobody leaves a team when a list changes. Never a leaked list from us.
 - **Extras (2026-12-25):** optional row of 8 more characters on Roster (24 → 32; shown by default since 28/12/2026, Remove hides it for good) that stand in on single stages (design: `docs/superpowers/specs/2026-12-25-extras-design.md`). Leaked enemies and buffs were left out.
 
 ## Checking a change
