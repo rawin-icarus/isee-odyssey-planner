@@ -141,7 +141,7 @@ test('Roster: the enemy row opens the same picker in Custom; in the real period 
 
 test('tips: an info button next to CUSTOM, and the enemy card says it can be changed', async () => {
   const user = await openStages('Custom')
-  expect(screen.getByRole('button', { name: 'What you can change' })).toHaveAccessibleDescription(/click any enemy on Roster or Stages/)
+  expect(screen.getByRole('button', { name: 'What you can change' })).toHaveAccessibleDescription(/choose the Trial, Fortune and Fairwind characters\. Click any enemy on Roster or Stages/)
   await user.hover(enemy('3').firstElementChild!)
   expect(screen.getByText('Click to change')).toBeInTheDocument()
 })

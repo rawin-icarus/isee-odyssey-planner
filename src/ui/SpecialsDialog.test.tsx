@@ -154,3 +154,33 @@ test('a character in the list this site does not know leaves room for another', 
   await user.click(char('Kafka'))
   expect(saved().specials.trials).toEqual([PHAINON, SABER, LINGSHA, '1005'])
 })
+
+describe('a path of a character you own is a Trial', () => {
+  // March 7th: 1001 Preservation, 1224 The Hunt. Owning one path means owning all.
+  const start = async (owned: object, roster: string[]) => {
+    localStorage.setItem('iop.owned.v1', JSON.stringify(owned))
+    localStorage.setItem(CUSTOM, JSON.stringify({ ...emptyPlan(p1), roster, teams: undefined, bans: { elements: [], paths: [] }, specials: { trials: ['1224'] } }))
+    const user = userEvent.setup()
+    render(<App />)
+    await user.selectOptions(screen.getByRole('combobox', { name: 'Challenge period' }), 'Custom')
+    await user.click(popup().getByRole('button', { name: 'Done' }))
+    return user
+  }
+
+  test('ticked with another path only: your own copy joins, and the trial can still be chosen', async () => {
+    const user = await start({ '1001': 6 }, [])
+    await user.click(section('Trial characters').getByRole('button', { name: /^March 7th/ }))
+    expect(saved().ownTrials).toEqual(['1224'])
+    await user.click(screen.getAllByRole('button', { name: 'Add a light cone' })[0])
+    await user.click(screen.getByRole('radio', { name: 'Trial' }))
+    expect(saved().roster).toEqual(['1224'])
+    expect(saved()).not.toHaveProperty('ownTrials')
+  })
+
+  test('changing to that path in a team keeps your own copy', async () => {
+    const user = await start({ '1001': 6, '1224': 2 }, ['1001'])
+    await user.click(screen.getAllByRole('button', { name: /path/i })[0])
+    await user.click(screen.getByRole('option', { name: /^The Hunt/ }))
+    expect(saved()).toMatchObject({ roster: ['1224'], ownTrials: ['1224'] })
+  })
+})

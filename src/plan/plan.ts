@@ -445,7 +445,9 @@ function reduceInner(ctx: PlanCtx) {
         // An old plan can already hold both paths.
         if (!to || !from || !at || rosterMembers(plan).includes(to.id)) return plan
         if (!owned.has(to.id) || !canPlace(to.id, period, catalog).ok || !pathsOf(catalog, to).includes(to)) return plan
-        return withTeams({ ...plan, stageSwaps: renameInSwaps(plan.stageSwaps, x => (x === from ? to.id : x)) }, setSpot(plan.teams, at, to.id))
+        // You switch to your own copy of the path, also when it is a Trial.
+        const ownTrials = [...(plan.ownTrials ?? []), to.id]
+        return withTeams({ ...plan, ownTrials, stageSwaps: renameInSwaps(plan.stageSwaps, x => (x === from ? to.id : x)) }, setSpot(plan.teams, at, to.id))
       }
       case 'setBans':
         return plan.bans ? { ...plan, bans: readBans(action.bans) } : plan

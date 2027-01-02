@@ -268,7 +268,7 @@ export default function RosterTab({ period, catalog, allCharacters, plan, dispat
 
   const teamsCol = (
       <div className="roster-teams" key="teams">
-      <TeamBoxes plan={plan} period={period} catalog={catalog} owned={owned}
+      <TeamBoxes plan={plan} period={period} catalog={catalog} owned={owned} ownsTrial={ownsTrial}
         badge={id => (id !== plan.friend && pathCards.some(p => p.placed === id) ? pathMenu(id) : null)}
         notOwned={id => id !== plan.friend && !period.trials.includes(id) && !ownedIds.has(id)}
         cones={cones} onCone={onCone} onEidolon={onEidolon}

@@ -27,6 +27,8 @@ function Spot({ team, spot, charId, children }: { team: number; spot: number; ch
 
 interface Props {
   plan: Plan; period: Period; catalog: Catalog; owned: OwnedMap; notOwned: (id: string) => boolean
+  /** A Trial the player also owns, by any of their paths: they can switch between the two copies. */
+  ownsTrial: (id: string) => boolean
   /** Your own light cones; the friend's and trial ones are in the plan. */
   cones: ConeMap
   onCone: (charId: string, cone: Cone | null) => void
@@ -100,7 +102,7 @@ function TeamName({ plan, team, onRename }: { plan: Plan; team: number; onRename
 }
 
 /** The team boxes on the Roster tab, and the optional extras under them: select a box, tap a spot to take its character out. */
-export default function TeamBoxes({ plan, period, catalog, owned, notOwned, cones, onCone, onEidolon, onFriendEidolon, onPlanCone, onTrialCopy, selected, onSelect, onRemove, onExtras, onRename, onTeamNote, badge }: Props) {
+export default function TeamBoxes({ plan, period, catalog, owned, notOwned, ownsTrial, cones, onCone, onEidolon, onFriendEidolon, onPlanCone, onTrialCopy, selected, onSelect, onRemove, onExtras, onRename, onTeamNote, badge }: Props) {
   const teams = teamsIn(plan, period)
   const extras = plan.teams.slice(teams)
   const inExtras = selected !== null && selected >= teams
@@ -128,7 +130,7 @@ export default function TeamBoxes({ plan, period, catalog, owned, notOwned, cone
         notOwned={notOwned(id)} eidolon={setE ? undefined : eidolonFor(plan, owned, id, period)}
         conePicker={<ConePicker name={name} path={c?.path} value={cone} onChange={next => setCone(id, next)}
           eidolon={setE && { value: eidolonFor(plan, owned, id, period), onChange: setE, askUnknown: plan.friend === id }}
-          copy={period.trials.includes(id) && id in owned && plan.friend !== id ? { trial, onSwitch: t => onTrialCopy(id, t) } : undefined} />}
+          copy={ownsTrial(id) && plan.friend !== id ? { trial, onSwitch: t => onTrialCopy(id, t) } : undefined} />}
         onClick={() => onRemove(id)}
         onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onRemove(id) } }}>{badge?.(id)}</Portrait></Spot>
     )
