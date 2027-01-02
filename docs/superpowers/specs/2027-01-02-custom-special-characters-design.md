@@ -1,6 +1,6 @@
 # Custom Trial, Fortune and Fairwind characters: design
 
-Date: 02/01/2027 · Status: waiting for the user's approval · Layout A picked from mockups (02/01/2027)
+Date: 02/01/2027 · Status: approved by the user 02/01/2027 · Layout A picked from mockups (02/01/2027)
 
 ## Why
 A player asked to change these three lists. Custom already lets players change bans and enemies, so with this they can plan for a whole future period. This replaces the 19/12/2026 decision to leave them out of Custom.
